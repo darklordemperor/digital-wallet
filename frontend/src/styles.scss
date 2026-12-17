@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Option A — Light Fintech: Sapphire -> Ocean Teal */
+  --gradient-hero: linear-gradient(135deg, #0f172a 0%, #1d4ed8 52%, #0ea5e9 100%);
+  --gradient-cta: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+  --gradient-cta-hover: linear-gradient(135deg, #1d4ed8 0%, #0891b2 100%);
+  --gradient-page-glow: radial-gradient(
+    circle at 18% 0%,
+    rgba(14, 165, 233, 0.12) 0%,
+    rgba(29, 78, 216, 0.05) 36%,
+    rgba(248, 250, 252, 0) 70%
+  );
+
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-credit: #059669;
+  --color-debit: #dc2626;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg);
+  background-image: var(--gradient-page-glow);
+  background-attachment: fixed;
+  margin: 0;
+  min-height: 100dvh;
+}
+
+.font-money {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-wallet-hero {
+  background-image: var(--gradient-hero);
+}
+
+.btn-wallet-primary {
+  background-image: var(--gradient-cta);
+  color: #ffffff;
+  transition:
+    transform 120ms ease,
+    filter 150ms ease,
+    box-shadow 150ms ease;
+
+  &:hover:not(:disabled) {
+    background-image: var(--gradient-cta-hover);
+    box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.45);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
