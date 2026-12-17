@@ -1,6 +1,6 @@
 # Digital Wallet — Project Progress
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 Repository root: `C:\projects\digital-wallet`
 
 ## Completed Build Order
@@ -115,6 +115,14 @@ Repository root: `C:\projects\digital-wallet`
   - `@Profile("dev")` + `wallet.seed.enabled=true` (disabled in `application.yml` so tests/prod are unaffected), deterministic `Random(20261217L)`, idempotent (skips if `alice@wallet.demo` exists).
   - Seeds **20 users** (`alice`, `bob`, `charlie`, `admin` + `user01`–`user16` @ `wallet.demo`, password `DemoPass123!`), **100 top-ups**, **450 transfers** across 30 days = **1,000 `ledger_entries`**, **550 `audit_logs`**, and **353 `daily_wallet_summaries`** in ~2.06s.
   - Verified live in Docker PostgreSQL (`digital-wallet-postgres` on `:5439`) with `balance_mismatches = 0` across all wallets.
+
+### Step 8: Hardening & Phase 3 (in progress, 2026-12-18)
+- **8.1 Config hardening — DONE**:
+  - `wallet.security.jwt-secret` has no default anymore (`${JWT_SECRET:}`); `JwtProperties` fails fast at startup when the secret is blank, shorter than 32 bytes, or TTLs are not positive. `application-dev.yml` supplies a dev-only secret; tests get one from `src/test/resources/config/application.yml`.
+  - `OutboxCleanupJob` (`@Scheduled`, cron `wallet.outbox.cleanup-cron`, default `0 30 3 * * *`) deletes published `outbox_events` older than `wallet.outbox.retention-days` (default 7, env `OUTBOX_RETENTION_DAYS`) in batches of 1,000 with `FOR UPDATE SKIP LOCKED`; unpublished rows are never deleted.
+  - Tests: `JwtPropertiesTest` (4), `OutboxCleanupJobIntegrationTest` (1).
+
+> **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
 
 ## Latest Verification Snapshot
 - **Backend**: `.\mvnw.cmd spotless:apply checkstyle:check verify` -> **PASS** (`Tests run: 20, Failures: 0, Errors: 0`, 0 Spotless/Checkstyle violations, ArchUnit 3/3 pass, JaCoCo analyzed 86 classes).

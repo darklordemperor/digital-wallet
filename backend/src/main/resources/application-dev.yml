@@ -10,6 +10,9 @@ logging:
     com.example.wallet: DEBUG
 
 wallet:
+  security:
+    # Dev-only secret; production must set JWT_SECRET.
+    jwt-secret: ${JWT_SECRET:dev-only-insecure-jwt-secret-key-at-least-32-bytes}
   seed:
     enabled: true
     transfer-count: 450

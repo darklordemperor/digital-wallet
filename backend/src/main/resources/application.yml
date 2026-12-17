@@ -45,10 +45,15 @@ management:
       show-details: never
 
 wallet:
+  outbox:
+    poll-delay-ms: 1000
+    retention-days: ${OUTBOX_RETENTION_DAYS:7}
+    cleanup-cron: "0 30 3 * * *"
   seed:
     enabled: false
     transfer-count: 450
   security:
-    jwt-secret: ${JWT_SECRET:change-me-in-prod-at-least-32-bytes-long-secret-key}
+    # No default: the app refuses to start without JWT_SECRET (>= 32 bytes). The dev profile supplies one.
+    jwt-secret: ${JWT_SECRET:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}

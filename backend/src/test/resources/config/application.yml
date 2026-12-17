@@ -1,0 +1,4 @@
+# Loaded in addition to src/main/resources/application.yml (classpath:/config/ has higher precedence).
+wallet:
+  security:
+    jwt-secret: test-only-jwt-secret-key-that-is-at-least-32-bytes

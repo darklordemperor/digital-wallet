@@ -4,7 +4,9 @@ import com.example.wallet.application.port.out.OutboxEventRepository;
 import com.example.wallet.domain.model.OutboxEvent;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -60,6 +62,26 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
                         SET published_at = NOW()
                         WHERE id = :id
                         """).param("id", eventId).update();
+    }
+
+    @Override
+    public int deletePublishedBefore(Instant cutoff, int limit) {
+        // Unpublished rows (published_at IS NULL) never match, so pending events are never lost.
+        return jdbcClient
+                .sql("""
+                        DELETE FROM outbox_events
+                        WHERE id IN (
+                            SELECT id
+                            FROM outbox_events
+                            WHERE published_at < :cutoff
+                            ORDER BY published_at ASC
+                            LIMIT :limit
+                            FOR UPDATE SKIP LOCKED
+                        )
+                        """)
+                .param("cutoff", OffsetDateTime.ofInstant(cutoff, ZoneOffset.UTC))
+                .param("limit", limit)
+                .update();
     }
 
     private OutboxEvent mapOutboxEvent(ResultSet rs, int rowNum) throws SQLException {
