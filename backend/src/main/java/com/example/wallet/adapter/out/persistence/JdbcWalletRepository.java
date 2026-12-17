@@ -1,0 +1,105 @@
+package com.example.wallet.adapter.out.persistence;
+
+import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.domain.model.Wallet;
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class JdbcWalletRepository implements WalletRepository {
+
+    private final JdbcClient jdbcClient;
+
+    public JdbcWalletRepository(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    @Override
+    public Wallet insert(UUID userId) {
+        return jdbcClient
+                .sql("""
+                        INSERT INTO wallets (user_id)
+                        VALUES (:userId)
+                        RETURNING id, user_id, balance, currency, status, created_at, updated_at
+                        """)
+                .param("userId", userId)
+                .query(this::mapWallet)
+                .single();
+    }
+
+    @Override
+    public Optional<Wallet> findByUserId(UUID userId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, user_id, balance, currency, status, created_at, updated_at
+                        FROM wallets
+                        WHERE user_id = :userId
+                        """)
+                .param("userId", userId)
+                .query(this::mapWallet)
+                .optional();
+    }
+
+    @Override
+    public Optional<Wallet> findByUserIdForUpdate(UUID userId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, user_id, balance, currency, status, created_at, updated_at
+                        FROM wallets
+                        WHERE user_id = :userId
+                        FOR UPDATE
+                        """)
+                .param("userId", userId)
+                .query(this::mapWallet)
+                .optional();
+    }
+
+    @Override
+    public List<Wallet> findByIdsInOrderForUpdate(UUID firstWalletId, UUID secondWalletId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, user_id, balance, currency, status, created_at, updated_at
+                        FROM wallets
+                        WHERE id IN (:firstId, :secondId)
+                        ORDER BY id ASC
+                        FOR UPDATE
+                        """)
+                .param("firstId", firstWalletId)
+                .param("secondId", secondWalletId)
+                .query(this::mapWallet)
+                .list();
+    }
+
+    @Override
+    public Wallet updateBalance(UUID walletId, BigDecimal newBalance) {
+        return jdbcClient
+                .sql("""
+                        UPDATE wallets
+                        SET balance = :balance, updated_at = NOW()
+                        WHERE id = :id
+                        RETURNING id, user_id, balance, currency, status, created_at, updated_at
+                        """)
+                .param("balance", newBalance)
+                .param("id", walletId)
+                .query(this::mapWallet)
+                .single();
+    }
+
+    private Wallet mapWallet(ResultSet rs, int rowNum) throws SQLException {
+        return new Wallet(
+                rs.getObject("id", UUID.class),
+                rs.getObject("user_id", UUID.class),
+                rs.getBigDecimal("balance"),
+                rs.getString("currency").trim(),
+                rs.getString("status"),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+    }
+}

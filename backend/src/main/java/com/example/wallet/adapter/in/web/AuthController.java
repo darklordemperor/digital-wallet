@@ -1,0 +1,101 @@
+package com.example.wallet.adapter.in.web;
+
+import com.example.wallet.application.usecase.AuthResult;
+import com.example.wallet.application.usecase.LoginUseCase;
+import com.example.wallet.application.usecase.RefreshResult;
+import com.example.wallet.application.usecase.RefreshTokenUseCase;
+import com.example.wallet.application.usecase.RegisterUseCase;
+import com.example.wallet.config.RequestIdFilter;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.util.UUID;
+import org.slf4j.MDC;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/auth")
+@Tag(name = "Auth", description = "Registration, login, and refresh token rotation")
+@SecurityRequirements
+public class AuthController {
+
+    private final RegisterUseCase registerUseCase;
+    private final LoginUseCase loginUseCase;
+    private final RefreshTokenUseCase refreshTokenUseCase;
+
+    public AuthController(
+            RegisterUseCase registerUseCase, LoginUseCase loginUseCase, RefreshTokenUseCase refreshTokenUseCase) {
+        this.registerUseCase = registerUseCase;
+        this.loginUseCase = loginUseCase;
+        this.refreshTokenUseCase = refreshTokenUseCase;
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new user and create a wallet automatically")
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+        String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        AuthResult result = registerUseCase.execute(request.email(), request.password(), request.fullName(), requestId);
+        return AuthResponse.from(result);
+    }
+
+    @PostMapping("/login")
+    @Operation(summary = "Authenticate with email and password")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        AuthResult result = loginUseCase.execute(request.email(), request.password());
+        return AuthResponse.from(result);
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "Rotate refresh token and issue a new access token")
+    public RefreshResponse refresh(@Valid @RequestBody RefreshRequest request) {
+        RefreshResult result = refreshTokenUseCase.execute(request.refreshToken());
+        return new RefreshResponse(result.accessToken(), result.refreshToken(), result.tokenType(), result.expiresIn());
+    }
+
+    public record RegisterRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(min = 8, max = 128) String password,
+            @NotBlank @Size(max = 120) String fullName) {}
+
+    public record LoginRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(max = 128) String password) {}
+
+    public record RefreshRequest(@NotBlank @Size(max = 256) String refreshToken) {}
+
+    public record UserSummary(UUID id, String email, String fullName) {}
+
+    public record AuthResponse(
+            String accessToken,
+            String refreshToken,
+            String tokenType,
+            long expiresIn,
+            UserSummary user,
+            UUID walletId) {
+
+        static AuthResponse from(AuthResult result) {
+            return new AuthResponse(
+                    result.accessToken(),
+                    result.refreshToken(),
+                    result.tokenType(),
+                    result.expiresIn(),
+                    new UserSummary(
+                            result.user().id(),
+                            result.user().email(),
+                            result.user().fullName()),
+                    result.walletId());
+        }
+    }
+
+    public record RefreshResponse(String accessToken, String refreshToken, String tokenType, long expiresIn) {}
+}
