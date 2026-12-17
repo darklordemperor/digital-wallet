@@ -1,0 +1,52 @@
+# AGENTS.md — Digital Wallet Monorepo
+
+Canonical instructions for all AI agents working on this repository. Read `PROGRESS.md` before starting any task and update `PROGRESS.md` when completing a milestone.
+
+## Communication & Working Style
+- Explain in **Thai**; keep code identifiers, file paths, SQL, and technical terms in **English**.
+- Be concise and direct. Provide real, runnable code — never pseudocode.
+- Mark additions with inline comments rather than diff-style `+` prefixes when explaining edits.
+- Present a short plan and wait for user approval before major scaffolding or cross-layer changes.
+
+## Project Goal & Scope
+- Portfolio project with simulated money (`THB` only).
+- Primary focus: **money correctness under concurrency** using RESTful web services, `JdbcClient` (hand-written SQL, no JPA), PostgreSQL 18, Java 21, and Apache Kafka.
+- Out of scope: real money, bank integration, multiple currencies, microservices.
+
+## Tech Stack (Pinned)
+- **Backend (`backend/`)**: Java 21, Maven Wrapper (`./mvnw` / `.\mvnw.cmd`), Spring Boot `4.2.0`, Spring `JdbcClient`, PostgreSQL 18 (`uuidv7()`, `TIMESTAMPTZ`, `NUMERIC(19,2)`, `JSONB`), Flyway, Spring Security (stateless JWT + rotated SHA-256 hashed refresh tokens), Jakarta Validation, Spring for Apache Kafka, `springdoc-openapi-starter-webmvc-ui:3.3.0` (enabled only in `dev` profile).
+- **Frontend (`frontend/`)**: Angular `22.3` (standalone components + Signals), SCSS, `proxy.conf.json`, Vitest `5.1`, Playwright, `angular-eslint`, Prettier.
+- **Infra**: `docker-compose.yml` with `postgres:18-alpine` and `apache/kafka:3.9.0` (KRaft mode, no ZooKeeper).
+- **Quality & Tests**: JUnit 5, Testcontainers, ArchUnit, Spotless (`palantirJavaFormat`), Checkstyle, JaCoCo, GitHub Actions CI with path filters.
+
+## Architecture Rules (Enforced by `ArchitectureTest`)
+1. Clean Architecture inside a single Maven module (`backend/pom.xml`), separated by package:
+   - `com.example.wallet.domain` (`model`, `exception`): plain Java only — **no Spring**, no `application`, no `adapter`, no `config`.
+   - `com.example.wallet.application` (`usecase`, `port.out`): depends only on `domain` and Spring (`@Service`, `@Transactional`) — **no `adapter` or `config`**.
+   - `com.example.wallet.adapter` (`in.web`, `in.kafka`, `out.persistence`, `out.messaging`) & `config`: outermost layer.
+2. Flow: `Controller -> UseCase -> port.out interface -> JDBC adapter -> PostgreSQL`.
+3. No input-port interfaces; controllers call use cases directly.
+4. All domain exceptions extend `DomainException` (which extends `RuntimeException`) so Spring transactions roll back cleanly.
+5. Never log passwords, raw JWTs, or raw refresh tokens.
+6. All API errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
+
+## Non-Negotiable Money & Transfer Rules
+1. Money is always `NUMERIC(19,2)` / `BigDecimal` (normalized to scale 2). `wallets.balance >= 0`, amounts `> 0`.
+2. Take the acting user/sender from the JWT (`@AuthenticationPrincipal AuthenticatedUser`), never from the request body. Reject self-transfer.
+3. In one DB transaction, lock both wallets with `SELECT ... FROM wallets WHERE id IN (:id1, :id2) ORDER BY id ASC FOR UPDATE` (PostgreSQL ascending UUID order prevents deadlocks).
+4. After locking, check `(from_wallet_id, idempotency_key)` (or `(wallet_id, idempotency_key)` for top-ups):
+   - Same key + same canonical `request_hash` -> return original result without re-applying.
+   - Same key + different `request_hash` -> throw `IdempotencyKeyConflictException` (`409 Conflict`).
+5. Check balance and wallet `ACTIVE` status, update wallets, insert `transfers`, insert one `DEBIT` (`TRANSFER_OUT`) and one `CREDIT` (`TRANSFER_IN`) row in `ledger_entries`, insert `audit_logs`, and insert `outbox_events` (`wallet.transfer.completed`) — **all in the same DB transaction**.
+6. Never call `KafkaTemplate.send()` inside the transfer transaction. A separate outbox publisher reads `outbox_events`.
+7. Kafka delivery is at-least-once; consumers must deduplicate by `event_id`.
+
+## Multi-Agent Coordination Rules
+- **Check state first**: Read `PROGRESS.md` and `git status` before making edits.
+- **Ownership boundaries**: When multiple agents work in parallel, split cleanly by boundary (e.g., Agent A owns `backend/`, Agent B owns `frontend/`, Agent C owns `e2e/` or CI/docs). Never have two agents edit the same file concurrently.
+- **Schema changes**: Never modify an already-applied Flyway migration (`V1__init.sql`) once committed; add a new versioned migration (`V2__*.sql`, etc.).
+- **API contract stability**: Keep request/response JSON shapes aligned with `PROGRESS.md` and Swagger/OpenAPI annotations. If a contract changes, update backend DTOs, tests, frontend models, and `PROGRESS.md` together.
+- **Definition of Done before handoff**:
+  - Backend: `.\mvnw.cmd spotless:apply checkstyle:check verify` (Windows) or `./mvnw spotless:apply checkstyle:check verify` (Linux/macOS) must exit 0 with all ArchUnit and Testcontainers tests passing.
+  - Frontend: `npm run lint`, `npm run format:check`, `npm test -- --watch=false`, and `npm run build` must exit 0.
+  - Update `PROGRESS.md` with newly completed items and latest verification results.
