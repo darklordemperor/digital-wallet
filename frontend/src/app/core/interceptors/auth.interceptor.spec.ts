@@ -1,0 +1,115 @@
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
+import { authInterceptor } from './auth.interceptor';
+
+const session = {
+  accessToken: 'access-1',
+  refreshToken: 'refresh-1',
+  user: { id: 'u-1', email: 'alice@example.com', fullName: 'Alice' },
+  walletId: 'w-1',
+};
+
+describe('authInterceptor', () => {
+  let http: HttpClient;
+  let backend: HttpTestingController;
+  let auth: AuthService;
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('digital_wallet_session_v1', JSON.stringify(session));
+    TestBed.configureTestingModule({
+      providers: [
+        // logout() navigates to /auth/login; register it so navigation resolves.
+        provideRouter([{ path: 'auth/login', children: [] }]),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    backend = TestBed.inject(HttpTestingController);
+    auth = TestBed.inject(AuthService);
+  });
+
+  afterEach(() => {
+    backend.verify();
+    localStorage.clear();
+  });
+
+  it('adds the bearer token to API calls', () => {
+    http.get('/api/v1/wallets/me').subscribe();
+
+    const req = backend.expectOne('/api/v1/wallets/me');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer access-1');
+    req.flush({});
+  });
+
+  it('does not add the bearer token to auth endpoints', () => {
+    http.post('/api/v1/auth/login', {}).subscribe();
+
+    const req = backend.expectOne('/api/v1/auth/login');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+  });
+
+  it('refreshes once on 401 and retries the original request with the new token', () => {
+    let body: unknown;
+    http.get('/api/v1/wallets/me').subscribe((res) => (body = res));
+
+    backend
+      .expectOne('/api/v1/wallets/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne('/api/v1/auth/refresh').flush({
+      accessToken: 'access-2',
+      refreshToken: 'refresh-2',
+      tokenType: 'Bearer',
+      expiresIn: 900,
+    });
+
+    const retry = backend.expectOne('/api/v1/wallets/me');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer access-2');
+    retry.flush({ ok: true });
+    expect(body).toEqual({ ok: true });
+  });
+
+  it('uses a single refresh call for parallel 401 responses', () => {
+    http.get('/api/v1/wallets/me').subscribe();
+    http.get('/api/v1/transactions').subscribe();
+
+    backend
+      .expectOne('/api/v1/wallets/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend
+      .expectOne('/api/v1/transactions')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    backend.expectOne('/api/v1/auth/refresh').flush({
+      accessToken: 'access-2',
+      refreshToken: 'refresh-2',
+      tokenType: 'Bearer',
+      expiresIn: 900,
+    });
+
+    backend.expectOne('/api/v1/wallets/me').flush({});
+    backend.expectOne('/api/v1/transactions').flush({});
+  });
+
+  it('logs out when the refresh fails', () => {
+    let failed = false;
+    http.get('/api/v1/wallets/me').subscribe({ error: () => (failed = true) });
+
+    backend
+      .expectOne('/api/v1/wallets/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend
+      .expectOne('/api/v1/auth/refresh')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    // logout() still tries to revoke the (already invalid) refresh token server-side.
+    backend.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(failed).toBe(true);
+    expect(auth.isAuthenticated()).toBe(false);
+  });
+});
