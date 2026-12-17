@@ -1,0 +1,15 @@
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.example.wallet: DEBUG
+
+wallet:
+  seed:
+    enabled: true
+    transfer-count: 450
