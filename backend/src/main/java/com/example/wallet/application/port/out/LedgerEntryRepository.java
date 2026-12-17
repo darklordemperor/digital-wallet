@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public interface LedgerEntryRepository {
 
@@ -24,4 +25,8 @@ public interface LedgerEntryRepository {
 
     PagedResult<TransactionItem> findTransactions(
             UUID walletId, Instant from, Instant to, String entryType, int page, int size);
+
+    /** Streams matching rows newest first to {@code consumer}, at most {@code maxRows}; returns rows streamed. */
+    int streamTransactions(
+            UUID walletId, Instant from, Instant to, String entryType, int maxRows, Consumer<TransactionItem> consumer);
 }

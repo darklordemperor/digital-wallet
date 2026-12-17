@@ -6,12 +6,22 @@ import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -56,6 +66,64 @@ public class TransactionController {
                 .toList();
         return new TransactionPageResponse(
                 items, result.page(), result.size(), result.totalElements(), result.totalPages());
+    }
+
+    @GetMapping("/export.csv")
+    @Operation(
+            summary = "Download transactions as CSV (same filters as the list, all pages, newest first, max "
+                    + GetTransactionHistoryUseCase.MAX_EXPORT_ROWS + " rows)")
+    public void exportCsv(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to,
+            @RequestParam(required = false) String type,
+            HttpServletResponse response)
+            throws IOException {
+        CsvResponse csv = new CsvResponse(response);
+        getTransactionHistoryUseCase.export(authenticatedUser.userId(), from, to, type, csv);
+        // No rows: still return a valid file with just the header.
+        csv.start();
+        response.flushBuffer();
+    }
+
+    /**
+     * Commits CSV headers only when the first row arrives, so validation errors raised before streaming
+     * still produce a normal ProblemDetail response.
+     */
+    private static final class CsvResponse implements Consumer<TransactionItem> {
+        private final HttpServletResponse response;
+        private TransactionCsvWriter writer;
+
+        CsvResponse(HttpServletResponse response) {
+            this.response = response;
+        }
+
+        void start() {
+            if (writer != null) {
+                return;
+            }
+            response.setStatus(HttpServletResponse.SC_OK);
+            response.setContentType("text/csv");
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            String filename = "transactions-" + LocalDate.now(ZoneOffset.UTC) + ".csv";
+            response.setHeader(
+                    HttpHeaders.CONTENT_DISPOSITION,
+                    ContentDisposition.attachment().filename(filename).build().toString());
+            try {
+                PrintWriter out = response.getWriter();
+                out.write('﻿'); // UTF-8 BOM so Excel shows Thai text correctly.
+                writer = new TransactionCsvWriter(out);
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+            writer.writeHeader();
+        }
+
+        @Override
+        public void accept(TransactionItem item) {
+            start();
+            writer.accept(item);
+        }
     }
 
     public record TransactionItemResponse(

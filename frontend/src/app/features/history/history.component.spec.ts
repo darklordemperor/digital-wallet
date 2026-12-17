@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { TransactionPage } from '../../core/models/wallet.models';
 import { WalletApiService } from '../../core/services/wallet-api.service';
 import { HistoryComponent } from './history.component';
@@ -27,14 +27,20 @@ describe('HistoryComponent', () => {
   });
 
   let getTransactions: ReturnType<typeof vi.fn>;
+  let exportTransactionsCsv: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     getTransactions = vi.fn((query: { page?: number }) => of(page(query.page ?? 0, 3)));
+    exportTransactionsCsv = vi.fn(() => of(new Blob(['csv'], { type: 'text/csv' })));
     await TestBed.configureTestingModule({
       imports: [HistoryComponent],
-      providers: [{ provide: WalletApiService, useValue: { getTransactions } }],
+      providers: [
+        { provide: WalletApiService, useValue: { getTransactions, exportTransactionsCsv } },
+      ],
     }).compileComponents();
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   function render() {
     const fixture = TestBed.createComponent(HistoryComponent);
@@ -85,6 +91,34 @@ describe('HistoryComponent', () => {
 
     expect(getTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
     expect(button(root, 'Prev').disabled).toBe(false);
+  });
+
+  it('exports the current filters as a downloaded CSV file', () => {
+    // jsdom has no object URLs; swap them in for this test only.
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    const revokeUrl = vi.fn();
+    URL.createObjectURL = vi.fn(() => 'blob:mock');
+    URL.revokeObjectURL = revokeUrl;
+    onTestFinished(() => {
+      URL.createObjectURL = original.create;
+      URL.revokeObjectURL = original.revoke;
+    });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const fixture = render();
+    const root = fixture.nativeElement as HTMLElement;
+
+    button(root, 'Top Up').click();
+    button(root, 'Export CSV').click();
+
+    expect(exportTransactionsCsv).toHaveBeenCalledWith({
+      type: 'TOPUP',
+      from: undefined,
+      to: undefined,
+    });
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(revokeUrl).toHaveBeenCalledWith('blob:mock');
   });
 
   it('shows the empty state when nothing matches', () => {

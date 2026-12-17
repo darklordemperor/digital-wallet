@@ -57,6 +57,21 @@ describe('WalletApiService', () => {
     req.flush({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
   });
 
+  it('requests the CSV export as a blob with filters but without paging', () => {
+    let received: Blob | undefined;
+    api
+      .exportTransactionsCsv({ type: 'TRANSFER_OUT', to: '2026-12-31T23:59:59.999Z' })
+      .subscribe((blob) => (received = blob));
+
+    const req = http.expectOne((r) => r.url === '/api/v1/transactions/export.csv');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.params.get('type')).toBe('TRANSFER_OUT');
+    expect(req.request.params.get('to')).toBe('2026-12-31T23:59:59.999Z');
+    expect(req.request.params.has('page')).toBe(false);
+    req.flush(new Blob(['created_at\r\n'], { type: 'text/csv' }));
+    expect(received).toBeInstanceOf(Blob);
+  });
+
   it('generates prefixed, unique idempotency keys', () => {
     const first = api.generateIdempotencyKey('transfer');
     const second = api.generateIdempotencyKey('transfer');

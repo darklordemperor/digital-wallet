@@ -46,9 +46,22 @@ export class WalletApiService {
   }
 
   getTransactions(query: TransactionQuery = {}): Observable<TransactionPage> {
-    let params = new HttpParams()
+    const params = this.filterParams(query)
       .set('page', String(query.page ?? 0))
       .set('size', String(query.size ?? 20));
+    return this.http.get<TransactionPage>('/api/v1/transactions', { params });
+  }
+
+  /** Downloads all transactions matching the filters (paging is ignored) as a CSV blob. */
+  exportTransactionsCsv(query: Omit<TransactionQuery, 'page' | 'size'> = {}): Observable<Blob> {
+    return this.http.get('/api/v1/transactions/export.csv', {
+      params: this.filterParams(query),
+      responseType: 'blob',
+    });
+  }
+
+  private filterParams(query: TransactionQuery): HttpParams {
+    let params = new HttpParams();
     if (query.from) {
       params = params.set('from', query.from);
     }
@@ -58,7 +71,7 @@ export class WalletApiService {
     if (query.type) {
       params = params.set('type', query.type);
     }
-    return this.http.get<TransactionPage>('/api/v1/transactions', { params });
+    return params;
   }
 
   getDailySummary(days = 7): Observable<DailySummaryResponse> {

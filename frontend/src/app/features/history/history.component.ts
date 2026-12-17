@@ -74,8 +74,20 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
             >
               Reset
             </button>
+            <button
+              type="button"
+              (click)="exportCsv()"
+              [disabled]="exporting()"
+              aria-label="Export filtered transactions as CSV"
+              class="rounded-xl border border-slate-300 bg-white py-2.5 px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 cursor-pointer disabled:opacity-40"
+            >
+              {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+            </button>
           </div>
         </div>
+        @if (exportError()) {
+          <p class="text-sm text-rose-600" role="alert">{{ exportError() }}</p>
+        }
       </section>
 
       <!-- Results -->
@@ -230,6 +242,8 @@ export class HistoryComponent implements OnInit {
   protected readonly totalElements = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly loading = signal(true);
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal<string | null>(null);
 
   private readonly pageSize = 10;
 
@@ -253,6 +267,28 @@ export class HistoryComponent implements OnInit {
     this.loadPage(0);
   }
 
+  protected exportCsv(): void {
+    this.exporting.set(true);
+    this.exportError.set(null);
+    const { from, to } = this.dateRange();
+    this.api.exportTransactionsCsv({ type: this.selectedType(), from, to }).subscribe({
+      next: (blob) => {
+        // Anchor download keeps the bearer-authenticated request in HttpClient instead of a plain link.
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+        this.exporting.set(false);
+      },
+      error: () => {
+        this.exportError.set('Could not export transactions. Please try again.');
+        this.exporting.set(false);
+      },
+    });
+  }
+
   protected goToPage(nextPage: number): void {
     if (nextPage < 0 || nextPage >= this.totalPages()) {
       return;
@@ -271,16 +307,22 @@ export class HistoryComponent implements OnInit {
     }
   }
 
+  private dateRange(): { from?: string; to?: string } {
+    return {
+      from: this.fromDate() ? `${this.fromDate()}T00:00:00Z` : undefined,
+      to: this.toDate() ? `${this.toDate()}T23:59:59.999Z` : undefined,
+    };
+  }
+
   private loadPage(targetPage: number): void {
     this.loading.set(true);
-    const fromIso = this.fromDate() ? `${this.fromDate()}T00:00:00Z` : undefined;
-    const toIso = this.toDate() ? `${this.toDate()}T23:59:59.999Z` : undefined;
+    const { from, to } = this.dateRange();
 
     this.api
       .getTransactions({
         type: this.selectedType(),
-        from: fromIso,
-        to: toIso,
+        from,
+        to,
         page: targetPage,
         size: this.pageSize,
       })

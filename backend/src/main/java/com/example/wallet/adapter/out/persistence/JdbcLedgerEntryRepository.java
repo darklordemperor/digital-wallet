@@ -16,11 +16,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
+
+    private static final String TRANSACTION_SELECT = """
+            SELECT le.id,
+                   le.entry_type,
+                   le.direction,
+                   le.amount,
+                   le.balance_after,
+                   cu.email AS counterparty_email,
+                   le.reference_id,
+                   t.note,
+                   le.created_at
+            FROM ledger_entries le
+            LEFT JOIN wallets cw ON cw.id = le.counterparty_wallet_id
+            LEFT JOIN users cu ON cu.id = cw.user_id
+            LEFT JOIN transfers t ON le.reference_type = 'TRANSFER' AND t.id = le.reference_id
+            """;
 
     private final JdbcClient jdbcClient;
 
@@ -96,22 +113,8 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
     @Override
     public PagedResult<TransactionItem> findTransactions(
             UUID walletId, Instant from, Instant to, String entryType, int page, int size) {
-        StringBuilder where = new StringBuilder(" WHERE le.wallet_id = :walletId");
         Map<String, Object> params = new LinkedHashMap<>();
-        params.put("walletId", walletId);
-
-        if (from != null) {
-            where.append(" AND le.created_at >= :fromTs");
-            params.put("fromTs", OffsetDateTime.ofInstant(from, ZoneOffset.UTC));
-        }
-        if (to != null) {
-            where.append(" AND le.created_at <= :toTs");
-            params.put("toTs", OffsetDateTime.ofInstant(to, ZoneOffset.UTC));
-        }
-        if (entryType != null) {
-            where.append(" AND le.entry_type = :entryType");
-            params.put("entryType", entryType);
-        }
+        String where = buildTransactionFilter(walletId, from, to, entryType, params);
 
         String countSql = "SELECT COUNT(*) FROM ledger_entries le" + where;
         JdbcClient.StatementSpec countSpec = jdbcClient.sql(countSql);
@@ -120,21 +123,8 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
         }
         long totalElements = countSpec.query(Long.class).single();
 
-        String dataSql = """
-                SELECT le.id,
-                       le.entry_type,
-                       le.direction,
-                       le.amount,
-                       le.balance_after,
-                       cu.email AS counterparty_email,
-                       le.reference_id,
-                       t.note,
-                       le.created_at
-                FROM ledger_entries le
-                LEFT JOIN wallets cw ON cw.id = le.counterparty_wallet_id
-                LEFT JOIN users cu ON cu.id = cw.user_id
-                LEFT JOIN transfers t ON le.reference_type = 'TRANSFER' AND t.id = le.reference_id
-                """ + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit OFFSET :offset";
+        String dataSql =
+                TRANSACTION_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit OFFSET :offset";
 
         JdbcClient.StatementSpec dataSpec = jdbcClient.sql(dataSql);
         for (Map.Entry<String, Object> entry : params.entrySet()) {
@@ -147,6 +137,50 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
 
         int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
         return new PagedResult<>(items, page, size, totalElements, totalPages);
+    }
+
+    @Override
+    public int streamTransactions(
+            UUID walletId,
+            Instant from,
+            Instant to,
+            String entryType,
+            int maxRows,
+            Consumer<TransactionItem> consumer) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        String where = buildTransactionFilter(walletId, from, to, entryType, params);
+        String sql = TRANSACTION_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit";
+
+        JdbcClient.StatementSpec spec = jdbcClient.sql(sql);
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            spec = spec.param(entry.getKey(), entry.getValue());
+        }
+        int[] count = {0};
+        // RowCallbackHandler hands rows over one at a time instead of building a List.
+        spec.param("limit", maxRows).query((ResultSet rs) -> {
+            consumer.accept(mapTransactionItem(rs, count[0]));
+            count[0]++;
+        });
+        return count[0];
+    }
+
+    private static String buildTransactionFilter(
+            UUID walletId, Instant from, Instant to, String entryType, Map<String, Object> params) {
+        StringBuilder where = new StringBuilder(" WHERE le.wallet_id = :walletId");
+        params.put("walletId", walletId);
+        if (from != null) {
+            where.append(" AND le.created_at >= :fromTs");
+            params.put("fromTs", OffsetDateTime.ofInstant(from, ZoneOffset.UTC));
+        }
+        if (to != null) {
+            where.append(" AND le.created_at <= :toTs");
+            params.put("toTs", OffsetDateTime.ofInstant(to, ZoneOffset.UTC));
+        }
+        if (entryType != null) {
+            where.append(" AND le.entry_type = :entryType");
+            params.put("entryType", entryType);
+        }
+        return where.toString();
     }
 
     private TransactionItem mapTransactionItem(ResultSet rs, int rowNum) throws SQLException {

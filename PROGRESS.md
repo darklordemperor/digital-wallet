@@ -136,6 +136,12 @@ Repository root: `C:\projects\digital-wallet`
   - Disabled in the shared test context (`src/test/resources/config/application.yml`); `RateLimitIntegrationTest` enables it with small budgets.
   - Limitation: single-instance only; multiple instances would need a shared store (e.g. Redis).
   - Tests: `TokenBucketRateLimiterTest` (5), `RateLimitIntegrationTest` (2).
+- **8.5 CSV export (Phase 3) — DONE**:
+  - `GET /api/v1/transactions/export.csv?from=&to=&type=` (`200 text/csv`, `400`, `401`): same filters as the list, all pages, newest first, capped at `GetTransactionHistoryUseCase.MAX_EXPORT_ROWS` (50,000). Rows are streamed with a `RowCallbackHandler` (`LedgerEntryRepository.streamTransactions`) straight to the response inside one read-only transaction.
+  - Format: UTF-8 with BOM (Thai notes open correctly in Excel), CRLF, columns `created_at,type,direction,amount,balance_after,counterparty_email,note,reference_id,entry_id`; text cells RFC 4180-quoted and formula-prefixed (`= + - @`) cells neutralized with `'` (`TransactionCsvWriter`).
+  - CSV headers are committed only when the first row (or the empty-file header) is written, so validation errors still return `ProblemDetail`. `from > to` now returns `400`.
+  - Frontend: `WalletApiService.exportTransactionsCsv()` (blob, through the auth interceptor) + **Export CSV** button in `HistoryComponent` using the current type/date filters.
+  - Tests: `TransactionCsvExportIntegrationTest` (4), `TransactionCsvWriterTest` (3), frontend service + component specs (+2).
 
 > **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
 
