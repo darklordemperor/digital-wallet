@@ -19,12 +19,16 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class})
 public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, Environment environment, JwtAuthenticationFilter jwtAuthenticationFilter)
+            HttpSecurity http,
+            Environment environment,
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            TokenBucketRateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties)
             throws Exception {
         boolean isDevProfile = Arrays.asList(environment.getActiveProfiles()).contains("dev");
 
@@ -40,7 +44,9 @@ public class SecurityConfig {
                     }
                     auth.anyRequest().authenticated();
                 })
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                // After JWT parsing so per-user budgets can use the authenticated principal.
+                .addFilterAfter(new RateLimitFilter(rateLimiter, rateLimitProperties), JwtAuthenticationFilter.class);
 
         return http.build();
     }

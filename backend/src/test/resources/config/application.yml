@@ -2,3 +2,6 @@
 wallet:
   security:
     jwt-secret: test-only-jwt-secret-key-that-is-at-least-32-bytes
+  # The shared test context registers many users from one IP; RateLimitIntegrationTest enables it explicitly.
+  rate-limit:
+    enabled: false

@@ -130,6 +130,12 @@ Repository root: `C:\projects\digital-wallet`
   - Backend (JUnit 5 + Mockito, no Spring context): `RequestHashUtilTest` (scale normalization, sub-satang rejection, SHA-256 vector), `RefreshTokenUseCaseTest` (rotate, reuse -> revoke all + audit, expired, unknown), `OutboxCleanupJobTest` (batch loop, retention validation).
   - Frontend (Vitest + TestBed): `auth.interceptor.spec.ts` (bearer header, skip auth endpoints, refresh + retry, single refresh for parallel 401s, logout on refresh failure), `auth.guard.spec.ts`, `wallet-api.service.spec.ts` (Idempotency-Key header, note trimming, query params), `history.component.spec.ts` (initial load, type filter, pagination, empty state).
   - Totals: backend 38 tests, frontend 24 tests.
+- **8.4 Rate limiting — DONE** (no new dependency):
+  - `TokenBucketRateLimiter` (in-memory, continuous refill, idle buckets evicted every minute) + `RateLimitFilter` added to the security chain **after** `JwtAuthenticationFilter` (not a `@Component`, so it is not also registered as a servlet filter).
+  - Budgets per minute (`wallet.rate-limit.*`, master switch `RATE_LIMIT_ENABLED`): `login`/`register` 10 per IP, `refresh`/`logout` 30 per IP, `transfers` 30 per user, `topups` 30 per user. Over budget -> `429` `ProblemDetail` `code=RATE_LIMITED` + `Retry-After` header.
+  - Disabled in the shared test context (`src/test/resources/config/application.yml`); `RateLimitIntegrationTest` enables it with small budgets.
+  - Limitation: single-instance only; multiple instances would need a shared store (e.g. Redis).
+  - Tests: `TokenBucketRateLimiterTest` (5), `RateLimitIntegrationTest` (2).
 
 > **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
 

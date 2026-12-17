@@ -49,6 +49,12 @@ wallet:
     poll-delay-ms: 1000
     retention-days: ${OUTBOX_RETENTION_DAYS:7}
     cleanup-cron: "0 30 3 * * *"
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    auth-per-minute: 10
+    refresh-per-minute: 30
+    transfer-per-minute: 30
+    topup-per-minute: 30
   seed:
     enabled: false
     transfer-count: 450
