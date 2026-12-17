@@ -1,0 +1,178 @@
+package com.example.wallet.adapter.out.persistence;
+
+import com.example.wallet.application.port.out.LedgerEntryRepository;
+import com.example.wallet.domain.model.LedgerEntry;
+import com.example.wallet.domain.model.PagedResult;
+import com.example.wallet.domain.model.TransactionItem;
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
+
+    private final JdbcClient jdbcClient;
+
+    public JdbcLedgerEntryRepository(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    @Override
+    public LedgerEntry insert(
+            UUID walletId,
+            UUID counterpartyWalletId,
+            String entryType,
+            String direction,
+            BigDecimal amount,
+            BigDecimal balanceAfter,
+            String referenceType,
+            UUID referenceId) {
+        return jdbcClient
+                .sql("""
+                        INSERT INTO ledger_entries (
+                            wallet_id,
+                            counterparty_wallet_id,
+                            entry_type,
+                            direction,
+                            amount,
+                            balance_after,
+                            reference_type,
+                            reference_id
+                        )
+                        VALUES (
+                            :walletId,
+                            :counterpartyWalletId,
+                            :entryType,
+                            :direction,
+                            :amount,
+                            :balanceAfter,
+                            :referenceType,
+                            :referenceId
+                        )
+                        RETURNING id, wallet_id, counterparty_wallet_id, entry_type, direction,
+                                  amount, balance_after, reference_type, reference_id, created_at
+                        """)
+                .param("walletId", walletId)
+                .param("counterpartyWalletId", counterpartyWalletId, Types.OTHER)
+                .param("entryType", entryType)
+                .param("direction", direction)
+                .param("amount", amount)
+                .param("balanceAfter", balanceAfter)
+                .param("referenceType", referenceType)
+                .param("referenceId", referenceId)
+                .query(this::mapLedgerEntry)
+                .single();
+    }
+
+    @Override
+    public Optional<LedgerEntry> findByReferenceAndWalletId(String referenceType, UUID referenceId, UUID walletId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, wallet_id, counterparty_wallet_id, entry_type, direction,
+                               amount, balance_after, reference_type, reference_id, created_at
+                        FROM ledger_entries
+                        WHERE reference_type = :referenceType
+                          AND reference_id = :referenceId
+                          AND wallet_id = :walletId
+                        """)
+                .param("referenceType", referenceType)
+                .param("referenceId", referenceId)
+                .param("walletId", walletId)
+                .query(this::mapLedgerEntry)
+                .optional();
+    }
+
+    @Override
+    public PagedResult<TransactionItem> findTransactions(
+            UUID walletId, Instant from, Instant to, String entryType, int page, int size) {
+        StringBuilder where = new StringBuilder(" WHERE le.wallet_id = :walletId");
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("walletId", walletId);
+
+        if (from != null) {
+            where.append(" AND le.created_at >= :fromTs");
+            params.put("fromTs", OffsetDateTime.ofInstant(from, ZoneOffset.UTC));
+        }
+        if (to != null) {
+            where.append(" AND le.created_at <= :toTs");
+            params.put("toTs", OffsetDateTime.ofInstant(to, ZoneOffset.UTC));
+        }
+        if (entryType != null) {
+            where.append(" AND le.entry_type = :entryType");
+            params.put("entryType", entryType);
+        }
+
+        String countSql = "SELECT COUNT(*) FROM ledger_entries le" + where;
+        JdbcClient.StatementSpec countSpec = jdbcClient.sql(countSql);
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            countSpec = countSpec.param(entry.getKey(), entry.getValue());
+        }
+        long totalElements = countSpec.query(Long.class).single();
+
+        String dataSql = """
+                SELECT le.id,
+                       le.entry_type,
+                       le.direction,
+                       le.amount,
+                       le.balance_after,
+                       cu.email AS counterparty_email,
+                       le.reference_id,
+                       t.note,
+                       le.created_at
+                FROM ledger_entries le
+                LEFT JOIN wallets cw ON cw.id = le.counterparty_wallet_id
+                LEFT JOIN users cu ON cu.id = cw.user_id
+                LEFT JOIN transfers t ON le.reference_type = 'TRANSFER' AND t.id = le.reference_id
+                """ + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit OFFSET :offset";
+
+        JdbcClient.StatementSpec dataSpec = jdbcClient.sql(dataSql);
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            dataSpec = dataSpec.param(entry.getKey(), entry.getValue());
+        }
+        List<TransactionItem> items = dataSpec.param("limit", size)
+                .param("offset", (long) page * size)
+                .query(this::mapTransactionItem)
+                .list();
+
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
+        return new PagedResult<>(items, page, size, totalElements, totalPages);
+    }
+
+    private TransactionItem mapTransactionItem(ResultSet rs, int rowNum) throws SQLException {
+        return new TransactionItem(
+                rs.getObject("id", UUID.class),
+                rs.getString("entry_type"),
+                rs.getString("direction"),
+                rs.getBigDecimal("amount"),
+                rs.getBigDecimal("balance_after"),
+                rs.getString("counterparty_email"),
+                rs.getObject("reference_id", UUID.class),
+                rs.getString("note"),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+
+    private LedgerEntry mapLedgerEntry(ResultSet rs, int rowNum) throws SQLException {
+        return new LedgerEntry(
+                rs.getObject("id", UUID.class),
+                rs.getObject("wallet_id", UUID.class),
+                rs.getObject("counterparty_wallet_id", UUID.class),
+                rs.getString("entry_type"),
+                rs.getString("direction"),
+                rs.getBigDecimal("amount"),
+                rs.getBigDecimal("balance_after"),
+                rs.getString("reference_type"),
+                rs.getObject("reference_id", UUID.class),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+}
