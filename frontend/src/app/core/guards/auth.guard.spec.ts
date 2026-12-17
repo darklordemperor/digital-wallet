@@ -8,16 +8,17 @@ import {
   provideRouter,
 } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { authGuard, guestGuard } from './auth.guard';
+import { adminGuard, authGuard, guestGuard } from './auth.guard';
 
 describe('auth guards', () => {
   const authenticated = signal(false);
+  const admin = signal(false);
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { isAuthenticated: authenticated } },
+        { provide: AuthService, useValue: { isAuthenticated: authenticated, isAdmin: admin } },
       ],
     });
   });
@@ -42,6 +43,13 @@ describe('auth guards', () => {
   it('guestGuard redirects signed-in users to the dashboard', () => {
     authenticated.set(true);
     expect(urlOf(run(guestGuard))).toBe('/dashboard');
+  });
+
+  it('adminGuard allows admins and sends everyone else to the dashboard', () => {
+    admin.set(true);
+    expect(run(adminGuard)).toBe(true);
+    admin.set(false);
+    expect(urlOf(run(adminGuard))).toBe('/dashboard');
   });
 
   it('guestGuard allows guests', () => {

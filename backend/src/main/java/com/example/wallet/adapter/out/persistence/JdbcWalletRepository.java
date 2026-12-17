@@ -92,6 +92,31 @@ public class JdbcWalletRepository implements WalletRepository {
                 .single();
     }
 
+    @Override
+    public Optional<Wallet> findByIdForUpdate(UUID walletId) {
+        return jdbcClient.sql("""
+                        SELECT id, user_id, balance, currency, status, created_at, updated_at
+                        FROM wallets
+                        WHERE id = :id
+                        FOR UPDATE
+                        """).param("id", walletId).query(this::mapWallet).optional();
+    }
+
+    @Override
+    public Wallet updateStatus(UUID walletId, String status) {
+        return jdbcClient
+                .sql("""
+                        UPDATE wallets
+                        SET status = :status, updated_at = NOW()
+                        WHERE id = :id
+                        RETURNING id, user_id, balance, currency, status, created_at, updated_at
+                        """)
+                .param("status", status)
+                .param("id", walletId)
+                .query(this::mapWallet)
+                .single();
+    }
+
     private Wallet mapWallet(ResultSet rs, int rowNum) throws SQLException {
         return new Wallet(
                 rs.getObject("id", UUID.class),

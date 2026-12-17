@@ -1,5 +1,8 @@
 package com.example.wallet.config;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.slf4j.MDC;
@@ -16,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -34,10 +38,12 @@ public class SecurityConfig {
 
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(problemDetailEntryPoint()))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(problemDetailEntryPoint())
+                        .accessDeniedHandler(problemDetailAccessDeniedHandler()))
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/api/v1/auth/**", "/actuator/health", "/actuator/info")
                             .permitAll();
+                    auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
                     if (isDevProfile) {
                         auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                                 .permitAll();
@@ -57,23 +63,48 @@ public class SecurityConfig {
     }
 
     private AuthenticationEntryPoint problemDetailEntryPoint() {
-        return (request, response, authException) -> {
-            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-            String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
-            String requestIdField = requestId != null ? ",\"requestId\":\"" + escapeJson(requestId) + "\"" : "";
-            String body = "{"
-                    + "\"type\":\"https://wallet.example.com/errors/unauthorized\","
-                    + "\"title\":\"Unauthorized\","
-                    + "\"status\":401,"
-                    + "\"detail\":\"Authentication is required to access this resource.\","
-                    + "\"instance\":\"" + escapeJson(request.getRequestURI()) + "\","
-                    + "\"code\":\"UNAUTHORIZED\""
-                    + requestIdField
-                    + "}";
-            response.getWriter().write(body);
-        };
+        return (request, response, authException) -> writeProblem(
+                request,
+                response,
+                HttpStatus.UNAUTHORIZED,
+                "unauthorized",
+                "Authentication is required to access this resource.",
+                "UNAUTHORIZED");
+    }
+
+    private AccessDeniedHandler problemDetailAccessDeniedHandler() {
+        return (request, response, accessDeniedException) -> writeProblem(
+                request,
+                response,
+                HttpStatus.FORBIDDEN,
+                "forbidden",
+                "You do not have permission to access this resource.",
+                "FORBIDDEN");
+    }
+
+    private void writeProblem(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            String type,
+            String detail,
+            String code)
+            throws IOException {
+        response.setStatus(status.value());
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        String requestIdField = requestId != null ? ",\"requestId\":\"" + escapeJson(requestId) + "\"" : "";
+        String body = "{"
+                + "\"type\":\"https://wallet.example.com/errors/" + type + "\","
+                + "\"title\":\"" + status.getReasonPhrase() + "\","
+                + "\"status\":" + status.value() + ","
+                + "\"detail\":\"" + detail + "\","
+                + "\"instance\":\"" + escapeJson(request.getRequestURI()) + "\","
+                + "\"code\":\"" + code + "\""
+                + requestIdField
+                + "}";
+        response.getWriter().write(body);
     }
 
     private String escapeJson(String value) {

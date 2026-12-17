@@ -88,7 +88,7 @@ public class AuthController {
 
     public record RefreshRequest(@NotBlank @Size(max = 256) String refreshToken) {}
 
-    public record UserSummary(UUID id, String email, String fullName) {}
+    public record UserSummary(UUID id, String email, String fullName, String role) {}
 
     public record AuthResponse(
             String accessToken,
@@ -107,7 +107,8 @@ public class AuthController {
                     new UserSummary(
                             result.user().id(),
                             result.user().email(),
-                            result.user().fullName()),
+                            result.user().fullName(),
+                            result.user().role()),
                     result.walletId());
         }
     }

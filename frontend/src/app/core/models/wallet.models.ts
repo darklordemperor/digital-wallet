@@ -2,6 +2,8 @@ export interface UserSummary {
   id: string;
   email: string;
   fullName: string;
+  /** Missing in sessions stored before the role was added; treat as USER. */
+  role?: UserRole;
 }
 
 export interface AuthResponse {
@@ -102,4 +104,45 @@ export interface TransferNotificationEvent {
   amount: number;
   currency: string;
   occurredAt: string;
+}
+
+export type UserRole = 'USER' | 'ADMIN';
+export type WalletStatus = 'ACTIVE' | 'FROZEN';
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface AdminWallet {
+  walletId: string;
+  userId: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  balance: number;
+  currency: string;
+  status: WalletStatus;
+  updatedAt: string;
+}
+
+export interface WalletStatusResponse {
+  walletId: string;
+  status: WalletStatus;
+  updatedAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  action: string;
+  entityType: string;
+  entityId: string;
+  requestId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
 }

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 import { AppShellComponent } from './core/layout/app-shell.component';
 
 export const routes: Routes = [
@@ -39,6 +39,12 @@ export const routes: Routes = [
         path: 'history',
         loadComponent: () =>
           import('./features/history/history.component').then((m) => m.HistoryComponent),
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/admin.component').then((m) => m.AdminComponent),
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

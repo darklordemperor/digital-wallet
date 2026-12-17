@@ -142,6 +142,16 @@ Repository root: `C:\projects\digital-wallet`
   - CSV headers are committed only when the first row (or the empty-file header) is written, so validation errors still return `ProblemDetail`. `from > to` now returns `400`.
   - Frontend: `WalletApiService.exportTransactionsCsv()` (blob, through the auth interceptor) + **Export CSV** button in `HistoryComponent` using the current type/date filters.
   - Tests: `TransactionCsvExportIntegrationTest` (4), `TransactionCsvWriterTest` (3), frontend service + component specs (+2).
+- **8.6 Admin freeze/unfreeze & audit log view (Phase 3) — DONE**:
+  - Security: `/api/v1/admin/**` requires `ROLE_ADMIN` (from the JWT `role` claim); `403` now returns `ProblemDetail` `code=FORBIDDEN` (shared `writeProblem` with the `401` entry point).
+  - `GET /api/v1/admin/wallets?email=&status=&page=&size=` — wallets joined with owners; email is a case-insensitive substring match with LIKE wildcards escaped.
+  - `PATCH /api/v1/admin/wallets/{walletId}/status` body `{ "status": "ACTIVE|FROZEN", "reason": "..." }` -> `ChangeWalletStatusUseCase`: locks the wallet `FOR UPDATE` (serializes with in-flight top-ups/transfers), idempotent for the current status, writes `WALLET_FROZEN` / `WALLET_UNFROZEN` audit with `{from,to,reason}` metadata. `400` invalid status/blank reason, `404 WALLET_NOT_FOUND`.
+  - `GET /api/v1/admin/audit-logs?action=&entityId=&from=&to=&page=&size=` — newest first with actor email; `metadata` is returned as a JSON object (`@JsonRawValue`).
+  - Migration `V3__admin_audit_indexes.sql`: `(action, created_at DESC)` and `(entity_id, created_at DESC)` on `audit_logs`.
+  - **API contract (additive)**: auth responses' `user` now include `role` (`USER`/`ADMIN`). Frontend `UserSummary.role` is optional so sessions stored earlier still load.
+  - Frontend: `AdminApiService`, `adminGuard`, `/admin` lazy route, `AdminComponent` (wallet search + status filter + freeze/unfreeze with required reason, audit log with action filter and pagination), Admin nav link shown only for admins (desktop + mobile).
+  - Admin accounts: `admin@wallet.demo` from the dev seeder, or `UPDATE users SET role = 'ADMIN' WHERE email = ...` then log in again (role is a JWT claim).
+  - Tests: `AdminIntegrationTest` (4), `admin.component.spec.ts` (2), `adminGuard` spec (+1).
 
 > **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
 

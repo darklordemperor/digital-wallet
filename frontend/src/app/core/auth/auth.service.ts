@@ -25,6 +25,8 @@ export class AuthService {
   readonly user = computed(() => this.sessionSignal()?.user ?? null);
   readonly accessToken = computed(() => this.sessionSignal()?.accessToken ?? null);
   readonly isAuthenticated = computed(() => this.sessionSignal() !== null);
+  /** UI hint only: the backend enforces ROLE_ADMIN on every /api/v1/admin call. */
+  readonly isAdmin = computed(() => this.sessionSignal()?.user.role === 'ADMIN');
 
   register(email: string, password: string, fullName: string): Observable<AuthResponse> {
     return this.http

@@ -48,6 +48,15 @@ import { NotificationStreamService } from '../services/notification-stream.servi
           >
             <span>History</span>
           </a>
+          @if (auth.isAdmin()) {
+            <a
+              routerLink="/admin"
+              routerLinkActive="bg-sky-50 text-blue-700 font-semibold"
+              class="flex items-center gap-3 px-3 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+            >
+              <span>Admin</span>
+            </a>
+          }
         </nav>
 
         <div class="border-t border-slate-200 pt-4 mt-4">
@@ -125,7 +134,9 @@ import { NotificationStreamService } from '../services/notification-stream.servi
       <!-- Mobile Bottom Navigation -->
       <nav
         aria-label="Mobile navigation"
-        class="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 grid grid-cols-3"
+        [class.grid-cols-4]="auth.isAdmin()"
+        [class.grid-cols-3]="!auth.isAdmin()"
+        class="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 grid"
       >
         <a
           routerLink="/dashboard"
@@ -148,6 +159,15 @@ import { NotificationStreamService } from '../services/notification-stream.servi
         >
           <span>History</span>
         </a>
+        @if (auth.isAdmin()) {
+          <a
+            routerLink="/admin"
+            routerLinkActive="text-blue-700 font-semibold border-t-2 border-blue-600"
+            class="flex flex-col items-center justify-center min-h-14 text-xs text-slate-600"
+          >
+            <span>Admin</span>
+          </a>
+        }
       </nav>
     </div>
   `,
