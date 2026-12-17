@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, finalize, shareReplay, tap } from 'rxjs';
 import { AuthResponse, RefreshResponse, UserSummary } from '../models/wallet.models';
 
 interface StoredSession {
@@ -19,6 +19,7 @@ export class AuthService {
   private readonly router = inject(Router);
 
   private readonly sessionSignal = signal<StoredSession | null>(this.loadSession());
+  private refreshInFlight: Observable<RefreshResponse> | null = null;
 
   readonly session = this.sessionSignal.asReadonly();
   readonly user = computed(() => this.sessionSignal()?.user ?? null);
@@ -37,25 +38,46 @@ export class AuthService {
       .pipe(tap((res) => this.saveAuthResponse(res)));
   }
 
+  /**
+   * Rotates the refresh token. Concurrent callers share one in-flight request: the backend treats a
+   * second use of the same (now rotated) refresh token as theft and revokes every session.
+   */
   refresh(): Observable<RefreshResponse> {
+    if (this.refreshInFlight) {
+      return this.refreshInFlight;
+    }
     const current = this.sessionSignal();
     const refreshToken = current?.refreshToken ?? '';
-    return this.http.post<RefreshResponse>('/api/v1/auth/refresh', { refreshToken }).pipe(
-      tap((res) => {
-        if (!current) {
-          return;
-        }
-        const updated: StoredSession = {
-          ...current,
-          accessToken: res.accessToken,
-          refreshToken: res.refreshToken,
-        };
-        this.persistSession(updated);
-      }),
-    );
+    this.refreshInFlight = this.http
+      .post<RefreshResponse>('/api/v1/auth/refresh', { refreshToken })
+      .pipe(
+        tap((res) => {
+          if (!current) {
+            return;
+          }
+          const updated: StoredSession = {
+            ...current,
+            accessToken: res.accessToken,
+            refreshToken: res.refreshToken,
+          };
+          this.persistSession(updated);
+        }),
+        finalize(() => {
+          this.refreshInFlight = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    return this.refreshInFlight;
   }
 
   logout(redirect = true): void {
+    const refreshToken = this.sessionSignal()?.refreshToken;
+    if (refreshToken) {
+      // Best effort: revoke server-side; the local session is cleared regardless of the outcome.
+      this.http
+        .post<void>('/api/v1/auth/logout', { refreshToken })
+        .subscribe({ error: () => undefined });
+    }
     this.sessionSignal.set(null);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);

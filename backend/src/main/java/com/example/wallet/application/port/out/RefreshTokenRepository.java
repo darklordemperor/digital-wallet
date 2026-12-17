@@ -12,4 +12,7 @@ public interface RefreshTokenRepository {
     Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash);
 
     void revoke(UUID tokenId, Instant revokedAt);
+
+    /** Revokes every not-yet-revoked token of the user; returns rows revoked. */
+    int revokeAllActiveForUser(UUID userId, Instant revokedAt);
 }

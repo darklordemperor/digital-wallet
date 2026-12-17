@@ -121,6 +121,11 @@ Repository root: `C:\projects\digital-wallet`
   - `wallet.security.jwt-secret` has no default anymore (`${JWT_SECRET:}`); `JwtProperties` fails fast at startup when the secret is blank, shorter than 32 bytes, or TTLs are not positive. `application-dev.yml` supplies a dev-only secret; tests get one from `src/test/resources/config/application.yml`.
   - `OutboxCleanupJob` (`@Scheduled`, cron `wallet.outbox.cleanup-cron`, default `0 30 3 * * *`) deletes published `outbox_events` older than `wallet.outbox.retention-days` (default 7, env `OUTBOX_RETENTION_DAYS`) in batches of 1,000 with `FOR UPDATE SKIP LOCKED`; unpublished rows are never deleted.
   - Tests: `JwtPropertiesTest` (4), `OutboxCleanupJobIntegrationTest` (1).
+- **8.2 Logout & refresh-token reuse detection — DONE**:
+  - `POST /api/v1/auth/logout` (`{ "refreshToken": "..." }`, `204`, `400` if blank) via `LogoutUseCase`: revokes the token and writes `USER_LOGGED_OUT`; unknown/already-revoked tokens are silent no-ops.
+  - `RefreshTokenUseCase`: presenting an already-revoked (rotated) token revokes **all** active refresh tokens of that user and writes `REFRESH_TOKEN_REUSE_DETECTED` (`@Transactional(noRollbackFor = InvalidRefreshTokenException.class)` so the revocation commits while returning `401`).
+  - Frontend `AuthService`: `logout()` calls the API (best effort) before clearing the session; `refresh()` is single-flight (`shareReplay`) so parallel `401`s never reuse the same refresh token.
+  - Tests: `LogoutAndTokenReuseIntegrationTest` (3), `auth.service.spec.ts` (5).
 
 > **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
 

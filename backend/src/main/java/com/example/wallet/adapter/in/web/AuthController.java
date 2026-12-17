@@ -2,6 +2,7 @@ package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.AuthResult;
 import com.example.wallet.application.usecase.LoginUseCase;
+import com.example.wallet.application.usecase.LogoutUseCase;
 import com.example.wallet.application.usecase.RefreshResult;
 import com.example.wallet.application.usecase.RefreshTokenUseCase;
 import com.example.wallet.application.usecase.RegisterUseCase;
@@ -31,12 +32,17 @@ public class AuthController {
     private final RegisterUseCase registerUseCase;
     private final LoginUseCase loginUseCase;
     private final RefreshTokenUseCase refreshTokenUseCase;
+    private final LogoutUseCase logoutUseCase;
 
     public AuthController(
-            RegisterUseCase registerUseCase, LoginUseCase loginUseCase, RefreshTokenUseCase refreshTokenUseCase) {
+            RegisterUseCase registerUseCase,
+            LoginUseCase loginUseCase,
+            RefreshTokenUseCase refreshTokenUseCase,
+            LogoutUseCase logoutUseCase) {
         this.registerUseCase = registerUseCase;
         this.loginUseCase = loginUseCase;
         this.refreshTokenUseCase = refreshTokenUseCase;
+        this.logoutUseCase = logoutUseCase;
     }
 
     @PostMapping("/register")
@@ -58,8 +64,17 @@ public class AuthController {
     @PostMapping("/refresh")
     @Operation(summary = "Rotate refresh token and issue a new access token")
     public RefreshResponse refresh(@Valid @RequestBody RefreshRequest request) {
-        RefreshResult result = refreshTokenUseCase.execute(request.refreshToken());
+        String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        RefreshResult result = refreshTokenUseCase.execute(request.refreshToken(), requestId);
         return new RefreshResponse(result.accessToken(), result.refreshToken(), result.tokenType(), result.expiresIn());
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Revoke a refresh token (idempotent, always 204 for a well-formed request)")
+    public void logout(@Valid @RequestBody RefreshRequest request) {
+        String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        logoutUseCase.execute(request.refreshToken(), requestId);
     }
 
     public record RegisterRequest(
