@@ -117,6 +117,33 @@ public class JdbcWalletRepository implements WalletRepository {
                 .single();
     }
 
+    @Override
+    public Optional<Wallet> findById(UUID walletId) {
+        return jdbcClient.sql("""
+                        SELECT id, user_id, balance, currency, status, created_at, updated_at
+                        FROM wallets
+                        WHERE id = :id
+                        """).param("id", walletId).query(this::mapWallet).optional();
+    }
+
+    @Override
+    public Optional<BigDecimal> findDailyTransferLimit(UUID walletId) {
+        return jdbcClient
+                .sql("SELECT daily_transfer_limit FROM wallets WHERE id = :id AND daily_transfer_limit IS NOT NULL")
+                .param("id", walletId)
+                .query(BigDecimal.class)
+                .optional();
+    }
+
+    @Override
+    public void updateDailyTransferLimit(UUID walletId, BigDecimal dailyLimit) {
+        jdbcClient
+                .sql("UPDATE wallets SET daily_transfer_limit = :limit, updated_at = NOW() WHERE id = :id")
+                .param("id", walletId)
+                .param("limit", dailyLimit, java.sql.Types.NUMERIC)
+                .update();
+    }
+
     private Wallet mapWallet(ResultSet rs, int rowNum) throws SQLException {
         return new Wallet(
                 rs.getObject("id", UUID.class),

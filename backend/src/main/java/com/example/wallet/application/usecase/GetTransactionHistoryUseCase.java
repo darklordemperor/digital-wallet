@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class GetTransactionHistoryUseCase {
 
-    private static final Set<String> ALLOWED_TYPES = Set.of("TOPUP", "TRANSFER_IN", "TRANSFER_OUT");
+    private static final Set<String> ALLOWED_TYPES =
+            Set.of("TOPUP", "TRANSFER_IN", "TRANSFER_OUT", "REVERSAL_IN", "REVERSAL_OUT");
 
     private final WalletRepository walletRepository;
     private final LedgerEntryRepository ledgerEntryRepository;

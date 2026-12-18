@@ -1,12 +1,26 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import flatpickr from 'flatpickr';
+import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instance';
 import { TransactionEntryType, TransactionItem } from '../../core/models/wallet.models';
 import { WalletApiService } from '../../core/services/wallet-api.service';
 
+type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
+
 @Component({
   selector: 'app-history',
-  imports: [FormsModule, DecimalPipe, DatePipe],
+  imports: [DecimalPipe, DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
@@ -34,43 +48,63 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
           }
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <div>
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick period">
+          <span class="text-xs font-medium text-slate-500 mr-1">Period:</span>
+          @for (p of periodOptions; track p.value) {
+            <button
+              type="button"
+              (click)="selectPeriod(p.value)"
+              [class]="
+                activePeriod() === p.value
+                  ? 'bg-sky-50 text-blue-700 border-sky-300 font-semibold'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              "
+              class="px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer"
+            >
+              {{ p.label }}
+            </button>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-4 min-w-0">
             <label for="filter-from" class="block text-xs font-medium text-slate-700 mb-1">
-              From date
+              From date &amp; time
             </label>
             <input
+              #fromInput
               id="filter-from"
-              type="date"
-              [ngModel]="fromDate()"
-              (ngModelChange)="fromDate.set($event)"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              type="text"
+              readonly
+              placeholder="Pick start date & time"
+              class="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <div>
+          <div class="lg:col-span-4 min-w-0">
             <label for="filter-to" class="block text-xs font-medium text-slate-700 mb-1">
-              To date
+              To date &amp; time
             </label>
             <input
+              #toInput
               id="filter-to"
-              type="date"
-              [ngModel]="toDate()"
-              (ngModelChange)="toDate.set($event)"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              type="text"
+              readonly
+              placeholder="Pick end date & time"
+              class="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <div class="flex gap-2">
+          <div class="sm:col-span-2 lg:col-span-4 flex items-center gap-2">
             <button
               type="button"
               (click)="applyFilters()"
-              class="flex-1 btn-wallet-primary rounded-xl py-2.5 px-4 text-sm font-semibold min-h-10 cursor-pointer"
+              class="flex-1 h-10 btn-wallet-primary rounded-xl px-4 text-sm font-semibold whitespace-nowrap cursor-pointer"
             >
               Apply
             </button>
             <button
               type="button"
               (click)="clearFilters()"
-              class="rounded-xl border border-slate-300 bg-white py-2.5 px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 cursor-pointer"
+              class="h-10 rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
             >
               Reset
             </button>
@@ -79,7 +113,7 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
               (click)="exportCsv()"
               [disabled]="exporting()"
               aria-label="Export filtered transactions as CSV"
-              class="rounded-xl border border-slate-300 bg-white py-2.5 px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 cursor-pointer disabled:opacity-40"
+              class="h-10 rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer disabled:opacity-40"
             >
               {{ exporting() ? 'Exporting…' : 'Export CSV' }}
             </button>
@@ -140,6 +174,14 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
                       @if (tx.note) {
                         <p class="text-xs text-slate-500">{{ tx.note }}</p>
                       }
+                      @if (tx.entryType === 'TRANSFER_IN' || tx.entryType === 'TRANSFER_OUT') {
+                        <a
+                          [routerLink]="['/transfer/receipt', tx.referenceId]"
+                          [state]="{ from: '/history' }"
+                          class="text-xs font-medium text-blue-700 hover:underline"
+                          >View receipt</a
+                        >
+                      }
                     </td>
                     <td
                       [class]="tx.direction === 'CREDIT' ? 'text-emerald-600' : 'text-red-600'"
@@ -184,6 +226,14 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
                 @if (tx.note) {
                   <p class="text-xs text-slate-500">{{ tx.note }}</p>
                 }
+                @if (tx.entryType === 'TRANSFER_IN' || tx.entryType === 'TRANSFER_OUT') {
+                  <a
+                    [routerLink]="['/transfer/receipt', tx.referenceId]"
+                    [state]="{ from: '/history' }"
+                    class="text-xs font-medium text-blue-700 hover:underline"
+                    >View receipt</a
+                  >
+                }
                 <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
                   <span>{{ tx.createdAt | date: 'short' }}</span>
                   <span class="font-money">Bal: {{ tx.balanceAfter | number: '1.2-2' }}</span>
@@ -224,19 +274,35 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
     </div>
   `,
 })
-export class HistoryComponent implements OnInit {
+export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly api = inject(WalletApiService);
+  private readonly fromInput = viewChild<ElementRef<HTMLInputElement>>('fromInput');
+  private readonly toInput = viewChild<ElementRef<HTMLInputElement>>('toInput');
+
+  private fromPicker: FlatpickrInstance | null = null;
+  private toPicker: FlatpickrInstance | null = null;
 
   protected readonly typeOptions: { label: string; value: TransactionEntryType | '' }[] = [
     { label: 'All', value: '' },
     { label: 'Top Up', value: 'TOPUP' },
     { label: 'Received', value: 'TRANSFER_IN' },
     { label: 'Sent', value: 'TRANSFER_OUT' },
+    { label: 'Refund', value: 'REVERSAL_IN' },
+    { label: 'Reversed', value: 'REVERSAL_OUT' },
+  ];
+
+  protected readonly periodOptions: { label: string; value: Exclude<PeriodPreset, 'custom'> }[] = [
+    { label: 'All time', value: '' },
+    { label: 'Today', value: 'today' },
+    { label: 'Last 7 days', value: '7d' },
+    { label: 'Last 30 days', value: '30d' },
+    { label: 'This month', value: 'month' },
   ];
 
   protected readonly selectedType = signal<TransactionEntryType | ''>('');
-  protected readonly fromDate = signal('');
-  protected readonly toDate = signal('');
+  protected readonly activePeriod = signal<PeriodPreset>('');
+  protected readonly fromDate = signal<Date | null>(null);
+  protected readonly toDate = signal<Date | null>(null);
   protected readonly items = signal<TransactionItem[]>([]);
   protected readonly page = signal(0);
   protected readonly totalElements = signal(0);
@@ -251,8 +317,75 @@ export class HistoryComponent implements OnInit {
     this.loadPage(0);
   }
 
+  ngAfterViewInit(): void {
+    const fromEl = this.fromInput()?.nativeElement;
+    if (fromEl) {
+      this.fromPicker = flatpickr(fromEl, {
+        enableTime: true,
+        time_24hr: true,
+        monthSelectorType: 'static',
+        dateFormat: 'Y-m-d H:i',
+        allowInput: false,
+        onChange: (dates) => {
+          this.fromDate.set(dates[0] ?? null);
+          this.activePeriod.set(dates[0] || this.toDate() ? 'custom' : '');
+        },
+      });
+    }
+    const toEl = this.toInput()?.nativeElement;
+    if (toEl) {
+      this.toPicker = flatpickr(toEl, {
+        enableTime: true,
+        time_24hr: true,
+        monthSelectorType: 'static',
+        dateFormat: 'Y-m-d H:i',
+        allowInput: false,
+        onChange: (dates) => {
+          this.toDate.set(dates[0] ?? null);
+          this.activePeriod.set(this.fromDate() || dates[0] ? 'custom' : '');
+        },
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.fromPicker?.destroy();
+    this.toPicker?.destroy();
+  }
+
   protected selectType(type: TransactionEntryType | ''): void {
     this.selectedType.set(type);
+    this.loadPage(0);
+  }
+
+  protected selectPeriod(preset: Exclude<PeriodPreset, 'custom'>): void {
+    this.activePeriod.set(preset);
+    if (!preset) {
+      this.fromDate.set(null);
+      this.toDate.set(null);
+      this.fromPicker?.clear(false);
+      this.toPicker?.clear(false);
+      this.loadPage(0);
+      return;
+    }
+    const now = new Date();
+    const start = new Date(now);
+    if (preset === 'today') {
+      start.setHours(0, 0, 0, 0);
+    } else if (preset === '7d') {
+      start.setDate(start.getDate() - 7);
+      start.setHours(0, 0, 0, 0);
+    } else if (preset === '30d') {
+      start.setDate(start.getDate() - 30);
+      start.setHours(0, 0, 0, 0);
+    } else if (preset === 'month') {
+      start.setDate(1);
+      start.setHours(0, 0, 0, 0);
+    }
+    this.fromDate.set(start);
+    this.toDate.set(now);
+    this.fromPicker?.setDate(start, false);
+    this.toPicker?.setDate(now, false);
     this.loadPage(0);
   }
 
@@ -262,8 +395,11 @@ export class HistoryComponent implements OnInit {
 
   protected clearFilters(): void {
     this.selectedType.set('');
-    this.fromDate.set('');
-    this.toDate.set('');
+    this.activePeriod.set('');
+    this.fromDate.set(null);
+    this.toDate.set(null);
+    this.fromPicker?.clear(false);
+    this.toPicker?.clear(false);
     this.loadPage(0);
   }
 
@@ -304,13 +440,17 @@ export class HistoryComponent implements OnInit {
         return 'Received';
       case 'TRANSFER_OUT':
         return 'Sent';
+      case 'REVERSAL_IN':
+        return 'Refund';
+      case 'REVERSAL_OUT':
+        return 'Reversed';
     }
   }
 
   private dateRange(): { from?: string; to?: string } {
     return {
-      from: this.fromDate() ? `${this.fromDate()}T00:00:00Z` : undefined,
-      to: this.toDate() ? `${this.toDate()}T23:59:59.999Z` : undefined,
+      from: this.fromDate()?.toISOString(),
+      to: this.toDate()?.toISOString(),
     };
   }
 

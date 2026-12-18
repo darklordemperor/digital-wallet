@@ -1,8 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, shareReplay, tap } from 'rxjs';
-import { AuthResponse, RefreshResponse, UserSummary } from '../models/wallet.models';
+import { Observable, finalize, of, shareReplay, tap } from 'rxjs';
+import { CardTopupSessionService } from '../../features/dashboard/card-topup-session.service';
+import { TransferSessionService } from '../../features/transfer/transfer-session.service';
+import {
+  AuthResponse,
+  LoginResponse,
+  RefreshResponse,
+  UserSummary,
+  isMfaChallenge,
+} from '../models/wallet.models';
 
 interface StoredSession {
   accessToken: string;
@@ -17,6 +25,8 @@ const STORAGE_KEY = 'digital_wallet_session_v1';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly transferSession = inject(TransferSessionService);
+  private readonly cardTopupSession = inject(CardTopupSessionService);
 
   private readonly sessionSignal = signal<StoredSession | null>(this.loadSession());
   private refreshInFlight: Observable<RefreshResponse> | null = null;
@@ -28,15 +38,37 @@ export class AuthService {
   /** UI hint only: the backend enforces ROLE_ADMIN on every /api/v1/admin call. */
   readonly isAdmin = computed(() => this.sessionSignal()?.user.role === 'ADMIN');
 
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY) {
+          this.sessionSignal.set(this.loadSession());
+        }
+      });
+    }
+  }
+
   register(email: string, password: string, fullName: string): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>('/api/v1/auth/register', { email, password, fullName })
       .pipe(tap((res) => this.saveAuthResponse(res)));
   }
 
-  login(email: string, password: string): Observable<AuthResponse> {
+  /** Password step. With 2FA on, the response is a challenge and no session is stored yet. */
+  login(email: string, password: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>('/api/v1/auth/login', { email, password }).pipe(
+      tap((res) => {
+        if (!isMfaChallenge(res)) {
+          this.saveAuthResponse(res);
+        }
+      }),
+    );
+  }
+
+  /** Second step: a 6-digit code or a recovery code. */
+  loginMfa(challengeToken: string, code: string): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>('/api/v1/auth/login', { email, password })
+      .post<AuthResponse>('/api/v1/auth/login/mfa', { challengeToken, code: code.trim() })
       .pipe(tap((res) => this.saveAuthResponse(res)));
   }
 
@@ -49,7 +81,18 @@ export class AuthService {
       return this.refreshInFlight;
     }
     const current = this.sessionSignal();
-    const refreshToken = current?.refreshToken ?? '';
+    // Another open tab may have already rotated the token; adopt it instead of replaying a stale token.
+    const latest = this.loadSession();
+    if (latest && current && latest.accessToken !== current.accessToken) {
+      this.sessionSignal.set(latest);
+      return of({
+        accessToken: latest.accessToken,
+        refreshToken: latest.refreshToken,
+        tokenType: 'Bearer',
+        expiresIn: 0,
+      });
+    }
+    const refreshToken = (latest ?? current)?.refreshToken ?? '';
     this.refreshInFlight = this.http
       .post<RefreshResponse>('/api/v1/auth/refresh', { refreshToken })
       .pipe(
@@ -72,6 +115,17 @@ export class AuthService {
     return this.refreshInFlight;
   }
 
+  updateUserFullName(fullName: string): void {
+    const current = this.sessionSignal();
+    if (!current || current.user.fullName === fullName) {
+      return;
+    }
+    this.persistSession({
+      ...current,
+      user: { ...current.user, fullName },
+    });
+  }
+
   logout(redirect = true): void {
     const refreshToken = this.sessionSignal()?.refreshToken;
     if (refreshToken) {
@@ -80,6 +134,8 @@ export class AuthService {
         .post<void>('/api/v1/auth/logout', { refreshToken })
         .subscribe({ error: () => undefined });
     }
+    this.transferSession.clear();
+    this.cardTopupSession.clear();
     this.sessionSignal.set(null);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);

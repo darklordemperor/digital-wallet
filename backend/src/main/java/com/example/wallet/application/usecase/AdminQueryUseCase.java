@@ -1,6 +1,7 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.AdminQueryRepository;
+import com.example.wallet.domain.model.AdminTransactionView;
 import com.example.wallet.domain.model.AdminWalletView;
 import com.example.wallet.domain.model.AuditLogView;
 import com.example.wallet.domain.model.PagedResult;
@@ -48,6 +49,17 @@ public class AdminQueryUseCase {
                 entityId,
                 from,
                 to,
+                page,
+                size);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResult<AdminTransactionView> listTransactions(String email, String type, int page, int size) {
+        String normalizedEmail = blankToNull(email);
+        String normalizedType = blankToNull(type);
+        return adminQueryRepository.findTransactions(
+                normalizedEmail == null ? null : normalizedEmail.toLowerCase(Locale.ROOT),
+                normalizedType == null ? null : normalizedType.toUpperCase(Locale.ROOT),
                 page,
                 size);
     }

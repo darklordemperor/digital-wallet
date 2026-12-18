@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { ProblemDetail } from '../../core/models/wallet.models';
+import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
 
 @Component({
   selector: 'app-login',
@@ -50,6 +50,15 @@ import { ProblemDetail } from '../../core/models/wallet.models';
             Sign in to view your balance and transfer funds.
           </p>
 
+          @if (passwordChanged) {
+            <div
+              role="status"
+              class="mb-5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700"
+            >
+              Password changed. Sign in with your new password.
+            </div>
+          }
+
           @if (errorMessage(); as error) {
             <div
               role="alert"
@@ -59,47 +68,84 @@ import { ProblemDetail } from '../../core/models/wallet.models';
             </div>
           }
 
-          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
-            <div>
-              <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1.5">
-                Email address
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                formControlName="email"
-                autocomplete="email"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-              @if (form.controls.email.touched && form.controls.email.invalid) {
-                <p class="mt-1 text-xs text-red-600">Enter a valid email address.</p>
-              }
-            </div>
+          @if (challengeToken()) {
+            <form (submit)="$event.preventDefault(); submitCode()" class="space-y-4" novalidate>
+              <div>
+                <label for="login-code" class="block text-sm font-medium text-slate-700 mb-1.5">
+                  Authentication code
+                </label>
+                <input
+                  id="login-code"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="16"
+                  [value]="code()"
+                  (input)="code.set($any($event.target).value)"
+                  class="font-money w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <p class="mt-1 text-xs text-slate-500">
+                  Enter the 6-digit code from your authenticator app, or a recovery code.
+                </p>
+              </div>
+              <button
+                type="submit"
+                [disabled]="submitting() || !code().trim()"
+                class="w-full btn-wallet-primary rounded-xl py-3 px-4 text-sm font-semibold min-h-12 cursor-pointer"
+              >
+                {{ submitting() ? 'Verifying...' : 'Verify' }}
+              </button>
+              <button
+                type="button"
+                (click)="cancelMfa()"
+                class="w-full text-sm text-slate-600 hover:underline cursor-pointer"
+              >
+                Back to sign in
+              </button>
+            </form>
+          } @else {
+            <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+              <div>
+                <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1.5">
+                  Email address
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="email"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+                @if (form.controls.email.touched && form.controls.email.invalid) {
+                  <p class="mt-1 text-xs text-red-600">Enter a valid email address.</p>
+                }
+              </div>
 
-            <div>
-              <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">
-                Password
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                formControlName="password"
-                autocomplete="current-password"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-              @if (form.controls.password.touched && form.controls.password.invalid) {
-                <p class="mt-1 text-xs text-red-600">Password is required.</p>
-              }
-            </div>
+              <div>
+                <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">
+                  Password
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="current-password"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+                @if (form.controls.password.touched && form.controls.password.invalid) {
+                  <p class="mt-1 text-xs text-red-600">Password is required.</p>
+                }
+              </div>
 
-            <button
-              type="submit"
-              [disabled]="submitting()"
-              class="w-full btn-wallet-primary rounded-xl py-3 px-4 text-sm font-semibold min-h-12 cursor-pointer"
-            >
-              {{ submitting() ? 'Signing in...' : 'Sign in' }}
-            </button>
-          </form>
+              <button
+                type="submit"
+                [disabled]="submitting()"
+                class="w-full btn-wallet-primary rounded-xl py-3 px-4 text-sm font-semibold min-h-12 cursor-pointer"
+              >
+                {{ submitting() ? 'Signing in...' : 'Sign in' }}
+              </button>
+            </form>
+          }
 
           <p class="mt-6 text-center text-sm text-slate-600">
             New to Digital Wallet?
@@ -116,14 +162,50 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly passwordChanged =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('passwordChanged') !== null;
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly challengeToken = signal<string | null>(null);
+  protected readonly code = signal('');
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  protected submitCode(): void {
+    const token = this.challengeToken();
+    if (!token || !this.code().trim()) {
+      return;
+    }
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+    this.auth.loginMfa(token, this.code()).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        void this.router.navigate([this.auth.isAdmin() ? '/admin' : '/dashboard']);
+      },
+      error: (err: unknown) => {
+        this.submitting.set(false);
+        this.errorMessage.set(extractErrorMessage(err, 'The code is not valid.'));
+        if (err instanceof HttpErrorResponse) {
+          const code = (err.error as ProblemDetail | null)?.code;
+          // The challenge is gone (expired, used up or account locked): start over with the password.
+          if (code === 'INVALID_MFA_CHALLENGE' || code === 'ACCOUNT_LOCKED') {
+            this.challengeToken.set(null);
+          }
+        }
+      },
+    });
+  }
+
+  protected cancelMfa(): void {
+    this.challengeToken.set(null);
+    this.code.set('');
+    this.errorMessage.set(null);
+  }
 
   protected onSubmit(): void {
     if (this.form.invalid) {
@@ -135,9 +217,14 @@ export class LoginComponent {
 
     const { email, password } = this.form.getRawValue();
     this.auth.login(email, password).subscribe({
-      next: () => {
+      next: (res) => {
         this.submitting.set(false);
-        void this.router.navigate(['/dashboard']);
+        if (isMfaChallenge(res)) {
+          this.challengeToken.set(res.challengeToken);
+          this.code.set('');
+          return;
+        }
+        void this.router.navigate([this.auth.isAdmin() ? '/admin' : '/dashboard']);
       },
       error: (err: unknown) => {
         this.submitting.set(false);

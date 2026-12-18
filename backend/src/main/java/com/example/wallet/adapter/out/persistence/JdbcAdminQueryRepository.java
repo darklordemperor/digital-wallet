@@ -1,6 +1,7 @@
 package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.AdminQueryRepository;
+import com.example.wallet.domain.model.AdminTransactionView;
 import com.example.wallet.domain.model.AdminWalletView;
 import com.example.wallet.domain.model.AuditLogView;
 import com.example.wallet.domain.model.PagedResult;
@@ -28,7 +29,8 @@ public class JdbcAdminQueryRepository implements AdminQueryRepository {
 
     @Override
     public PagedResult<AdminWalletView> findWallets(String emailContains, String status, int page, int size) {
-        StringBuilder where = new StringBuilder(" WHERE 1 = 1");
+        // Admin accounts are monitoring-only operators and are excluded from customer wallets.
+        StringBuilder where = new StringBuilder(" WHERE u.role = 'USER'");
         Map<String, Object> params = new LinkedHashMap<>();
         if (emailContains != null) {
             // Escape LIKE wildcards so the search term is matched literally.
@@ -42,7 +44,7 @@ public class JdbcAdminQueryRepository implements AdminQueryRepository {
         String from = " FROM wallets w JOIN users u ON u.id = w.user_id";
         String select = """
                 SELECT w.id AS wallet_id, u.id AS user_id, u.email, u.full_name, u.role,
-                       w.balance, w.currency, w.status, w.updated_at
+                       w.balance, w.currency, w.status, w.daily_transfer_limit, w.updated_at
                 """;
         return page(
                 from + where,
@@ -88,6 +90,56 @@ public class JdbcAdminQueryRepository implements AdminQueryRepository {
                 this::mapAuditLog);
     }
 
+    @Override
+    public PagedResult<AdminTransactionView> findTransactions(
+            String emailContains, String entryType, int page, int size) {
+        StringBuilder where = new StringBuilder(" WHERE u.role = 'USER'");
+        Map<String, Object> params = new LinkedHashMap<>();
+        if (emailContains != null) {
+            where.append(" AND (u.email LIKE :email ESCAPE '\\' OR cu.email LIKE :email ESCAPE '\\')");
+            params.put("email", "%" + escapeLike(emailContains) + "%");
+        }
+        if (entryType != null) {
+            where.append(" AND le.entry_type = :entryType");
+            params.put("entryType", entryType);
+        }
+        String from = """
+                 FROM ledger_entries le
+                 JOIN wallets w ON w.id = le.wallet_id
+                 JOIN users u ON u.id = w.user_id
+                 LEFT JOIN wallets cw ON cw.id = le.counterparty_wallet_id
+                 LEFT JOIN users cu ON cu.id = cw.user_id
+                 LEFT JOIN transfers t ON le.reference_type = 'TRANSFER' AND t.id = le.reference_id
+                """;
+        String select = """
+                SELECT le.id AS entry_id, le.reference_id, le.entry_type, le.direction,
+                       u.email AS user_email, cu.email AS counterparty_email,
+                       le.amount, le.balance_after, t.note, t.status AS transfer_status, le.created_at
+                """;
+        return page(
+                from + where,
+                select + from + where + " ORDER BY le.created_at DESC, le.id DESC",
+                params,
+                page,
+                size,
+                this::mapTransaction);
+    }
+
+    private AdminTransactionView mapTransaction(ResultSet rs, int rowNum) throws SQLException {
+        return new AdminTransactionView(
+                rs.getObject("entry_id", UUID.class),
+                rs.getObject("reference_id", UUID.class),
+                rs.getString("entry_type"),
+                rs.getString("direction"),
+                rs.getString("user_email"),
+                rs.getString("counterparty_email"),
+                rs.getBigDecimal("amount"),
+                rs.getBigDecimal("balance_after"),
+                rs.getString("note"),
+                rs.getString("transfer_status"),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+
     private <T> PagedResult<T> page(
             String fromAndWhere, String dataSql, Map<String, Object> params, int page, int size, RowMapper<T> mapper) {
         JdbcClient.StatementSpec countSpec = jdbcClient.sql("SELECT COUNT(*)" + fromAndWhere);
@@ -119,6 +171,7 @@ public class JdbcAdminQueryRepository implements AdminQueryRepository {
                 rs.getBigDecimal("balance"),
                 rs.getString("currency").trim(),
                 rs.getString("status"),
+                rs.getBigDecimal("daily_transfer_limit"),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant());
     }
 

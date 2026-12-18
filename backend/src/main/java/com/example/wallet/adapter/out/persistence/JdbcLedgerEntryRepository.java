@@ -29,7 +29,13 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
                    le.direction,
                    le.amount,
                    le.balance_after,
-                   cu.email AS counterparty_email,
+                   -- Paid by alias: the sender sees the masked alias, the recipient sees the sender's name;
+                   -- neither learns the other's email. Email-addressed transfers keep showing the email.
+                   CASE
+                       WHEN t.recipient_display IS NULL THEN cu.email
+                       WHEN le.direction = 'DEBIT' THEN t.recipient_display
+                       ELSE cu.full_name
+                   END AS counterparty_email,
                    le.reference_id,
                    t.note,
                    le.created_at

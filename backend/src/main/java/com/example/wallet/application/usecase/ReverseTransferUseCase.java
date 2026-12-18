@@ -1,0 +1,145 @@
+package com.example.wallet.application.usecase;
+
+import com.example.wallet.application.port.out.AuditLogRepository;
+import com.example.wallet.application.port.out.LedgerEntryRepository;
+import com.example.wallet.application.port.out.NotificationRepository;
+import com.example.wallet.application.port.out.TransferRepository;
+import com.example.wallet.application.port.out.TransferReversalRepository;
+import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.domain.exception.IdempotencyKeyConflictException;
+import com.example.wallet.domain.exception.ResourceNotFoundException;
+import com.example.wallet.domain.exception.TransferAlreadyReversedException;
+import com.example.wallet.domain.exception.TransferReversalException;
+import com.example.wallet.domain.model.AuditLog;
+import com.example.wallet.domain.model.Transfer;
+import com.example.wallet.domain.model.TransferReversal;
+import com.example.wallet.domain.model.Wallet;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Admin reversal of a completed transfer: moves the amount back from the recipient to the sender with compensating
+ * ledger rows. Never edits or deletes the original ledger rows. Works on frozen wallets too (the usual reason to
+ * reverse is fraud). Fails if the recipient has already spent the money.
+ */
+@Service
+public class ReverseTransferUseCase {
+
+    public static final String NOTIFICATION_TYPE = "TRANSFER_REVERSED";
+
+    private final TransferRepository transferRepository;
+    private final TransferReversalRepository reversalRepository;
+    private final WalletRepository walletRepository;
+    private final LedgerEntryRepository ledgerEntryRepository;
+    private final AuditLogRepository auditLogRepository;
+    private final NotificationRepository notificationRepository;
+
+    public ReverseTransferUseCase(
+            TransferRepository transferRepository,
+            TransferReversalRepository reversalRepository,
+            WalletRepository walletRepository,
+            LedgerEntryRepository ledgerEntryRepository,
+            AuditLogRepository auditLogRepository,
+            NotificationRepository notificationRepository) {
+        this.transferRepository = transferRepository;
+        this.reversalRepository = reversalRepository;
+        this.walletRepository = walletRepository;
+        this.ledgerEntryRepository = ledgerEntryRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.notificationRepository = notificationRepository;
+    }
+
+    @Transactional
+    public TransferReversal execute(
+            UUID adminUserId, UUID transferId, String rawReason, String idempotencyKey, String requestId) {
+        String reason = rawReason.trim();
+        String key = idempotencyKey.trim();
+        String requestHash = RequestHashUtil.sha256Hex("REVERSAL|" + transferId + "|" + reason);
+
+        Transfer transfer = transferRepository
+                .findById(transferId)
+                .orElseThrow(() -> new ResourceNotFoundException("TRANSFER_NOT_FOUND", "Transfer not found."));
+
+        // Same lock order as TransferUseCase (ascending wallet id): no deadlock with concurrent transfers.
+        List<Wallet> locked =
+                walletRepository.findByIdsInOrderForUpdate(transfer.fromWalletId(), transfer.toWalletId());
+        Wallet sender = find(locked, transfer.fromWalletId());
+        Wallet recipient = find(locked, transfer.toWalletId());
+
+        // Checked under the wallet locks, which every reversal of this transfer must also take.
+        Optional<TransferReversal> replay = reversalRepository.findByIdempotencyKey(adminUserId, key);
+        if (replay.isPresent()) {
+            if (!replay.get().requestHash().equals(requestHash)) {
+                throw new IdempotencyKeyConflictException(key);
+            }
+            return replay.get();
+        }
+        if (reversalRepository.findByTransferId(transferId).isPresent() || !"COMPLETED".equals(transfer.status())) {
+            throw new TransferAlreadyReversedException();
+        }
+
+        BigDecimal amount = transfer.amount();
+        if (recipient.balance().compareTo(amount) < 0) {
+            throw TransferReversalException.recipientBalanceTooLow();
+        }
+
+        Wallet updatedRecipient = walletRepository.updateBalance(
+                recipient.id(), recipient.balance().subtract(amount));
+        Wallet updatedSender =
+                walletRepository.updateBalance(sender.id(), sender.balance().add(amount));
+        TransferReversal reversal =
+                reversalRepository.insert(transferId, adminUserId, key, requestHash, amount, reason);
+        transferRepository.markReversed(transferId);
+
+        ledgerEntryRepository.insert(
+                recipient.id(),
+                sender.id(),
+                "REVERSAL_OUT",
+                "DEBIT",
+                amount,
+                updatedRecipient.balance(),
+                "REVERSAL",
+                reversal.id());
+        ledgerEntryRepository.insert(
+                sender.id(),
+                recipient.id(),
+                "REVERSAL_IN",
+                "CREDIT",
+                amount,
+                updatedSender.balance(),
+                "REVERSAL",
+                reversal.id());
+
+        String metadata = "{\"reversalId\":\"" + reversal.id() + "\",\"amount\":\"" + amount.toPlainString()
+                + "\",\"fromWalletId\":\"" + recipient.id() + "\",\"toWalletId\":\"" + sender.id()
+                + "\",\"reason\":\"" + JsonText.escape(reason) + "\"}";
+        auditLogRepository.insert(
+                new AuditLog(adminUserId, "TRANSFER_REVERSED", "TRANSFER", transferId, requestId, metadata));
+
+        String amountText = amount.toPlainString() + " THB";
+        notificationRepository.insertIfAbsent(
+                sender.userId(),
+                NOTIFICATION_TYPE,
+                "Transfer reversed",
+                amountText + " was returned to your wallet by support.",
+                reversal.id());
+        notificationRepository.insertIfAbsent(
+                recipient.userId(),
+                NOTIFICATION_TYPE,
+                "Transfer reversed",
+                amountText + " was taken back from your wallet by support.",
+                reversal.id());
+        return reversal;
+    }
+
+    private static Wallet find(List<Wallet> wallets, UUID id) {
+        return wallets.stream()
+                .filter(w -> w.id().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
+    }
+}

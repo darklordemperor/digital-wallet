@@ -24,10 +24,12 @@ services:
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      # PLAINTEXT (localhost:9092) is for apps on the host; INTERNAL (kafka:29092) for containers on this network.
+      KAFKA_LISTENERS: PLAINTEXT://:9092,INTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
@@ -39,6 +41,56 @@ services:
       interval: 10s
       timeout: 10s
       retries: 10
+
+  redis:
+    image: redis:8-alpine
+    container_name: digital-wallet-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Full stack in containers: docker compose --profile app up -d --build
+  # Requires JWT_SECRET (>= 32 bytes) and TOTP_ENCRYPTION_KEY (base64 of 32 bytes) in the environment or .env;
+  # the backend refuses to start without them.
+  backend:
+    profiles: ["app"]
+    build: ./backend
+    container_name: digital-wallet-backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/wallet
+      DB_USERNAME: wallet
+      DB_PASSWORD: wallet
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET:-}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      # Shared rate-limit buckets, so a second backend replica would enforce the same budgets.
+      RATE_LIMIT_STORE: redis
+      REDIS_HOST: redis
+      REDIS_HEALTH_ENABLED: "true"
+    # Port 8080 is not published: /actuator/prometheus is unauthenticated. Reach the API through the frontend.
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    profiles: ["app"]
+    build: ./frontend
+    container_name: digital-wallet-frontend
+    ports:
+      - "8088:80"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   postgres_data:

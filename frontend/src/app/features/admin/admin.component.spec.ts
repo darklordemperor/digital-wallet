@@ -15,6 +15,7 @@ describe('AdminComponent', () => {
     balance: 500,
     currency: 'THB',
     status: 'ACTIVE',
+    dailyTransferLimit: null,
     updatedAt: '2026-12-18T00:00:00Z',
   };
   const walletPage: Page<AdminWallet> = {
@@ -29,6 +30,9 @@ describe('AdminComponent', () => {
     listWallets: ReturnType<typeof vi.fn>;
     listAuditLogs: ReturnType<typeof vi.fn>;
     changeWalletStatus: ReturnType<typeof vi.fn>;
+    changeDailyLimit: ReturnType<typeof vi.fn>;
+    runReconciliation: ReturnType<typeof vi.fn>;
+    reverseTransfer: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -39,6 +43,24 @@ describe('AdminComponent', () => {
       ),
       changeWalletStatus: vi.fn(() =>
         of({ walletId: 'w-1', status: 'FROZEN', updatedAt: '2026-12-18T01:00:00Z' }),
+      ),
+      reverseTransfer: vi.fn(() => of({ reversalId: 'r-1', transferId: 't-1', amount: 200 })),
+      runReconciliation: vi.fn(() =>
+        of({
+          checkedAt: '2026-12-18T01:00:00Z',
+          walletsChecked: 3,
+          mismatchCount: 1,
+          mismatches: [{ walletId: 'w-9', walletBalance: 150, ledgerBalance: 100 }],
+        }),
+      ),
+      changeDailyLimit: vi.fn(() =>
+        of({
+          dailyLimit: 2000,
+          customLimit: true,
+          usedToday: 0,
+          remainingToday: 2000,
+          resetsAt: '2026-12-18T17:00:00Z',
+        }),
       ),
     };
     await TestBed.configureTestingModule({
@@ -96,5 +118,93 @@ describe('AdminComponent', () => {
     expect(api.listAuditLogs).toHaveBeenCalledTimes(2);
     expect(root.textContent).toContain('FROZEN');
     expect(button(root, 'Unfreeze')).toBeTruthy();
+  });
+
+  it('sets a custom daily limit with a reason', async () => {
+    const fixture = TestBed.createComponent(AdminComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Default');
+
+    button(root, 'Limit').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    for (const [id, value] of [
+      ['#limit-amount', '2000'],
+      ['#limit-reason', 'KYC tier 1'],
+    ]) {
+      const input = root.querySelector<HTMLInputElement>(id)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    button(root, 'Save limit').click();
+    fixture.detectChanges();
+
+    expect(api.changeDailyLimit).toHaveBeenCalledWith('w-1', 2000, 'KYC tier 1');
+    expect(root.textContent).toContain('2,000.00');
+  });
+
+  it('runs the ledger reconciliation and shows mismatches', () => {
+    const fixture = TestBed.createComponent(AdminComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    button(root, 'Run check').click();
+    fixture.detectChanges();
+
+    expect(api.runReconciliation).toHaveBeenCalled();
+    expect(root.textContent).toContain('1 of 3 wallets are out of balance');
+    expect(root.textContent).toContain('w-9');
+  });
+
+  it('reverses a completed transfer from the audit log with a reason', async () => {
+    api.listAuditLogs.mockReturnValue(
+      of({
+        items: [
+          {
+            id: 'log-1',
+            actorUserId: 'u-1',
+            actorEmail: 'alice@example.com',
+            action: 'TRANSFER_COMPLETED',
+            entityType: 'TRANSFER',
+            entityId: 't-1',
+            requestId: 'req',
+            metadata: {},
+            createdAt: '2026-12-18T00:00:00Z',
+          },
+        ],
+        page: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+      }),
+    );
+    const fixture = TestBed.createComponent(AdminComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    button(root, 'Reverse transfer').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = root.querySelector<HTMLInputElement>('#reversal-reason')!;
+    input.value = 'Fraud';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    button(root, 'Confirm reversal').click();
+    fixture.detectChanges();
+
+    expect(api.reverseTransfer).toHaveBeenCalledWith(
+      't-1',
+      'Fraud',
+      expect.stringMatching(/^rev-/),
+    );
   });
 });

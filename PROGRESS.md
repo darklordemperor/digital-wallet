@@ -1,6 +1,6 @@
 # Digital Wallet — Project Progress
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 Repository root: `C:\projects\digital-wallet`
 
 ## Completed Build Order
@@ -152,19 +152,70 @@ Repository root: `C:\projects\digital-wallet`
   - Frontend: `AdminApiService`, `adminGuard`, `/admin` lazy route, `AdminComponent` (wallet search + status filter + freeze/unfreeze with required reason, audit log with action filter and pagination), Admin nav link shown only for admins (desktop + mobile).
   - Admin accounts: `admin@wallet.demo` from the dev seeder, or `UPDATE users SET role = 'ADMIN' WHERE email = ...` then log in again (role is a JWT claim).
   - Tests: `AdminIntegrationTest` (4), `admin.component.spec.ts` (2), `adminGuard` spec (+1).
+- **8.7 Docker images & Prometheus metrics — DONE (uncommitted, awaiting review)**:
+  - `backend/Dockerfile`: multi-stage (`eclipse-temurin:21-jdk` build -> `21-jre-alpine` runtime), layered jar, non-root user, healthcheck on `/actuator/health`; strips CRLF from `mvnw` for Windows checkouts.
+  - `frontend/Dockerfile` + `nginx.conf`: Node 24 build -> `nginx:1.29-alpine`; proxies `/api/` to `backend:8080` (SSE stream unbuffered, 1h read timeout), SPA fallback, immutable caching for hashed assets; `/actuator` is not proxied.
+  - `docker-compose.yml`: `backend` + `frontend` under the opt-in `app` profile (`docker compose --profile app up -d --build`, UI on `http://localhost:8088`); plain `docker compose up` still starts only Postgres + Kafka. Kafka gained an `INTERNAL://kafka:29092` listener for containers (host apps keep `localhost:9092`). `JWT_SECRET` comes from the environment / `.env` (see `.env.example`).
+  - Metrics (`micrometer-registry-prometheus`, `/actuator/prometheus`, unauthenticated so the backend port must stay private): `wallet.transfers.completed` / `wallet.topups.completed` counters and `*.amount` summaries (recorded **after commit** via `TransactionSynchronization`, replays and rollbacks excluded, behind the `WalletMetrics` port), `wallet.outbox.pending` and `wallet.outbox.oldest.pending.age` gauges, `wallet.kafka.dlt.records{topic}`, `wallet.ratelimit.rejected{rule}`.
+  - Repo hygiene: `.gitattributes` (LF for `*.sh` and `backend/mvnw`), `backend/mvnw` marked executable in the git index (was `100644`, which would make `./mvnw` fail in GitHub Actions).
+  - Verified: both images build; backend container without `JWT_SECRET` exits with the jwt-secret failure analysis; `nginx -t` passes. The full containerized stack was **not** started (it would recreate the running dev Kafka container).
+  - Tests: `WalletMetricsIntegrationTest` (1).
+- **8.8 Scheduled transfers (Phase 3) — DONE (uncommitted, awaiting review)**:
+  - Done: `V4__scheduled_transfers.sql`, `ScheduledTransfer` (recurrence anchored on `start_at`, missed occurrences skipped), `ManageScheduledTransfersUseCase` (create/list/pause/resume/cancel, max 20 open), `RunDueScheduledTransfersUseCase` (per-occurrence `REQUIRES_NEW` tx, `FOR UPDATE SKIP LOCKED`, idempotency key `sched-<id>-<epoch>`), `ScheduledTransferJob` (`wallet.scheduled-transfers.*`), `ScheduledTransferController` (`/api/v1/scheduled-transfers`), `HttpMessageNotReadableException` -> `400`.
+  - Frontend: `ScheduledTransferApiService` + `ScheduledTransfersComponent` embedded under the Transfer screen (create form with `datetime-local` converted to a UTC instant, list with next run / run count / last error, pause / resume / cancel).
+  - Tests: `ScheduledTransferTest` (5), `ScheduledTransferIntegrationTest` (6), `scheduled-transfers.component.spec.ts` (4).
+- README updated for all of Step 8 (API table, guarantees, config env vars, containerized quick start, metrics).
+
+### Step 9: Second backlog of 10 tasks (2026-12-19) — DONE (uncommitted, awaiting review)
+- **9.1 CI E2E**: `.github/workflows/e2e.yml` builds both images, starts `docker compose --profile app` with ephemeral `JWT_SECRET` / `TOTP_ENCRYPTION_KEY`, runs Playwright against `:8088`, uploads the report and container logs on failure. Not yet run on GitHub (nothing pushed).
+- **9.2 Login lockout**: `V5__login_lockout.sql` (`failed_login_count`, `locked_until`). 5 wrong passwords lock for 15 min (`LOGIN_MAX_FAILED_ATTEMPTS`, `LOGIN_LOCK_DURATION`) -> `423 ACCOUNT_LOCKED` + `Retry-After`; audits `LOGIN_FAILED` / `ACCOUNT_LOCKED`. Unknown email keeps the generic `401`. Trade-off: `423` tells an attacker who already made 5 attempts that the email exists.
+- **9.3 Change password**: `POST /api/v1/me/password` (`422 CURRENT_PASSWORD_INCORRECT` / `PASSWORD_UNCHANGED`, never `401` so the client does not refresh) revokes every refresh token, audits `PASSWORD_CHANGED`. Frontend Account page; login shows "Password changed". Issued access tokens stay valid until expiry (15 min).
+- **9.4 Daily transfer limit**: `V6` (`wallets.daily_transfer_limit`, index on `transfers(from_wallet_id, created_at)`), `DailyTransferLimitPolicy` checked under the sender lock, default `50000.00` per `Asia/Bangkok` day, `422 DAILY_LIMIT_EXCEEDED`; also applies to scheduled runs. `GET /wallets/me/daily-limit`, admin `PUT /admin/wallets/{id}/daily-limit` (audit `WALLET_DAILY_LIMIT_CHANGED`), admin "Daily limit" column, Transfer page shows remaining.
+- **9.5 Reconciliation**: `ReconcileLedgerUseCase` (one REPEATABLE READ snapshot: balance vs credits-debits), `LedgerReconciliationJob` every 15 min (`RECONCILIATION_ENABLED`), gauges `wallet_reconciliation_mismatch_count` (-1 = not run) and `wallet_reconciliation_last_run_seconds`, ERROR log with wallet ids only, admin `POST /admin/reconciliation` + "Run check" card. Read-only: it never repairs.
+- **9.6 Bank account / PromptPay recipients** (replaces email in the UI): `V7` (`payment_aliases`, `saved_recipients`, `transfers.recipient_display`, scheduled transfers get `recipient_type/bank_code/value`). 14 Thai banks in `wallet.banks` (application.yml) with account lengths (10 digits; GSB 12 or 15; GHB, BAAC 12) — from public non-bank sources. Phone `0[689]` + 8 digits (`+66` accepted). `RecipientDirectory` normalizes/resolves; `POST /recipients/lookup` (POST so numbers stay out of URLs; rate-limited) returns masked name. Transfers accept `recipient` or legacy `recipientEmail`; paying by alias never returns or shows the recipient's email (history shows `KBANK xxx-x-x4567-x` to the sender and the sender's full name to the recipient). Mock only: alias ownership is not verified. Frontend: shared `RecipientFieldsComponent` (type toggle, bank grid with icons, length counter), lookup + masked confirm card, saved recipients, Account "Receive money" linking. Icons: generated SVG badges in `frontend/public/banks/<code>.svg` (approximate brand colors, not official logos; replace the files to use licensed logos).
+- **9.7 Notification inbox**: `V8__notifications.sql` (dedupe unique on user/type/reference). `TransferNotificationConsumer` stores "Money received" (sender full name, no emails) then pushes SSE. `GET /notifications`, `/unread-count`, `POST /{id}/read`, `/read-all`. Frontend bell with unread badge in sidebar and mobile header.
+- **9.8 Admin reversal**: `V9` (`transfer_reversals` unique per transfer, `REVERSAL_IN/OUT` ledger types, transfer status `REVERSED`). `POST /admin/transfers/{id}/reversal` + `Idempotency-Key`, works on frozen wallets, `409 TRANSFER_ALREADY_REVERSED`, `422 REVERSAL_INSUFFICIENT_BALANCE`, audit + notifications to both users. Admin "Reverse transfer" on `TRANSFER_COMPLETED` audit rows; history labels Refund / Reversed. Not reflected in Kafka daily summaries (no outbox event for reversals).
+- **9.9 Redis rate limiter**: `RateLimiter` interface; `RedisRateLimiter` (atomic Lua token bucket, Redis server clock, keys expire 2 min, fails open + `wallet_ratelimit_store_errors_total`) when `RATE_LIMIT_STORE=redis`; in-memory stays default. Compose adds `redis` and the containerized backend uses it.
+- **9.10 TOTP 2FA + step-up**: `V10` (`user_totp` AES-GCM encrypted secret with `TOTP_ENCRYPTION_KEY`, `last_used_step` replay guard, hashed recovery codes, `mfa_challenges`). RFC 6238 implemented in `domain/model/Totp` (no library). Two-step login (`/auth/login` -> `mfaRequired` + challenge, `/auth/login/mfa`; 5 tries, 5 min, wrong codes count towards lockout). Step-up: with 2FA on, transfers and new schedules >= `MFA_STEP_UP_AMOUNT` (10,000) need `otp` (`403 MFA_REQUIRED` / `MFA_INVALID`), checked inside the transfer transaction after the idempotency replay check. Frontend: login code step, Account 2FA card with locally rendered QR (`qrcode` npm package), recovery codes shown once, OTP prompt on Transfer and Scheduled forms.
+- Tests added: `AccountSecurityIntegrationTest` (5), `DailyLimitIntegrationTest` (3), `LedgerReconciliationIntegrationTest` (1), `PaymentAliasIntegrationTest` (6), `TransferReversalIntegrationTest` (4), `MfaIntegrationTest` (1, full lifecycle), `RedisRateLimiterTest` (4, Redis container), `TotpTest` (4, RFC vectors), `AesGcmSecretCipherTest` (2), notification assertions in `KafkaOutboxAndConsumersIntegrationTest`; frontend specs for change password, linked accounts, notification bell, two-factor, login MFA step, transfer bank picker / lookup / OTP, admin limit / reconciliation / reversal. E2E transfer now pays by SCB account number.
+- New required env var: `TOTP_ENCRYPTION_KEY` (base64 of 32 bytes) outside the `dev` profile; added to `.env.example`, compose and the E2E workflow.
+
+### Step 10: UX Polish, Profile (V12), Card 3DS + Webhook (V13) & Admin Backoffice — DONE
+- **Bank Icons, Formatting & Navigation**:
+  - Replaced placeholder bank SVGs with 14 Thai bank PNG logos + PromptPay (`frontend/public/banks/*.png`) and VISA/Mastercard/JCB SVGs (`frontend/public/cards/*.svg`).
+  - Added standard Thai bank auto-dash formatting (`xxx-x-xxxxx-x`, GHB `xxx-xx-xxxxxx-x`, BAAC `xxx-x-xxxxx-xxx`, GSB `xxxx-xxxx-xxxx`) with strict digit cap in `RecipientFieldsComponent` + `recipient-draft.spec.ts`.
+  - Upgraded `AppShellComponent` to Modern Banking App Bar (Desktop Top Navigation Bar + 5-tab Mobile Bottom Banking Tabbar with centered `Transfer` CTA).
+  - Upgraded History date filter with `flatpickr` calendar + 24h time picker + Quick Period pills (`Today`, `Last 7 days`, `Last 30 days`, `This month`).
+  - Refactored Transfer Confirm to show Sender & Recipient profile avatars + bank badge, opening an OTP Verification Modal with floating Mock Email push banner + `TransferSessionService` persistence.
+  - Commented out PromptPay UI switcher until real QR scan is needed.
+  - Added multi-tab `localStorage` session sync in `AuthService` to prevent false `REFRESH_TOKEN_REUSE_DETECTED` logouts.
+- **User Profile (`V12__user_profile.sql`)**:
+  - `GET/PUT /api/v1/me/profile` (`firstName`, `lastName`, `nickname`, `avatarUrl` resized to 256×256) + `ProfileComponent` on Account page + `avatarUrl` in `RecipientPreview`.
+- **Credit Card Top-Up 3DS + Signed Webhook + Saved Cards (`V13__card_topup_webhooks.sql`)**:
+  - `GET/DELETE /api/v1/cards`, `POST/GET /api/v1/topups/card/intents`, `POST /3ds/verify`, `POST /api/v1/webhooks/payment-gateway` (HMAC-SHA256 signature + replay window + idempotent settlement).
+  - `CardTopupComponent` + `CardTopupSessionService` + floating 3DS email push banner on Dashboard (stacked below Available Balance).
+  - Tests: `CardTopupWebhookIntegrationTest` (3 tests).
+- **Admin Backoffice Separation & Transaction Monitor**:
+  - Retail money endpoints enforce `hasRole("USER")`; `/api/v1/admin/**` enforces `hasRole("ADMIN")`; `GET /api/v1/admin/wallets` excludes `ADMIN` users; added `GET /api/v1/admin/transactions`.
+  - Frontend: `userOnlyGuard`, Admin auto-redirect to `/admin`, dedicated `Admin Backoffice` nav, hidden `Receive money` on Admin Account, and `Monitor user transactions` table with direct `Reverse` action.
+- **Verification**: Frontend **64/64 tests (18 files)**, ESLint, Prettier, `ng build` — **PASS**.
+
+### Still open after Step 8
+- Playwright E2E re-run after Step 8: **3 passed**. Fixed a pre-existing strict-mode flake in `e2e/wallet-phase1.spec.ts` (`getByText('0.00')` also matched the 7-day chart totals; now targets `0.00 THB`). Live smoke on the dev stack: admin login role `ADMIN`, `403` for non-admin, CSV export, scheduled transfer create + cancel, logout then refresh -> `401`, `/actuator/prometheus` exposes `wallet_*` meters.
+- Review, then commit Steps 7–9 (user asked not to commit) and push `main`; Steps 1–6 are already 6 local commits (`c0416d3`…`3002418`). Step 9 also needs `TOTP_ENCRYPTION_KEY` set wherever the app runs outside `dev`.
 
 > **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
 
 ## Latest Verification Snapshot
-- **Backend**: `.\mvnw.cmd spotless:apply checkstyle:check verify` -> **PASS** (`Tests run: 20, Failures: 0, Errors: 0`, 0 Spotless/Checkstyle violations, ArchUnit 3/3 pass, JaCoCo analyzed 86 classes).
-- **Frontend**: `npm run lint`, `npm run format:check`, `npm test -- --watch=false` (`2 passed`), `npm run build` (`85.00 kB` gzipped initial + lazy feature chunks) -> **PASS**.
-- **Playwright E2E (live full stack)**: `npx playwright test --reporter=list` -> **3 passed (4.0s)**.
+- **Backend** (2026-12-19, Step 9): `.\mvnw.cmd spotless:apply checkstyle:check verify` -> **PASS** (`Tests run: 98, Failures: 0, Errors: 0`, 0 Spotless/Checkstyle violations, ArchUnit 3/3, JaCoCo OK).
+- **Frontend** (2026-12-19, Step 9): `npm run lint`, `npm run format:check`, `npm test -- --watch=false` (`53 passed`, 14 files), `npm run build` -> **PASS**.
+- **Playwright E2E** (2026-12-19, Step 9): **3 passed (6.7s)** against the new jar on `:8081` + `ng serve` on `:4201`, with throw-away Postgres (`:5440`) and Kafka (`:9094`) containers, because an older backend/dev server was already running on `:8080`/`:4200` against the shared dev DB (V5–V10 were deliberately not applied to the dev DB). The containerized stack (`--profile app`, with Redis) was not started locally; CI `e2e.yml` covers it.
 - **Infra**: `docker compose up -d --wait` -> both `digital-wallet-postgres` (`:5439`) and `digital-wallet-kafka` (`:9092`) **healthy**.
 
 ## Remaining Build Order
 
 ### Phase 3 (Optional / If Time)
-- Admin freeze wallet & audit log view, CSV export, scheduled transfer.
+- Done in Step 8 (admin freeze & audit view, CSV export, scheduled transfers). No further build-order items.
 
 ## Git Commit Log (Local `main` — Not Pushed to GitHub Yet)
 | Commit | Section | Summary |

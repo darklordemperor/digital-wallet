@@ -80,6 +80,8 @@ public class DevDataSeeder implements ApplicationRunner {
                 .single();
         if (existing != null && existing > 0) {
             log.info("Dev mock data already seeded (found {}), skipping.", DEMO_EMAIL_MARKER);
+            // Added after the first seed run: databases seeded earlier get the aliases now.
+            seedPaymentAliases();
             return;
         }
 
@@ -106,6 +108,8 @@ public class DevDataSeeder implements ApplicationRunner {
                     .update();
         }
 
+        seedPaymentAliases();
+
         long elapsedMs = System.currentTimeMillis() - startMs;
         log.info(
                 "Seeded dev mock data in {} ms: {} users, {} topups, {} transfers ({} ledger entries).",
@@ -114,6 +118,60 @@ public class DevDataSeeder implements ApplicationRunner {
                 topupTotal,
                 transferTotal,
                 topupTotal + (transferTotal * 2));
+    }
+
+    /**
+     * Mock PromptPay phones and bank accounts for the main demo users, plus saved recipients for Alice, so paying by
+     * account number works right away. Idempotent (ON CONFLICT DO NOTHING).
+     */
+    private void seedPaymentAliases() {
+        String[][] aliases = {
+            {"alice@wallet.demo", "PROMPTPAY_PHONE", null, "0811111111"},
+            {"alice@wallet.demo", "BANK_ACCOUNT", "004", "1111111111"},
+            {"bob@wallet.demo", "PROMPTPAY_PHONE", null, "0822222222"},
+            {"bob@wallet.demo", "BANK_ACCOUNT", "014", "2222222222"},
+            {"charlie@wallet.demo", "PROMPTPAY_PHONE", null, "0833333333"},
+            {"charlie@wallet.demo", "BANK_ACCOUNT", "030", "333333333333"},
+            {"admin@wallet.demo", "BANK_ACCOUNT", "006", "4444444444"}
+        };
+        int added = 0;
+        for (String[] alias : aliases) {
+            added += jdbcClient
+                    .sql("""
+                            INSERT INTO payment_aliases (wallet_id, alias_type, bank_code, alias_value)
+                            SELECT w.id, :type, :bankCode, :value
+                            FROM wallets w JOIN users u ON u.id = w.user_id
+                            WHERE u.email = :email
+                            ON CONFLICT ON CONSTRAINT payment_aliases_unique DO NOTHING
+                            """)
+                    .param("email", alias[0])
+                    .param("type", alias[1])
+                    .param("bankCode", alias[2], java.sql.Types.CHAR)
+                    .param("value", alias[3])
+                    .update();
+        }
+        String[][] saved = {
+            {"BANK_ACCOUNT", "014", "2222222222", "Bob (SCB)"},
+            {"PROMPTPAY_PHONE", null, "0833333333", "Charlie (PromptPay)"}
+        };
+        for (String[] entry : saved) {
+            jdbcClient
+                    .sql("""
+                            INSERT INTO saved_recipients
+                                (owner_user_id, recipient_type, bank_code, recipient_value, nickname)
+                            SELECT u.id, :type, :bankCode, :value, :nickname FROM users u WHERE u.email = :email
+                            ON CONFLICT ON CONSTRAINT saved_recipients_unique DO NOTHING
+                            """)
+                    .param("email", "alice@wallet.demo")
+                    .param("type", entry[0])
+                    .param("bankCode", entry[1], java.sql.Types.CHAR)
+                    .param("value", entry[2])
+                    .param("nickname", entry[3])
+                    .update();
+        }
+        if (added > 0) {
+            log.info("Seeded {} mock payment aliases (PromptPay phones and bank accounts).", added);
+        }
     }
 
     private List<SeedAccount> createDemoAccounts(String passwordHash, Instant createdAt) {

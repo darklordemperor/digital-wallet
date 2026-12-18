@@ -1,5 +1,6 @@
 package com.example.wallet.config;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.context.annotation.Bean;
@@ -36,10 +37,17 @@ public class KafkaConfig {
     }
 
     @Bean
-    CommonErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafkaTemplate) {
+    CommonErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafkaTemplate, MeterRegistry meterRegistry) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 kafkaTemplate, (record, ex) -> new TopicPartition(record.topic() + ".DLT", record.partition()));
-        // Initial attempt + 2 retries (500ms apart) before routing to DLT
-        return new DefaultErrorHandler(recoverer, new FixedBackOff(500L, 2L));
+        // Initial attempt + 2 retries (500ms apart) before routing to DLT; count every dead-lettered record.
+        return new DefaultErrorHandler(
+                (record, ex) -> {
+                    recoverer.accept(record, ex);
+                    meterRegistry
+                            .counter("wallet.kafka.dlt.records", "topic", record.topic())
+                            .increment();
+                },
+                new FixedBackOff(500L, 2L));
     }
 }

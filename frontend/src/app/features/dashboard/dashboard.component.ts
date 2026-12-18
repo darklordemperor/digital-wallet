@@ -19,13 +19,23 @@ import {
 } from '../../core/models/wallet.models';
 import { NotificationStreamService } from '../../core/services/notification-stream.service';
 import { WalletApiService } from '../../core/services/wallet-api.service';
+import { FavoritesComponent } from '../favorites/favorites.component';
+import { CardTopupSessionService } from './card-topup-session.service';
+import { CardTopupComponent } from './card-topup.component';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, DatePipe],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DecimalPipe,
+    DatePipe,
+    FavoritesComponent,
+    CardTopupComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
       <!-- Page Heading -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
@@ -40,50 +50,94 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
         </a>
       </div>
 
-      <!-- Balance Hero + Quick Top-up Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
-        <!-- Balance Hero Card -->
-        <section
-          class="md:col-span-7 bg-wallet-hero text-white rounded-2xl p-6 sm:p-8 shadow-md flex flex-col justify-between min-h-52"
-        >
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <p class="text-xs uppercase tracking-widest text-sky-200 font-semibold">
-                Available Balance
+      <!-- Balance Hero Card -->
+      <section
+        class="bg-wallet-hero text-white rounded-2xl p-6 sm:p-8 shadow-md flex flex-col justify-between min-h-44"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-widest text-sky-200 font-semibold">
+              Available Balance
+            </p>
+            @if (loadingWallet()) {
+              <div class="h-10 w-48 bg-white/20 rounded-lg animate-pulse mt-3"></div>
+            } @else if (wallet(); as w) {
+              <p class="font-money text-3xl sm:text-4xl font-bold mt-2 tracking-tight">
+                {{ w.balance | number: '1.2-2' }}
+                <span class="text-lg font-medium text-sky-200">{{ w.currency }}</span>
               </p>
-              @if (loadingWallet()) {
-                <div class="h-10 w-48 bg-white/20 rounded-lg animate-pulse mt-3"></div>
-              } @else if (wallet(); as w) {
-                <p class="font-money text-3xl sm:text-4xl font-bold mt-2 tracking-tight">
-                  {{ w.balance | number: '1.2-2' }}
-                  <span class="text-lg font-medium text-sky-200">{{ w.currency }}</span>
-                </p>
-              }
-            </div>
-            @if (wallet(); as w) {
-              <span
-                class="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-sky-100 backdrop-blur"
-              >
-                {{ w.status }}
-              </span>
             }
           </div>
-
           @if (wallet(); as w) {
-            <div
-              class="mt-8 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100/90"
+            <span
+              class="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-sky-100 backdrop-blur"
             >
-              <span>{{ w.fullName }} &bull; {{ w.email }}</span>
-              <span>Updated {{ w.updatedAt | date: 'short' }}</span>
-            </div>
+              {{ w.status }}
+            </span>
           }
-        </section>
+        </div>
 
-        <!-- Quick Top-up Card -->
-        <section class="md:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-          <h2 class="text-base font-semibold text-slate-900 mb-1">Simulated Top Up</h2>
-          <p class="text-xs text-slate-500 mb-4">Credit your wallet instantly with idempotency.</p>
+        @if (wallet(); as w) {
+          <div
+            class="mt-8 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100/90"
+          >
+            <span>{{ w.fullName }} &bull; {{ w.email }}</span>
+            <span>Updated {{ w.updatedAt | date: 'short' }}</span>
+          </div>
+        }
+      </section>
 
+      <!-- Top-up Card (stacked below Available Balance so Credit Card 3DS never stretches the balance hero) -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Top Up</h2>
+            <p class="text-xs text-slate-500">
+              {{
+                topupMode() === 'instant'
+                  ? 'Credit your wallet instantly with idempotency.'
+                  : 'Simulated credit card with 3DS OTP & signed webhook.'
+              }}
+            </p>
+          </div>
+        </div>
+
+        <div
+          class="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 mb-4"
+          role="tablist"
+          aria-label="Top up method"
+        >
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="topupMode() === 'instant'"
+            (click)="topupMode.set('instant')"
+            [class]="
+              topupMode() === 'instant'
+                ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
+            "
+            class="rounded-lg py-1.5 text-xs transition-colors cursor-pointer"
+          >
+            Instant
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="topupMode() === 'card'"
+            (click)="topupMode.set('card')"
+            [class]="
+              topupMode() === 'card'
+                ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
+            "
+            class="rounded-lg py-1.5 text-xs transition-colors cursor-pointer"
+          >
+            Credit Card (3DS)
+          </button>
+        </div>
+
+        @if (topupMode() === 'instant') {
           @if (topupSuccess(); as msg) {
             <div
               role="status"
@@ -135,8 +189,12 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
               {{ topupSubmitting() ? 'Processing...' : 'Top Up Now' }}
             </button>
           </form>
-        </section>
-      </div>
+        } @else {
+          <app-card-topup (completed)="onCardTopupCompleted()" />
+        }
+      </section>
+
+      <app-favorites />
 
       <!-- 7-Day Transfer In / Out Summary Chart (Kafka-powered) -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -257,8 +315,12 @@ export class DashboardComponent implements OnInit {
   private readonly api = inject(WalletApiService);
   private readonly notifications = inject(NotificationStreamService);
   private readonly fb = inject(FormBuilder);
+  private readonly cardTopupSession = inject(CardTopupSessionService);
 
   protected readonly presetAmounts = [500, 1000, 5000];
+  protected readonly topupMode = signal<'instant' | 'card'>(
+    this.cardTopupSession.get() ? 'card' : 'instant',
+  );
   protected readonly wallet = signal<WalletSummary | null>(null);
   protected readonly recentTransactions = signal<TransactionItem[]>([]);
   protected readonly dailySummary = signal<DailySummaryItem[]>([]);
@@ -301,6 +363,10 @@ export class DashboardComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.refreshData();
+  }
+
+  protected onCardTopupCompleted(): void {
     this.refreshData();
   }
 
@@ -351,6 +417,10 @@ export class DashboardComponent implements OnInit {
         return 'Received';
       case 'TRANSFER_OUT':
         return 'Sent';
+      case 'REVERSAL_IN':
+        return 'Refund';
+      case 'REVERSAL_OUT':
+        return 'Reversed';
     }
   }
 

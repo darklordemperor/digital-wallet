@@ -1,5 +1,6 @@
 package com.example.wallet.config;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -23,7 +24,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class})
+@EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class, BankCatalogProperties.class})
 public class SecurityConfig {
 
     @Bean
@@ -31,8 +32,9 @@ public class SecurityConfig {
             HttpSecurity http,
             Environment environment,
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            TokenBucketRateLimiter rateLimiter,
-            RateLimitProperties rateLimitProperties)
+            RateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties,
+            MeterRegistry meterRegistry)
             throws Exception {
         boolean isDevProfile = Arrays.asList(environment.getActiveProfiles()).contains("dev");
 
@@ -41,9 +43,31 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(problemDetailEntryPoint())
                         .accessDeniedHandler(problemDetailAccessDeniedHandler()))
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/api/v1/auth/**", "/actuator/health", "/actuator/info")
+                    // /actuator/prometheus is unauthenticated for scrapers: never publish the backend port publicly.
+                    // /api/v1/webhooks/payment-gateway authenticates via HMAC-SHA256 signature header.
+                    auth.requestMatchers(
+                                    "/api/v1/auth/**",
+                                    "/api/v1/webhooks/payment-gateway",
+                                    "/actuator/health",
+                                    "/actuator/info",
+                                    "/actuator/prometheus")
                             .permitAll();
                     auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
+                    // Retail money endpoints are strictly for customer accounts (USER); ADMIN is monitoring-only.
+                    auth.requestMatchers(
+                                    "/api/v1/wallets/**",
+                                    "/api/v1/topups/**",
+                                    "/api/v1/transfers/**",
+                                    "/api/v1/transactions/**",
+                                    "/api/v1/scheduled-transfers/**",
+                                    "/api/v1/favorites/**",
+                                    "/api/v1/cards/**",
+                                    "/api/v1/summaries/**",
+                                    "/api/v1/recipients/**",
+                                    "/api/v1/mailbox/**",
+                                    "/api/v1/notifications/**",
+                                    "/api/v1/me/aliases/**")
+                            .hasRole("USER");
                     if (isDevProfile) {
                         auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                                 .permitAll();
@@ -52,7 +76,9 @@ public class SecurityConfig {
                 })
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // After JWT parsing so per-user budgets can use the authenticated principal.
-                .addFilterAfter(new RateLimitFilter(rateLimiter, rateLimitProperties), JwtAuthenticationFilter.class);
+                .addFilterAfter(
+                        new RateLimitFilter(rateLimiter, rateLimitProperties, meterRegistry),
+                        JwtAuthenticationFilter.class);
 
         return http.build();
     }

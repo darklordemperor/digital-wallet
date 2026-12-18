@@ -2,16 +2,24 @@ package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.AdminQueryUseCase;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
+import com.example.wallet.application.usecase.DailyLimitUseCase;
+import com.example.wallet.application.usecase.ReconcileLedgerUseCase;
+import com.example.wallet.application.usecase.ReverseTransferUseCase;
 import com.example.wallet.config.RequestIdFilter;
+import com.example.wallet.domain.model.AdminTransactionView;
 import com.example.wallet.domain.model.AdminWalletView;
 import com.example.wallet.domain.model.AuditLogView;
 import com.example.wallet.domain.model.AuthenticatedUser;
 import com.example.wallet.domain.model.PagedResult;
+import com.example.wallet.domain.model.ReconciliationReport;
+import com.example.wallet.domain.model.TransferReversal;
 import com.example.wallet.domain.model.Wallet;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -22,14 +30,19 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.MDC;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Admin console API. Access is restricted to {@code ROLE_ADMIN} in {@code SecurityConfig}. */
@@ -42,10 +55,68 @@ public class AdminController {
     private final AdminQueryUseCase adminQueryUseCase;
     private final ChangeWalletStatusUseCase changeWalletStatusUseCase;
 
-    public AdminController(AdminQueryUseCase adminQueryUseCase, ChangeWalletStatusUseCase changeWalletStatusUseCase) {
+    private final DailyLimitUseCase dailyLimitUseCase;
+    private final ReconcileLedgerUseCase reconcileLedgerUseCase;
+    private final ReverseTransferUseCase reverseTransferUseCase;
+
+    public AdminController(
+            AdminQueryUseCase adminQueryUseCase,
+            ChangeWalletStatusUseCase changeWalletStatusUseCase,
+            DailyLimitUseCase dailyLimitUseCase,
+            ReconcileLedgerUseCase reconcileLedgerUseCase,
+            ReverseTransferUseCase reverseTransferUseCase) {
+        this.reverseTransferUseCase = reverseTransferUseCase;
+        this.reconcileLedgerUseCase = reconcileLedgerUseCase;
         this.adminQueryUseCase = adminQueryUseCase;
         this.changeWalletStatusUseCase = changeWalletStatusUseCase;
+        this.dailyLimitUseCase = dailyLimitUseCase;
     }
+
+    @PostMapping("/transfers/{transferId}/reversal")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Reverse a completed transfer with compensating ledger entries (idempotent per key)")
+    public ReversalResponse reverseTransfer(
+            @AuthenticationPrincipal AuthenticatedUser admin,
+            @PathVariable UUID transferId,
+            @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 128) String idempotencyKey,
+            @Valid @RequestBody ReversalRequest request) {
+        TransferReversal reversal = reverseTransferUseCase.execute(
+                admin.userId(),
+                transferId,
+                request.reason(),
+                idempotencyKey,
+                MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+        return new ReversalResponse(
+                reversal.id(), reversal.transferId(), reversal.amount(), reversal.reason(), reversal.createdAt());
+    }
+
+    public record ReversalRequest(@NotBlank @Size(max = 255) String reason) {}
+
+    public record ReversalResponse(
+            UUID reversalId, UUID transferId, BigDecimal amount, String reason, Instant createdAt) {}
+
+    @PostMapping("/reconciliation")
+    @Operation(summary = "Run the ledger reconciliation now (read-only) and return the report")
+    public ReconciliationReport runReconciliation() {
+        return reconcileLedgerUseCase.run();
+    }
+
+    @PutMapping("/wallets/{walletId}/daily-limit")
+    @Operation(summary = "Set (or clear with null) a wallet's daily transfer limit; writes WALLET_DAILY_LIMIT_CHANGED")
+    public DailyLimitResponse changeDailyLimit(
+            @AuthenticationPrincipal AuthenticatedUser admin,
+            @PathVariable UUID walletId,
+            @Valid @RequestBody ChangeDailyLimitRequest request) {
+        String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        return DailyLimitResponse.from(dailyLimitUseCase.set(
+                admin.userId(), walletId, request.dailyLimit(), request.reason().trim(), requestId));
+    }
+
+    public record ChangeDailyLimitRequest(
+            @DecimalMin("0.01") @Digits(integer = 17, fraction = 2)
+            BigDecimal dailyLimit,
+
+            @NotBlank @Size(max = 255) String reason) {}
 
     @GetMapping("/wallets")
     @Operation(summary = "List wallets with owner, filtered by email substring and status")
@@ -68,6 +139,17 @@ public class AdminController {
         Wallet wallet = changeWalletStatusUseCase.execute(
                 admin.userId(), walletId, request.status(), request.reason().trim(), requestId);
         return new WalletStatusResponse(wallet.id(), wallet.status(), wallet.updatedAt());
+    }
+
+    @GetMapping("/transactions")
+    @Operation(summary = "Monitor all customer transactions across the platform, newest first")
+    public PageResponse<AdminTransactionView> listTransactions(
+            @RequestParam(required = false) @Size(max = 255) String email,
+            @RequestParam(required = false) @Size(max = 30) String type,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        PagedResult<AdminTransactionView> result = adminQueryUseCase.listTransactions(email, type, page, size);
+        return PageResponse.of(result, item -> item);
     }
 
     @GetMapping("/audit-logs")
@@ -100,6 +182,7 @@ public class AdminController {
             BigDecimal balance,
             String currency,
             String status,
+            BigDecimal dailyTransferLimit,
             Instant updatedAt) {
 
         static AdminWalletResponse from(AdminWalletView v) {
@@ -112,6 +195,7 @@ public class AdminController {
                     v.balance(),
                     v.currency(),
                     v.status(),
+                    v.dailyTransferLimit(),
                     v.updatedAt());
         }
     }

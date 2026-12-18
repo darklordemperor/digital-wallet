@@ -8,6 +8,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -36,10 +41,14 @@ springdoc:
     enabled: false
 
 management:
+  health:
+    redis:
+      # Only meaningful with wallet.rate-limit.store=redis; otherwise Redis is not expected to be running.
+      enabled: ${REDIS_HEALTH_ENABLED:false}
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
@@ -49,8 +58,26 @@ wallet:
     poll-delay-ms: 1000
     retention-days: ${OUTBOX_RETENTION_DAYS:7}
     cleanup-cron: "0 30 3 * * *"
+  scheduled-transfers:
+    enabled: ${SCHEDULED_TRANSFERS_ENABLED:true}
+    poll-delay-ms: 30000
+  auth:
+    lockout:
+      max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:5}
+      duration: ${LOGIN_LOCK_DURATION:PT15M}
+  transfer:
+    # Per wallet per Asia/Bangkok calendar day; admins can override per wallet.
+    daily-limit: ${TRANSFER_DAILY_LIMIT:50000.00}
+    business-zone: Asia/Bangkok
+    # Every user-initiated transfer needs a one-time code (mock email, or the authenticator app with 2FA).
+    otp-required: ${TRANSFER_OTP_REQUIRED:true}
+  reconciliation:
+    enabled: ${RECONCILIATION_ENABLED:true}
+    cron: "0 */15 * * * *"
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
+    # memory: per-instance buckets. redis: shared buckets for several backend instances (needs spring.data.redis.*).
+    store: ${RATE_LIMIT_STORE:memory}
     auth-per-minute: 10
     refresh-per-minute: 30
     transfer-per-minute: 30
@@ -58,8 +85,30 @@ wallet:
   seed:
     enabled: false
     transfer-count: 450
+  mfa:
+    # No default: base64 of 32 random bytes (AES-256 key for stored TOTP secrets). The dev profile supplies one.
+    encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    # Transfers at or above this amount need a one-time code when the user has 2FA on.
+    step-up-amount: ${MFA_STEP_UP_AMOUNT:10000.00}
   security:
     # No default: the app refuses to start without JWT_SECRET (>= 32 bytes). The dev profile supplies one.
     jwt-secret: ${JWT_SECRET:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
+  # Thai banks for "pay by bank account". Colors are approximate brand colors for the generated badge icons.
+  # Account lengths come from public (non-bank) sources; GSB accepts both 12 and 15 because sources disagree.
+  banks:
+    - { code: "002", short-name: "BBL", name-th: "ธนาคารกรุงเทพ", name-en: "Bangkok Bank", color: "#1E4598", account-lengths: [10] }
+    - { code: "004", short-name: "KBANK", name-th: "ธนาคารกสิกรไทย", name-en: "Kasikornbank", color: "#138F2D", account-lengths: [10] }
+    - { code: "006", short-name: "KTB", name-th: "ธนาคารกรุงไทย", name-en: "Krungthai Bank", color: "#1BA5E1", account-lengths: [10] }
+    - { code: "011", short-name: "TTB", name-th: "ธนาคารทหารไทยธนชาต", name-en: "TMBThanachart Bank", color: "#0A4FA3", account-lengths: [10] }
+    - { code: "014", short-name: "SCB", name-th: "ธนาคารไทยพาณิชย์", name-en: "Siam Commercial Bank", color: "#4E2A84", account-lengths: [10] }
+    - { code: "025", short-name: "BAY", name-th: "ธนาคารกรุงศรีอยุธยา", name-en: "Bank of Ayudhya (Krungsri)", color: "#FEC43B", account-lengths: [10] }
+    - { code: "069", short-name: "KKP", name-th: "ธนาคารเกียรตินาคินภัทร", name-en: "Kiatnakin Phatra Bank", color: "#5B4B8A", account-lengths: [10] }
+    - { code: "022", short-name: "CIMBT", name-th: "ธนาคารซีไอเอ็มบี ไทย", name-en: "CIMB Thai Bank", color: "#C8102E", account-lengths: [10] }
+    - { code: "067", short-name: "TISCO", name-th: "ธนาคารทิสโก้", name-en: "TISCO Bank", color: "#12549F", account-lengths: [10] }
+    - { code: "024", short-name: "UOB", name-th: "ธนาคารยูโอบี", name-en: "United Overseas Bank (Thai)", color: "#0B3B8C", account-lengths: [10] }
+    - { code: "073", short-name: "LHB", name-th: "ธนาคารแลนด์ แอนด์ เฮ้าส์", name-en: "Land and Houses Bank", color: "#6D6E71", account-lengths: [10] }
+    - { code: "030", short-name: "GSB", name-th: "ธนาคารออมสิน", name-en: "Government Savings Bank", color: "#EB198D", account-lengths: [12, 15] }
+    - { code: "033", short-name: "GHB", name-th: "ธนาคารอาคารสงเคราะห์", name-en: "Government Housing Bank", color: "#F57D23", account-lengths: [12] }
+    - { code: "034", short-name: "BAAC", name-th: "ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร", name-en: "Bank for Agriculture and Agricultural Cooperatives", color: "#4B9B3F", account-lengths: [12] }

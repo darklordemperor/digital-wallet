@@ -28,18 +28,22 @@ describe('WalletApiService', () => {
   });
 
   it('trims the transfer note and sends null for a blank note', () => {
-    api.transfer('bob@example.com', 100, '   ', 'transfer-key-1').subscribe();
+    api
+      .transfer({ type: 'PROMPTPAY_PHONE', value: '0812345678' }, 100, '   ', 'transfer-key-1')
+      .subscribe();
 
     const req = http.expectOne('/api/v1/transfers');
     expect(req.request.headers.get('Idempotency-Key')).toBe('transfer-key-1');
     expect(req.request.body).toEqual({
-      recipientEmail: 'bob@example.com',
+      recipient: { type: 'PROMPTPAY_PHONE', value: '0812345678' },
       amount: 100,
       note: null,
     });
     req.flush({});
 
-    api.transfer('bob@example.com', 100, '  Lunch ', 'transfer-key-2').subscribe();
+    api
+      .transfer({ type: 'PROMPTPAY_PHONE', value: '0812345678' }, 100, '  Lunch ', 'transfer-key-2')
+      .subscribe();
     const second = http.expectOne('/api/v1/transfers');
     expect(second.request.body.note).toBe('Lunch');
     second.flush({});

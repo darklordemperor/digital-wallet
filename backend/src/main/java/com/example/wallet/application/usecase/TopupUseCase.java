@@ -3,6 +3,7 @@ package com.example.wallet.application.usecase;
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.TopupRepository;
+import com.example.wallet.application.port.out.WalletMetrics;
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
@@ -24,16 +25,19 @@ public class TopupUseCase {
     private final TopupRepository topupRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
     private final AuditLogRepository auditLogRepository;
+    private final WalletMetrics walletMetrics;
 
     public TopupUseCase(
             WalletRepository walletRepository,
             TopupRepository topupRepository,
             LedgerEntryRepository ledgerEntryRepository,
-            AuditLogRepository auditLogRepository) {
+            AuditLogRepository auditLogRepository,
+            WalletMetrics walletMetrics) {
         this.walletRepository = walletRepository;
         this.topupRepository = topupRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.auditLogRepository = auditLogRepository;
+        this.walletMetrics = walletMetrics;
     }
 
     @Transactional
@@ -82,6 +86,7 @@ public class TopupUseCase {
                 + "\",\"balanceAfter\":\"" + updatedWallet.balance().toPlainString() + "\"}";
         auditLogRepository.insert(
                 new AuditLog(userId, "TOPUP_COMPLETED", "TOPUP", topup.id(), requestId, metadataJson));
+        walletMetrics.topupCompleted(amount);
 
         return new TopupResult(
                 topup.id(),

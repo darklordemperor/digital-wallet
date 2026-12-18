@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 26" width="40" height="26" role="img" aria-label="VISA">
+  <rect x="0.5" y="0.5" width="39" height="25" rx="4" fill="#1A1F71" stroke="#0F1454"/>
+  <text x="20" y="17.2" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="800" font-style="italic" letter-spacing="0.6" fill="#FFFFFF">VISA</text>
+  <rect x="4" y="20.5" width="32" height="2" rx="1" fill="#F7B600"/>
+</svg>

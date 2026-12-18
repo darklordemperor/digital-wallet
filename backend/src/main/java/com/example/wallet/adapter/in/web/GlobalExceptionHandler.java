@@ -1,20 +1,31 @@
 package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.config.RequestIdFilter;
+import com.example.wallet.domain.exception.AccountLockedException;
+import com.example.wallet.domain.exception.AliasAlreadyLinkedException;
 import com.example.wallet.domain.exception.DomainException;
 import com.example.wallet.domain.exception.EmailAlreadyExistsException;
 import com.example.wallet.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.domain.exception.InvalidCredentialsException;
+import com.example.wallet.domain.exception.InvalidMfaChallengeException;
 import com.example.wallet.domain.exception.InvalidRefreshTokenException;
+import com.example.wallet.domain.exception.MfaException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
+import com.example.wallet.domain.exception.TransferAlreadyReversedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -26,6 +37,12 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class GlobalExceptionHandler {
 
     private static final String ERROR_TYPE_BASE = "https://wallet.example.com/errors/";
+
+    private final Clock clock;
+
+    public GlobalExceptionHandler(Clock clock) {
+        this.clock = clock;
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
@@ -59,6 +76,18 @@ public class GlobalExceptionHandler {
                 request);
     }
 
+    // Malformed JSON or an unknown enum value. The parser message can expose class names, so keep it generic.
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ProblemDetail handleUnreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return buildProblem(
+                HttpStatus.BAD_REQUEST,
+                "validation-error",
+                "Validation Failed",
+                "Request body is malformed or contains an unsupported value.",
+                "VALIDATION_ERROR",
+                request);
+    }
+
     @ExceptionHandler(MissingRequestHeaderException.class)
     ProblemDetail handleMissingHeader(MissingRequestHeaderException ex, HttpServletRequest request) {
         return buildProblem(
@@ -70,7 +99,12 @@ public class GlobalExceptionHandler {
                 request);
     }
 
-    @ExceptionHandler({EmailAlreadyExistsException.class, IdempotencyKeyConflictException.class})
+    @ExceptionHandler({
+        EmailAlreadyExistsException.class,
+        IdempotencyKeyConflictException.class,
+        AliasAlreadyLinkedException.class,
+        TransferAlreadyReversedException.class
+    })
     ProblemDetail handleConflict(DomainException ex, HttpServletRequest request) {
         return buildProblem(
                 HttpStatus.CONFLICT,
@@ -81,7 +115,23 @@ public class GlobalExceptionHandler {
                 request);
     }
 
-    @ExceptionHandler({InvalidCredentialsException.class, InvalidRefreshTokenException.class})
+    @ExceptionHandler(MfaException.class)
+    ProblemDetail handleMfa(MfaException ex, HttpServletRequest request) {
+        // 403, not 401: the session is fine, the action needs a one-time code (the client must not refresh tokens).
+        return buildProblem(
+                HttpStatus.FORBIDDEN,
+                ex.getCode().toLowerCase().replace('_', '-'),
+                "One-Time Code Required",
+                ex.getMessage(),
+                ex.getCode(),
+                request);
+    }
+
+    @ExceptionHandler({
+        InvalidCredentialsException.class,
+        InvalidRefreshTokenException.class,
+        InvalidMfaChallengeException.class
+    })
     ProblemDetail handleUnauthorized(DomainException ex, HttpServletRequest request) {
         return buildProblem(
                 HttpStatus.UNAUTHORIZED,
@@ -90,6 +140,17 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),
                 ex.getCode(),
                 request);
+    }
+
+    @ExceptionHandler(AccountLockedException.class)
+    ResponseEntity<ProblemDetail> handleLocked(AccountLockedException ex, HttpServletRequest request) {
+        long retryAfter = Math.max(
+                1, Duration.between(Instant.now(clock), ex.getLockedUntil()).toSeconds());
+        ProblemDetail detail = buildProblem(
+                HttpStatus.LOCKED, "account-locked", "Account Locked", ex.getMessage(), ex.getCode(), request);
+        return ResponseEntity.status(HttpStatus.LOCKED)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(retryAfter))
+                .body(detail);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

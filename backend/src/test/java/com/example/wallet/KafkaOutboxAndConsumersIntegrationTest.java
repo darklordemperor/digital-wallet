@@ -147,6 +147,35 @@ class KafkaOutboxAndConsumersIntegrationTest {
                 .query(BigDecimal.class)
                 .single();
         assertThat(aliceTotalOutAfterReplay).isEqualByComparingTo("320.00");
+
+        // The notification consumer stored exactly one inbox entry for Bob despite the replay.
+        waitUntil(() -> countTransferNotifications(bob.userId(), transfer.transferId()) >= 1, 15_000);
+        assertThat(countTransferNotifications(bob.userId(), transfer.transferId()))
+                .isEqualTo(1);
+        mockMvc.perform(get("/api/v1/notifications/unread-count")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread").value(1));
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
+                .andExpect(jsonPath("$[0].title").value("Money received"))
+                .andExpect(jsonPath("$[0].body").value(org.hamcrest.Matchers.endsWith("sent you 320.00 THB.")))
+                .andExpect(jsonPath("$[0].read").value(false));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                                "/api/v1/notifications/read-all")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
+                .andExpect(jsonPath("$.updated").value(1));
+        mockMvc.perform(get("/api/v1/notifications/unread-count")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
+                .andExpect(jsonPath("$.unread").value(0));
+    }
+
+    private int countTransferNotifications(UUID userId, UUID transferId) {
+        return jdbcClient
+                .sql("SELECT COUNT(*) FROM notifications WHERE user_id = :userId AND reference_id = :ref")
+                .param("userId", userId)
+                .param("ref", transferId)
+                .query(Integer.class)
+                .single();
     }
 
     @Test

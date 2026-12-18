@@ -1,6 +1,8 @@
 package com.example.wallet.application.port.out;
 
 import com.example.wallet.domain.model.User;
+import com.example.wallet.domain.model.UserProfile;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,4 +13,24 @@ public interface UserRepository {
     Optional<User> findById(UUID id);
 
     User insert(String normalizedEmail, String passwordHash, String fullName);
+
+    /** Returns the lock expiry if the account has one recorded (it may already be in the past). */
+    Optional<Instant> findLockedUntil(UUID userId);
+
+    /**
+     * Atomically counts one failed login. When the count reaches {@code maxAttempts} the account is locked until
+     * {@code lockUntil} and the counter resets.
+     *
+     * @return {@code true} if this failure locked the account
+     */
+    boolean recordFailedLogin(UUID userId, int maxAttempts, Instant lockUntil);
+
+    void resetFailedLogins(UUID userId);
+
+    void updatePasswordHash(UUID userId, String passwordHash);
+
+    Optional<UserProfile> findProfileById(UUID userId);
+
+    UserProfile updateProfile(
+            UUID userId, String firstName, String lastName, String nickname, String fullName, String avatarUrl);
 }

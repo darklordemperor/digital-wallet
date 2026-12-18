@@ -1,6 +1,7 @@
 package com.example.wallet.config;
 
 import com.example.wallet.domain.model.AuthenticatedUser;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,12 +24,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private final TokenBucketRateLimiter limiter;
+    private final RateLimiter limiter;
     private final RateLimitProperties properties;
+    private final MeterRegistry meterRegistry;
 
-    public RateLimitFilter(TokenBucketRateLimiter limiter, RateLimitProperties properties) {
+    public RateLimitFilter(RateLimiter limiter, RateLimitProperties properties, MeterRegistry meterRegistry) {
         this.limiter = limiter;
         this.properties = properties;
+        this.meterRegistry = meterRegistry;
     }
 
     @Override
@@ -44,6 +47,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
             String key = rule.name + ':' + (rule.perUser ? userKey(request) : "ip:" + request.getRemoteAddr());
             long retryAfter = limiter.tryConsume(key, rule.perMinute);
             if (retryAfter > 0) {
+                meterRegistry
+                        .counter("wallet.ratelimit.rejected", "rule", rule.name)
+                        .increment();
                 writeTooManyRequests(request, response, retryAfter);
                 return;
             }
@@ -58,6 +64,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 new Rule("refresh", properties.refreshPerMinute(), false);
             case "/api/v1/transfers" -> new Rule("transfer", properties.transferPerMinute(), true);
             case "/api/v1/topups" -> new Rule("topup", properties.topupPerMinute(), true);
+            case "/api/v1/auth/login/mfa" -> new Rule("auth", properties.authPerMinute(), false);
+            case "/api/v1/me/password", "/api/v1/me/2fa/enable", "/api/v1/me/2fa/disable" ->
+                new Rule("password", properties.authPerMinute(), true);
+            // Lookups reveal a masked name: budget them so phone/account numbers cannot be enumerated quickly.
+            case "/api/v1/recipients/lookup", "/api/v1/me/aliases", "/api/v1/transfers/otp" ->
+                new Rule("lookup", properties.transferPerMinute(), true);
             default -> null;
         };
     }

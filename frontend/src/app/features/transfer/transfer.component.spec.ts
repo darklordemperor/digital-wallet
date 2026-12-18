@@ -1,14 +1,35 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { TransferResponse, WalletSummary } from '../../core/models/wallet.models';
+import { Bank, TransferResponse, WalletSummary } from '../../core/models/wallet.models';
+import { RecipientApiService } from '../../core/services/recipient-api.service';
+import { ScheduledTransferApiService } from '../../core/services/scheduled-transfer-api.service';
 import { WalletApiService } from '../../core/services/wallet-api.service';
 import { TransferComponent } from './transfer.component';
 
-describe('TransferComponent idempotency key lifecycle', () => {
+describe('TransferComponent', () => {
   let keyCounter = 0;
+
+  const banks: Bank[] = [
+    {
+      code: '004',
+      shortName: 'KBANK',
+      nameTh: 'ธนาคารกสิกรไทย',
+      nameEn: 'Kasikornbank',
+      color: '#138F2D',
+      accountLengths: [10],
+    },
+    {
+      code: '030',
+      shortName: 'GSB',
+      nameTh: 'ธนาคารออมสิน',
+      nameEn: 'Government Savings Bank',
+      color: '#EB198D',
+      accountLengths: [12, 15],
+    },
+  ];
 
   const mockWallet: WalletSummary = {
     walletId: 'w-1',
@@ -24,7 +45,9 @@ describe('TransferComponent idempotency key lifecycle', () => {
     transferId: 'tx-1',
     fromWalletId: 'w-1',
     toWalletId: 'w-2',
-    recipientEmail: 'bob@example.com',
+    recipientEmail: null,
+    recipientName: 'Bob B***',
+    recipientDisplay: 'KBANK xxx-x-x5678-x',
     amount: 250,
     balanceAfter: 750,
     note: 'Lunch',
@@ -33,44 +56,169 @@ describe('TransferComponent idempotency key lifecycle', () => {
   };
 
   let transferSpy: ReturnType<typeof vi.fn>;
+  let requestOtpSpy: ReturnType<typeof vi.fn>;
+  let recipients: {
+    banks: ReturnType<typeof vi.fn>;
+    lookup: ReturnType<typeof vi.fn>;
+    listSaved: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     keyCounter = 0;
     transferSpy = vi.fn();
+    requestOtpSpy = vi.fn(() =>
+      of({
+        method: 'EMAIL',
+        challengeId: 'otp-1',
+        maskedEmail: 'a***@example.com',
+        reference: 'ABCD',
+        expiresIn: 300,
+      }),
+    );
+    recipients = {
+      banks: vi.fn(() => of(banks)),
+      lookup: vi.fn(() =>
+        of({
+          type: 'BANK_ACCOUNT',
+          bankCode: '004',
+          maskedValue: 'xxx-x-x5678-x',
+          maskedName: 'Bob B***',
+        }),
+      ),
+      listSaved: vi.fn(() => of([])),
+      save: vi.fn(() => of({})),
+    };
 
     await TestBed.configureTestingModule({
       imports: [TransferComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'transfer/receipt/:id', component: TransferComponent }]),
         {
           provide: WalletApiService,
           useValue: {
             getMyWallet: () => of(mockWallet),
+            getDailyLimit: () =>
+              of({
+                dailyLimit: 50000,
+                customLimit: false,
+                usedToday: 1000,
+                remainingToday: 49000,
+                resetsAt: '2026-12-18T17:00:00Z',
+              }),
             transfer: transferSpy,
+            requestTransferOtp: requestOtpSpy,
+            mockMailbox: () =>
+              of([
+                {
+                  id: 'm-1',
+                  to: 'alice@example.com',
+                  subject: 'Your transfer code (ref ABCD)',
+                  body: 'Your Digital Wallet one-time code is 482913.',
+                  sentAt: '2026-12-19T01:00:00Z',
+                },
+              ]),
             generateIdempotencyKey: (prefix: string) => `${prefix}-key-${++keyCounter}`,
           },
         },
+        { provide: RecipientApiService, useValue: recipients },
+        // The embedded scheduled-transfers panel only needs an empty list here.
+        { provide: ScheduledTransferApiService, useValue: { list: () => of([]) } },
       ],
     }).compileComponents();
   });
 
-  it('reuses idempotency key on retry and renews it on form change or success', () => {
+  /** Opens the bank dropdown and returns the option for {@code name}; click it to select. */
+  function bankButton(root: HTMLElement, name: string): HTMLElement {
+    if (!root.querySelector('[role="listbox"]')) {
+      root.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')!.click();
+      TestBed.tick();
+    }
+    const option = root.querySelector<HTMLElement>(`li[role="option"][aria-label="${name}"]`);
+    if (!option) {
+      throw new Error(`bank ${name} not found`);
+    }
+    return option;
+  }
+
+  function typeInto(root: HTMLElement, selector: string, value: string): void {
+    const input = root.querySelector<HTMLInputElement>(selector)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  function fillKbankTransfer(root: HTMLElement): void {
+    bankButton(root, 'Kasikornbank').click();
+    typeInto(root, '#tx-recipient-value', '123-4-56789-0');
+    typeInto(root, '#tx-amount', '250');
+    typeInto(root, '#tx-note', 'Lunch');
+  }
+
+  it('shows the bank picker with icons and limits the counter to the bank length', () => {
+    const fixture = TestBed.createComponent(TransferComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const icon = bankButton(root, 'Government Savings Bank').querySelector('img');
+    expect(icon?.getAttribute('src')).toBe('/banks/030.png');
+
+    bankButton(root, 'Government Savings Bank').click();
+    typeInto(root, '#tx-recipient-value', '1234567890123');
+    fixture.detectChanges();
+    // GSB accepts 12 or 15 digits: with 13 typed the next valid length is 15.
+    expect(root.querySelector('[data-testid="tx-recipient-counter"]')?.textContent).toBe('13/15');
+  });
+
+  it('rejects an account number of the wrong length without calling the API', () => {
+    const fixture = TestBed.createComponent(TransferComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    bankButton(root, 'Kasikornbank').click();
+    typeInto(root, '#tx-recipient-value', '12345');
+    typeInto(root, '#tx-amount', '10');
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(recipients.lookup).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('KBANK account numbers have 10 digits.');
+  });
+
+  it('looks up the masked recipient name before confirming', () => {
+    const fixture = TestBed.createComponent(TransferComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    fillKbankTransfer(root);
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(recipients.lookup).toHaveBeenCalledWith({
+      type: 'BANK_ACCOUNT',
+      bankCode: '004',
+      value: '1234567890',
+    });
+    expect(root.querySelector('[data-testid="recipient-name"]')?.textContent?.trim()).toBe(
+      'Bob B***',
+    );
+  });
+
+  it('reuses the idempotency key on retry and renews it after success', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(TransferComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
-
+    const root = fixture.nativeElement as HTMLElement;
     const initialKey = component.idempotencyKey();
     expect(initialKey).toBe('tx-key-1');
 
-    // Fill form -> valueChanges renews key
-    (component as unknown as { form: { patchValue: (v: unknown) => void } }).form.patchValue({
-      recipientEmail: 'bob@example.com',
-      amount: 250,
-      note: 'Lunch',
-    });
+    fillKbankTransfer(root);
     const keyAfterEdit = component.idempotencyKey();
     expect(keyAfterEdit).not.toBe(initialKey);
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
 
+    const expectedRecipient = { type: 'BANK_ACCOUNT', bankCode: '004', value: '1234567890' };
     // First attempt fails -> retry must reuse the exact same key
     transferSpy.mockReturnValueOnce(
       throwError(
@@ -78,13 +226,104 @@ describe('TransferComponent idempotency key lifecycle', () => {
       ),
     );
     (component as unknown as { confirmTransfer: () => void }).confirmTransfer();
-    expect(transferSpy).toHaveBeenCalledWith('bob@example.com', 250, 'Lunch', keyAfterEdit);
+    expect(transferSpy).toHaveBeenCalledWith(expectedRecipient, 250, 'Lunch', keyAfterEdit);
     expect(component.idempotencyKey()).toBe(keyAfterEdit);
 
     // Retry succeeds -> same key sent, then key is renewed afterwards
     transferSpy.mockReturnValueOnce(of(mockTransferResponse));
     (component as unknown as { confirmTransfer: () => void }).confirmTransfer();
-    expect(transferSpy).toHaveBeenLastCalledWith('bob@example.com', 250, 'Lunch', keyAfterEdit);
+    fixture.detectChanges();
+    expect(transferSpy).toHaveBeenLastCalledWith(expectedRecipient, 250, 'Lunch', keyAfterEdit);
     expect(component.idempotencyKey()).not.toBe(keyAfterEdit);
+    expect(navigate).toHaveBeenCalledWith(['/transfer/receipt', 'tx-1']);
+  });
+
+  it('asks for a one-time code when the server requires step-up, keeping the key', () => {
+    const fixture = TestBed.createComponent(TransferComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    fillKbankTransfer(root);
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    const key = component.idempotencyKey();
+
+    transferSpy.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 403,
+            error: { code: 'MFA_REQUIRED', detail: 'Enter the 6-digit code.' },
+          }),
+      ),
+    );
+    (component as unknown as { confirmTransfer: () => void }).confirmTransfer();
+    fixture.detectChanges();
+    expect(root.querySelector('#tx-otp')).not.toBeNull();
+
+    typeInto(root, '#tx-otp', '123456');
+    transferSpy.mockReturnValueOnce(of(mockTransferResponse));
+    (component as unknown as { confirmTransfer: () => void }).confirmTransfer();
+
+    expect(transferSpy).toHaveBeenLastCalledWith(
+      { type: 'BANK_ACCOUNT', bankCode: '004', value: '1234567890' },
+      250,
+      'Lunch',
+      key,
+      '123456',
+      null,
+    );
+  });
+
+  it('sends an email code when clicking Confirm and opens the OTP modal', () => {
+    const fixture = TestBed.createComponent(TransferComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    fillKbankTransfer(root);
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    // Confirm page shows Confirm button first without inline OTP box
+    expect(root.querySelector('[data-testid="otp-box"]')).toBeNull();
+    const openModalBtn = Array.from(root.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Confirm',
+    )!;
+    openModalBtn.click();
+    fixture.detectChanges();
+
+    expect(requestOtpSpy).toHaveBeenCalledWith(
+      { type: 'BANK_ACCOUNT', bankCode: '004', value: '1234567890' },
+      250,
+    );
+    expect(root.querySelector('[data-testid="otp-box"]')?.textContent).toContain(
+      'a***@example.com',
+    );
+    expect(root.querySelector('[data-testid="otp-email-banner"]')?.textContent).toContain('482913');
+    const confirm = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Confirm & Send'),
+    )!;
+    expect(confirm.disabled).toBe(true);
+
+    const viewMail = Array.from(root.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'View mock email',
+    )!;
+    viewMail.click();
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="mock-email"]')?.textContent).toContain('482913');
+
+    typeInto(root, '#tx-otp', '482913');
+    fixture.detectChanges();
+    expect(confirm.disabled).toBe(false);
+    transferSpy.mockReturnValueOnce(of(mockTransferResponse));
+    confirm.click();
+
+    expect(transferSpy).toHaveBeenCalledWith(
+      { type: 'BANK_ACCOUNT', bankCode: '004', value: '1234567890' },
+      250,
+      'Lunch',
+      expect.any(String),
+      '482913',
+      'otp-1',
+    );
   });
 });

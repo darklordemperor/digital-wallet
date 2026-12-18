@@ -2,7 +2,15 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  CardTopupIntentView,
+  DailyLimit,
   DailySummaryResponse,
+  FavoriteTransfer,
+  TransferReceipt,
+  MockEmail,
+  TransferOtpRequest,
+  RecipientInput,
+  SavedCard,
   TopupResponse,
   TransactionEntryType,
   TransactionPage,
@@ -32,17 +40,62 @@ export class WalletApiService {
   }
 
   transfer(
-    recipientEmail: string,
+    recipient: RecipientInput,
     amount: number,
     note: string | null,
     idempotencyKey: string,
+    otp?: string,
+    otpChallengeId?: string | null,
   ): Observable<TransferResponse> {
     const headers = new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
-    return this.http.post<TransferResponse>(
-      '/api/v1/transfers',
-      { recipientEmail, amount, note: note && note.trim() ? note.trim() : null },
-      { headers },
+    const body: Record<string, unknown> = {
+      recipient,
+      amount,
+      note: note && note.trim() ? note.trim() : null,
+    };
+    if (otp) {
+      body['otp'] = otp.trim();
+    }
+    if (otpChallengeId) {
+      body['otpChallengeId'] = otpChallengeId;
+    }
+    return this.http.post<TransferResponse>('/api/v1/transfers', body, { headers });
+  }
+
+  /** Sends a one-time code by (mock) email for this recipient and amount, or says to use the authenticator. */
+  requestTransferOtp(recipient: RecipientInput, amount: number): Observable<TransferOtpRequest> {
+    return this.http.post<TransferOtpRequest>('/api/v1/transfers/otp', { recipient, amount });
+  }
+
+  getReceipt(transferId: string): Observable<TransferReceipt> {
+    return this.http.get<TransferReceipt>(
+      `/api/v1/transfers/${encodeURIComponent(transferId)}/receipt`,
     );
+  }
+
+  listFavorites(): Observable<FavoriteTransfer[]> {
+    return this.http.get<FavoriteTransfer[]>('/api/v1/favorites');
+  }
+
+  addFavorite(transferId: string, nickname: string | null): Observable<FavoriteTransfer> {
+    return this.http.post<FavoriteTransfer>('/api/v1/favorites', {
+      transferId,
+      nickname: nickname?.trim() ? nickname.trim() : null,
+    });
+  }
+
+  deleteFavorite(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/favorites/${encodeURIComponent(id)}`);
+  }
+
+  mockMailbox(limit = 20): Observable<MockEmail[]> {
+    return this.http.get<MockEmail[]>('/api/v1/mailbox', {
+      params: new HttpParams().set('limit', String(limit)),
+    });
+  }
+
+  getDailyLimit(): Observable<DailyLimit> {
+    return this.http.get<DailyLimit>('/api/v1/wallets/me/daily-limit');
   }
 
   getTransactions(query: TransactionQuery = {}): Observable<TransactionPage> {
@@ -77,6 +130,43 @@ export class WalletApiService {
   getDailySummary(days = 7): Observable<DailySummaryResponse> {
     const params = new HttpParams().set('days', String(days));
     return this.http.get<DailySummaryResponse>('/api/v1/summaries/daily', { params });
+  }
+
+  listSavedCards(): Observable<SavedCard[]> {
+    return this.http.get<SavedCard[]>('/api/v1/cards');
+  }
+
+  deleteSavedCard(cardId: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/cards/${encodeURIComponent(cardId)}`);
+  }
+
+  createCardTopupIntent(
+    payload: {
+      savedCardId?: string | null;
+      cardNumber?: string;
+      expMonth?: number;
+      expYear?: number;
+      cvv: string;
+      holderName?: string;
+      amount: number;
+      saveCard?: boolean;
+      nickname?: string;
+    },
+    idempotencyKey: string,
+  ): Observable<CardTopupIntentView> {
+    const headers = new HttpHeaders().set('Idempotency-Key', idempotencyKey);
+    return this.http.post<CardTopupIntentView>('/api/v1/topups/card/intents', payload, { headers });
+  }
+
+  verifyCardTopup3ds(
+    intentId: string,
+    otp: string,
+    simulateDecline = false,
+  ): Observable<CardTopupIntentView> {
+    return this.http.post<CardTopupIntentView>(
+      `/api/v1/topups/card/intents/${encodeURIComponent(intentId)}/3ds/verify`,
+      { otp, simulateDecline },
+    );
   }
 
   generateIdempotencyKey(prefix: string): string {

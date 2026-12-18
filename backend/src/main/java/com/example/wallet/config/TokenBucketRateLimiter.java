@@ -5,15 +5,18 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
  * In-memory token bucket per key. Each bucket holds {@code perMinute} tokens and refills continuously at
- * {@code perMinute / 60} tokens per second. Single-instance only: with several app instances, move this to Redis.
+ * {@code perMinute / 60} tokens per second. Single-instance only: with several app instances set
+ * {@code wallet.rate-limit.store=redis} ({@link RedisRateLimiter}).
  */
 @Component
-public class TokenBucketRateLimiter {
+@ConditionalOnProperty(name = "wallet.rate-limit.store", havingValue = "memory", matchIfMissing = true)
+public class TokenBucketRateLimiter implements RateLimiter {
 
     private static final long NANOS_PER_MINUTE = TimeUnit.MINUTES.toNanos(1);
     private static final long IDLE_EVICTION_NANOS = TimeUnit.MINUTES.toNanos(2);
@@ -35,6 +38,7 @@ public class TokenBucketRateLimiter {
      *
      * @return 0 when allowed, otherwise the whole seconds to wait before a token is available (at least 1)
      */
+    @Override
     public long tryConsume(String key, int perMinute) {
         long now = nanoTime.getAsLong();
         Bucket bucket = buckets.computeIfAbsent(key, k -> new Bucket(perMinute, now));

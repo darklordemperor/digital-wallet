@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 26" width="40" height="26" role="img" aria-label="JCB">
+  <rect x="0.5" y="0.5" width="39" height="25" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <rect x="4" y="4" width="10" height="18" rx="3" fill="#0E4C96"/>
+  <rect x="15" y="4" width="10" height="18" rx="3" fill="#CC002B"/>
+  <rect x="26" y="4" width="10" height="18" rx="3" fill="#007B40"/>
+  <text x="9" y="16" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="8.5" font-weight="800" fill="#FFFFFF">J</text>
+  <text x="20" y="16" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="8.5" font-weight="800" fill="#FFFFFF">C</text>
+  <text x="31" y="16" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="8.5" font-weight="800" fill="#FFFFFF">B</text>
+</svg>

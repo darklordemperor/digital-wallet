@@ -38,6 +38,9 @@ public class ChangeWalletStatusUseCase {
         Wallet wallet = walletRepository
                 .findByIdForUpdate(walletId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
+        if (wallet.userId().equals(adminUserId)) {
+            throw new IllegalArgumentException("Admin cannot change status of their own account.");
+        }
         if (wallet.status().equals(status)) {
             return wallet;
         }

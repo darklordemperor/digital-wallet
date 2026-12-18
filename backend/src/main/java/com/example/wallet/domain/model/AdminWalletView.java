@@ -14,4 +14,5 @@ public record AdminWalletView(
         BigDecimal balance,
         String currency,
         String status,
+        BigDecimal dailyTransferLimit,
         Instant updatedAt) {}

@@ -1,12 +1,12 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
-import { TransferNotificationEvent } from '../models/wallet.models';
+import { LiveNotification } from '../models/wallet.models';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationStreamService {
   private readonly auth = inject(AuthService);
 
-  private readonly latestSignal = signal<TransferNotificationEvent | null>(null);
+  private readonly latestSignal = signal<LiveNotification | null>(null);
   readonly latestNotification = this.latestSignal.asReadonly();
 
   private abortController: AbortController | null = null;
@@ -100,7 +100,7 @@ export class NotificationStreamService {
       return;
     }
     try {
-      const parsed = JSON.parse(dataLines.join('\n')) as TransferNotificationEvent;
+      const parsed = JSON.parse(dataLines.join('\n')) as LiveNotification;
       this.latestSignal.set(parsed);
     } catch {
       // Ignore malformed SSE frame

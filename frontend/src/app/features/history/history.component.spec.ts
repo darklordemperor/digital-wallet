@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { onTestFinished, vi } from 'vitest';
 import { TransactionPage } from '../../core/models/wallet.models';
@@ -35,6 +36,7 @@ describe('HistoryComponent', () => {
     await TestBed.configureTestingModule({
       imports: [HistoryComponent],
       providers: [
+        provideRouter([]),
         { provide: WalletApiService, useValue: { getTransactions, exportTransactionsCsv } },
       ],
     }).compileComponents();
