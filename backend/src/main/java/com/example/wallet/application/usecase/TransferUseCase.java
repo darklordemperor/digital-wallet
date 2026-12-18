@@ -43,6 +43,7 @@ public class TransferUseCase {
     private final DailyTransferLimitPolicy dailyTransferLimitPolicy;
     private final RecipientDirectory recipientDirectory;
     private final TransferOtpService transferOtpService;
+    private final RiskAlertUseCase riskAlertUseCase;
 
     public TransferUseCase(
             UserRepository userRepository,
@@ -54,8 +55,10 @@ public class TransferUseCase {
             WalletMetrics walletMetrics,
             DailyTransferLimitPolicy dailyTransferLimitPolicy,
             RecipientDirectory recipientDirectory,
-            TransferOtpService transferOtpService) {
+            TransferOtpService transferOtpService,
+            RiskAlertUseCase riskAlertUseCase) {
         this.transferOtpService = transferOtpService;
+        this.riskAlertUseCase = riskAlertUseCase;
         this.dailyTransferLimitPolicy = dailyTransferLimitPolicy;
         this.recipientDirectory = recipientDirectory;
         this.userRepository = userRepository;
@@ -201,6 +204,13 @@ public class TransferUseCase {
                 normalizedNote,
                 resolved.display(),
                 recipient);
+
+        riskAlertUseCase.evaluateTransfer(
+                senderUser.id(),
+                senderWallet.id(),
+                transfer.id(),
+                amount,
+                walletRepository.findDailyTransferLimit(senderWallet.id()).orElse(null));
 
         ledgerEntryRepository.insert(
                 senderWallet.id(),

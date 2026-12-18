@@ -1,10 +1,12 @@
 package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.AdminQueryUseCase;
+import com.example.wallet.application.usecase.CardTopupUseCase;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.application.usecase.DailyLimitUseCase;
 import com.example.wallet.application.usecase.ReconcileLedgerUseCase;
 import com.example.wallet.application.usecase.ReverseTransferUseCase;
+import com.example.wallet.application.usecase.RiskAlertUseCase;
 import com.example.wallet.config.RequestIdFilter;
 import com.example.wallet.domain.model.AdminTransactionView;
 import com.example.wallet.domain.model.AdminWalletView;
@@ -12,8 +14,10 @@ import com.example.wallet.domain.model.AuditLogView;
 import com.example.wallet.domain.model.AuthenticatedUser;
 import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.ReconciliationReport;
+import com.example.wallet.domain.model.RiskAlert;
 import com.example.wallet.domain.model.TransferReversal;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.domain.model.WebhookDelivery;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -58,18 +62,24 @@ public class AdminController {
     private final DailyLimitUseCase dailyLimitUseCase;
     private final ReconcileLedgerUseCase reconcileLedgerUseCase;
     private final ReverseTransferUseCase reverseTransferUseCase;
+    private final CardTopupUseCase cardTopupUseCase;
+    private final RiskAlertUseCase riskAlertUseCase;
 
     public AdminController(
             AdminQueryUseCase adminQueryUseCase,
             ChangeWalletStatusUseCase changeWalletStatusUseCase,
             DailyLimitUseCase dailyLimitUseCase,
             ReconcileLedgerUseCase reconcileLedgerUseCase,
-            ReverseTransferUseCase reverseTransferUseCase) {
+            ReverseTransferUseCase reverseTransferUseCase,
+            CardTopupUseCase cardTopupUseCase,
+            RiskAlertUseCase riskAlertUseCase) {
         this.reverseTransferUseCase = reverseTransferUseCase;
         this.reconcileLedgerUseCase = reconcileLedgerUseCase;
         this.adminQueryUseCase = adminQueryUseCase;
         this.changeWalletStatusUseCase = changeWalletStatusUseCase;
         this.dailyLimitUseCase = dailyLimitUseCase;
+        this.cardTopupUseCase = cardTopupUseCase;
+        this.riskAlertUseCase = riskAlertUseCase;
     }
 
     @PostMapping("/transfers/{transferId}/reversal")
@@ -150,6 +160,41 @@ public class AdminController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         PagedResult<AdminTransactionView> result = adminQueryUseCase.listTransactions(email, type, page, size);
         return PageResponse.of(result, item -> item);
+    }
+
+    @GetMapping("/webhooks")
+    @Operation(summary = "List recent payment gateway webhook deliveries")
+    public PageResponse<WebhookDelivery> listWebhookDeliveries(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return PageResponse.of(cardTopupUseCase.listWebhookDeliveries(page, size), item -> item);
+    }
+
+    @PostMapping("/webhooks/{deliveryId}/retry")
+    @Operation(summary = "Re-sign and idempotently replay a webhook delivery")
+    public WebhookDelivery retryWebhookDelivery(@PathVariable UUID deliveryId) {
+        return cardTopupUseCase.retryWebhookDelivery(deliveryId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+    }
+
+    @GetMapping("/risk-alerts")
+    @Operation(summary = "List fraud and velocity risk alerts (filter by OPEN, DISMISSED, ACTIONED)")
+    public PageResponse<RiskAlert> listRiskAlerts(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return PageResponse.of(riskAlertUseCase.list(status, page, size), item -> item);
+    }
+
+    @PostMapping("/risk-alerts/{alertId}/dismiss")
+    @Operation(summary = "Dismiss an open risk alert")
+    public RiskAlert dismissRiskAlert(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID alertId) {
+        return riskAlertUseCase.dismiss(admin.userId(), alertId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+    }
+
+    @PostMapping("/risk-alerts/{alertId}/freeze")
+    @Operation(summary = "Freeze the flagged wallet directly from a risk alert")
+    public RiskAlert freezeFromRiskAlert(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID alertId) {
+        return riskAlertUseCase.freezeFromAlert(admin.userId(), alertId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
     }
 
     @GetMapping("/audit-logs")

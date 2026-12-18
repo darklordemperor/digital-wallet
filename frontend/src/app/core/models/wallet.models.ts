@@ -381,3 +381,31 @@ export interface AdminTransaction {
   transferStatus: string | null;
   createdAt: string;
 }
+
+export interface WebhookDelivery {
+  id: string;
+  intentId: string | null;
+  eventId: string;
+  eventType: string;
+  httpStatus: number;
+  deliveryStatus: 'DELIVERED' | 'FAILED' | string;
+  attemptCount: number;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RiskAlert {
+  id: string;
+  userId: string;
+  userEmail: string;
+  walletId: string;
+  transferId: string | null;
+  ruleCode: 'HIGH_AMOUNT_RATIO' | 'VELOCITY_BURST' | string;
+  severity: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+  summary: string;
+  status: 'OPEN' | 'DISMISSED' | 'ACTIONED' | string;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}

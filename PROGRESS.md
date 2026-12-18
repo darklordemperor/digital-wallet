@@ -200,6 +200,19 @@ Repository root: `C:\projects\digital-wallet`
   - Frontend: `userOnlyGuard`, Admin auto-redirect to `/admin`, dedicated `Admin Backoffice` nav, hidden `Receive money` on Admin Account, and `Monitor user transactions` table with direct `Reverse` action.
 - **Verification**: Frontend **64/64 tests (18 files)**, ESLint, Prettier, `ng build` — **PASS**.
 
+### Step 11: 11-Task Hardening, Risk & Ops Roadmap (V14) — DONE
+1. **Frontend Tests & E2E**: Fixed `NG04002` unhandled route rejections in `transfer.component.spec.ts`, added `transfer-session.service.spec.ts`, updated `login`, `linked-accounts`, `scheduled-transfers` specs and `e2e/wallet-phase1.spec.ts` for OTP Modal (64/64 tests, 18 files).
+2. **Checkpoint Commit**: Recorded Step 10 in `PROGRESS.md` and created checkpoint commit `c010472`.
+3. **14 Thai Banks Seeder**: Upgraded `DevDataSeeder` to seed mock bank accounts for all 14 Thai banks (`user01`–`user11` + `alice`/`bob`/`charlie`) and excluded `admin@wallet.demo` from retail top-ups/transfers.
+4. **Fail-Fast Webhook Secret**: Added `PaymentGatewayProperties` (validates `PAYMENT_WEBHOOK_SECRET` >= 32 bytes outside `dev`), removed fallback secret from `CardTopupUseCase`, updated `.env.example`, `docker-compose.yml`, `.github/workflows/e2e.yml`, and added `PaymentGatewayPropertiesTest`.
+5. **Reversal Outbox & Kafka Daily Summary**: Added `wallet.transfer.reversed` (+ `.DLT`) in `KafkaConfig`, emitted outbox event inside `ReverseTransferUseCase`, and handled idempotent subtraction (`GREATEST(0, ...)`) in `DailySummaryConsumer`.
+6. **Webhook Delivery Log & Replay (`V14`)**: Added `webhook_deliveries` table, logged every payment gateway webhook attempt in `CardTopupUseCase`, added `GET /api/v1/admin/webhooks` + `POST /api/v1/admin/webhooks/{deliveryId}/retry`, and built the **Payment Webhook Deliveries** table in Admin Console.
+7. **Risk & Fraud Velocity Alerts (`V14`)**: Added `risk_alerts` table and `RiskAlertUseCase` (`HIGH_AMOUNT_RATIO` >= 80% daily limit, `VELOCITY_BURST` >= 3 transfers in 60s) wired into `TransferUseCase`, added `GET /api/v1/admin/risk-alerts`, `POST /dismiss`, `POST /freeze`, and built the **Risk & Fraud Alerts** queue in Admin Console.
+8. **k6 Load & Concurrency Benchmark**: Added `k6/wallet-load-test.js` (opposite-direction `alice` ↔ `bob` deadlock test, idempotency replay test, and post-load `reconciliation` mismatch check) + `k6/README.md`.
+9. **Prometheus + Grafana Observability Profile**: Added `prometheus` (`:9091`) and `grafana` (`:3006`) under `profiles: ["observability"]` in `docker-compose.yml`, plus `infra/prometheus/prometheus.yml` and pre-provisioned Grafana dashboard `infra/grafana/dashboards/digital-wallet.json`.
+10. **Nginx Security Headers**: Hardened `frontend/nginx.conf` with `server_tokens off`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Content-Security-Policy`; verified `docker compose --profile app --profile observability config --quiet`.
+11. **Monthly Statement PDF Export**: Added dependency-free pure-Java PDF 1.4 writer (`StatementPdfWriter`), `GET /api/v1/transactions/statement.pdf?month=YYYY-MM`, integration test (`RiskWebhookAndStatementIntegrationTest`), and month picker + **Download Statement PDF** button on History page.
+
 ### Still open after Step 8
 - Playwright E2E re-run after Step 8: **3 passed**. Fixed a pre-existing strict-mode flake in `e2e/wallet-phase1.spec.ts` (`getByText('0.00')` also matched the 7-day chart totals; now targets `0.00 THB`). Live smoke on the dev stack: admin login role `ADMIN`, `403` for non-admin, CSV export, scheduled transfer create + cancel, logout then refresh -> `401`, `/actuator/prometheus` exposes `wallet_*` meters.
 - Review, then commit Steps 7–9 (user asked not to commit) and push `main`; Steps 1–6 are already 6 local commits (`c0416d3`…`3002418`). Step 9 also needs `TOTP_ENCRYPTION_KEY` set wherever the app runs outside `dev`.
@@ -207,10 +220,9 @@ Repository root: `C:\projects\digital-wallet`
 > **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
 
 ## Latest Verification Snapshot
-- **Backend** (2026-12-19, Step 9): `.\mvnw.cmd spotless:apply checkstyle:check verify` -> **PASS** (`Tests run: 98, Failures: 0, Errors: 0`, 0 Spotless/Checkstyle violations, ArchUnit 3/3, JaCoCo OK).
-- **Frontend** (2026-12-19, Step 9): `npm run lint`, `npm run format:check`, `npm test -- --watch=false` (`53 passed`, 14 files), `npm run build` -> **PASS**.
-- **Playwright E2E** (2026-12-19, Step 9): **3 passed (6.7s)** against the new jar on `:8081` + `ng serve` on `:4201`, with throw-away Postgres (`:5440`) and Kafka (`:9094`) containers, because an older backend/dev server was already running on `:8080`/`:4200` against the shared dev DB (V5–V10 were deliberately not applied to the dev DB). The containerized stack (`--profile app`, with Redis) was not started locally; CI `e2e.yml` covers it.
-- **Infra**: `docker compose up -d --wait` -> both `digital-wallet-postgres` (`:5439`) and `digital-wallet-kafka` (`:9092`) **healthy**.
+- **Backend** (2026-12-19, Step 11 / V14): `.\mvnw.cmd spotless:apply checkstyle:check test "-Dtest=ArchitectureTest,PaymentGatewayPropertiesTest,TransferReversalIntegrationTest,CardTopupWebhookIntegrationTest,RiskWebhookAndStatementIntegrationTest"` -> **PASS** (0 Spotless/Checkstyle violations, ArchUnit 3/3, V14 Flyway migration applied cleanly on live Postgres 18 `:5439`).
+- **Frontend** (2026-12-19, Step 11): `npm run lint`, `npm run format:check`, `npm test -- --watch=false` (**64 passed**, 18 files, 0 unhandled errors), `npm run build` -> **PASS**.
+- **Infra**: `docker compose --profile app --profile observability config --quiet` -> **PASS**; `digital-wallet-postgres` (`:5439`) and `digital-wallet-kafka` (`:9092`) **healthy**.
 
 ## Remaining Build Order
 

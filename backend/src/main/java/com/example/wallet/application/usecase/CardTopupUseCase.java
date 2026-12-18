@@ -9,6 +9,7 @@ import com.example.wallet.application.port.out.TopupRepository;
 import com.example.wallet.application.port.out.UserRepository;
 import com.example.wallet.application.port.out.WalletMetrics;
 import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.application.port.out.WebhookDeliveryRepository;
 import com.example.wallet.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.domain.exception.InvalidCredentialsException;
 import com.example.wallet.domain.exception.MfaException;
@@ -17,10 +18,12 @@ import com.example.wallet.domain.exception.WalletFrozenException;
 import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.CardTopupIntent;
 import com.example.wallet.domain.model.CardValidator;
+import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.SavedCard;
 import com.example.wallet.domain.model.Topup;
 import com.example.wallet.domain.model.User;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.domain.model.WebhookDelivery;
 import com.example.wallet.domain.model.WebhookSignature;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -57,6 +60,7 @@ public class CardTopupUseCase {
     private final AuditLogRepository auditLogRepository;
     private final SavedCardRepository savedCardRepository;
     private final CardTopupIntentRepository intentRepository;
+    private final WebhookDeliveryRepository webhookDeliveryRepository;
     private final EmailSender emailSender;
     private final WalletMetrics walletMetrics;
     private final Clock clock;
@@ -70,11 +74,11 @@ public class CardTopupUseCase {
             AuditLogRepository auditLogRepository,
             SavedCardRepository savedCardRepository,
             CardTopupIntentRepository intentRepository,
+            WebhookDeliveryRepository webhookDeliveryRepository,
             EmailSender emailSender,
             WalletMetrics walletMetrics,
             Clock clock,
-            @Value("${wallet.payment-gateway.webhook-secret:dev-only-webhook-secret-change-in-prod}")
-                    String webhookSecret) {
+            @Value("${wallet.payment-gateway.webhook-secret}") String webhookSecret) {
         this.userRepository = userRepository;
         this.walletRepository = walletRepository;
         this.topupRepository = topupRepository;
@@ -82,6 +86,7 @@ public class CardTopupUseCase {
         this.auditLogRepository = auditLogRepository;
         this.savedCardRepository = savedCardRepository;
         this.intentRepository = intentRepository;
+        this.webhookDeliveryRepository = webhookDeliveryRepository;
         this.emailSender = emailSender;
         this.walletMetrics = walletMetrics;
         this.clock = clock;
@@ -117,6 +122,29 @@ public class CardTopupUseCase {
             BigDecimal balanceAfter) {}
 
     public record WebhookEvent(String eventId, String type, UUID intentId, String failureReason) {}
+
+    @Transactional(readOnly = true)
+    public PagedResult<WebhookDelivery> listWebhookDeliveries(int page, int size) {
+        return webhookDeliveryRepository.findRecent(page, size);
+    }
+
+    @Transactional
+    public WebhookDelivery retryWebhookDelivery(UUID deliveryId, String requestId) {
+        WebhookDelivery existing = webhookDeliveryRepository
+                .findById(deliveryId)
+                .orElseThrow(() -> new ResourceNotFoundException("WEBHOOK_NOT_FOUND", "Webhook delivery not found."));
+        String rawPayload = buildWebhookJson(
+                existing.eventId(), existing.eventType(), existing.intentId(), existing.errorMessage());
+        String signature =
+                WebhookSignature.sign(webhookSecret, Instant.now(clock).getEpochSecond(), rawPayload);
+        processSignedWebhook(
+                signature,
+                rawPayload,
+                new WebhookEvent(
+                        existing.eventId(), existing.eventType(), existing.intentId(), existing.errorMessage()),
+                requestId);
+        return webhookDeliveryRepository.recordRetry(deliveryId, 200, "DELIVERED", null);
+    }
 
     @Transactional(readOnly = true)
     public List<SavedCard> listSavedCards(UUID userId) {
@@ -305,6 +333,7 @@ public class CardTopupUseCase {
                     intent.id(),
                     requestId,
                     "{\"eventId\":\"" + event.eventId() + "\",\"reason\":\"" + reason.replace("\"", "'") + "\"}"));
+            webhookDeliveryRepository.insert(intent.id(), event.eventId(), event.type(), 200, "DELIVERED", reason);
             return toView(failed, user.email(), null);
         }
 
@@ -354,6 +383,7 @@ public class CardTopupUseCase {
                 + "\",\"balanceAfter\":\"" + updatedWallet.balance().toPlainString() + "\"}";
         auditLogRepository.insert(
                 new AuditLog(intent.userId(), "CARD_TOPUP_COMPLETED", "TOPUP", topup.id(), requestId, metadataJson));
+        webhookDeliveryRepository.insert(intent.id(), event.eventId(), event.type(), 200, "DELIVERED", null);
         walletMetrics.topupCompleted(intent.amount());
 
         return toView(succeeded, user.email(), updatedWallet.balance());

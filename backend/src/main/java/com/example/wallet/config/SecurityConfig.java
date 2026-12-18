@@ -24,7 +24,12 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class, BankCatalogProperties.class})
+@EnableConfigurationProperties({
+    JwtProperties.class,
+    RateLimitProperties.class,
+    BankCatalogProperties.class,
+    PaymentGatewayProperties.class
+})
 public class SecurityConfig {
 
     @Bean

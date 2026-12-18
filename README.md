@@ -5,7 +5,7 @@ Portfolio full-stack project with simulated THB money, built to demonstrate **mo
 ---
 
 ## Tech Stack
-- **Backend (`backend/`)**: Java 21, Maven Wrapper (`mvnw`), Spring Boot `4.2.0`, Spring `JdbcClient` (no JPA), PostgreSQL 18 (`uuidv7()`, `TIMESTAMPTZ`, `NUMERIC(19,2)`, `JSONB`), Flyway (`V1`–`V4` migrations), Spring Security (stateless JWT + rotated SHA-256 hashed refresh tokens with reuse detection, `ADMIN` role, in-memory rate limiting), Jakarta Validation, Spring for Apache Kafka, Micrometer + Prometheus, springdoc-openapi Swagger UI (`dev` profile only).
+- **Backend (`backend/`)**: Java 21, Maven Wrapper (`mvnw`), Spring Boot `4.2.0`, Spring `JdbcClient` (no JPA), PostgreSQL 18 (`uuidv7()`, `TIMESTAMPTZ`, `NUMERIC(19,2)`, `JSONB`), Flyway (`V1`–`V14` migrations), Spring Security (stateless JWT + rotated SHA-256 hashed refresh tokens with reuse detection, `USER`/`ADMIN` role isolation, in-memory or Redis rate limiting), Jakarta Validation, Spring for Apache Kafka, Micrometer + Prometheus, springdoc-openapi Swagger UI (`dev` profile only).
 - **Frontend (`frontend/`)**: Angular `22.3` (standalone components + Signals), Tailwind CSS v4 (Light Fintech Sapphire -> Ocean Teal theme), responsive layout (desktop sidebar + mobile bottom navigation), `proxy.conf.json`, Vitest, Playwright E2E, `angular-eslint`, Prettier.
 - **Infrastructure & Quality**: Docker Compose (`postgres:18-alpine` + `apache/kafka:3.9.0` KRaft mode, optional `app` profile with backend + nginx frontend images), Testcontainers, ArchUnit, Spotless (`palantirJavaFormat`), Checkstyle, JaCoCo, GitHub Actions CI (path-filtered `backend/`, `frontend/`, SonarQube Cloud), Dependabot.
 
@@ -70,6 +70,9 @@ All errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `co
 | `POST /api/v1/transfers` | Bearer + `Idempotency-Key` | `201`, `403`, `404`, `409`, `422` — `recipient: { type: BANK_ACCOUNT\|PROMPTPAY_PHONE, bankCode, value }` (or legacy `recipientEmail`); daily limit `422 DAILY_LIMIT_EXCEEDED`; with 2FA on, amounts >= 10,000 need `otp` (`403 MFA_REQUIRED`) |
 | `GET /api/v1/transactions` | Bearer | `200` — `?from=&to=&type=&page=0&size=20` |
 | `GET /api/v1/transactions/export.csv` | Bearer | `200 text/csv` — same filters, all pages (max 50,000 rows), Excel-safe |
+| `GET /api/v1/transactions/statement.pdf` | Bearer | `200 application/pdf` — monthly statement PDF (`?month=YYYY-MM`, pure-Java PDF 1.4) |
+| `GET/DELETE /api/v1/cards` · `POST /api/v1/topups/card/intents` · `/3ds/verify` | Bearer (`USER`) | 3DS credit card top-up with saved cards + mock email OTP + HMAC webhook settlement |
+| `POST /api/v1/webhooks/payment-gateway` | HMAC-SHA256 | signed payment gateway callback (`X-Webhook-Timestamp`, `X-Webhook-Signature`) |
 | `POST /api/v1/scheduled-transfers` | Bearer | `201`, `400`, `404`, `422` — `ONCE`/`DAILY`/`WEEKLY`/`MONTHLY` from `startAt` |
 | `GET /api/v1/scheduled-transfers` | Bearer | `200` — my schedules |
 | `POST /api/v1/scheduled-transfers/{id}/pause` · `/resume` · `DELETE /{id}` | Bearer | `200`, `404`, `422` — idempotent state changes |
@@ -79,6 +82,9 @@ All errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `co
 | `PUT /api/v1/admin/wallets/{id}/daily-limit` | `ADMIN` | `200` — `{ "dailyLimit": 20000.00 \| null, "reason": "..." }` |
 | `POST /api/v1/admin/transfers/{id}/reversal` | `ADMIN` + `Idempotency-Key` | `201`, `409`, `422` — compensating ledger entries; once per transfer |
 | `POST /api/v1/admin/reconciliation` | `ADMIN` | `200` — wallet balances vs ledger report |
+| `GET /api/v1/admin/transactions` | `ADMIN` | `200` — platform-wide customer transaction monitor (`?email=&type=&page=&size=`) |
+| `GET /api/v1/admin/webhooks` · `POST /{id}/retry` | `ADMIN` | `200` — inspect payment webhook deliveries & idempotently replay |
+| `GET /api/v1/admin/risk-alerts` · `POST /{id}/dismiss` · `/{id}/freeze` | `ADMIN` | `200` — review fraud/velocity alerts and dismiss or freeze flagged wallet |
 | `GET /api/v1/summaries/daily` | Bearer | `200` — `?days=7` daily transfer In/Out totals (Kafka-backed) |
 | `GET /api/v1/notifications/stream` | Bearer | `text/event-stream` — live `transfer-received` SSE notifications |
 | `GET /api/v1/notifications` · `/unread-count` · `POST /{id}/read` · `/read-all` | Bearer | persistent inbox (money received, reversals) |
@@ -115,18 +121,23 @@ npm start
 ```
 Open `http://localhost:4200` (proxies `/api/**` to `http://localhost:8080`).
 
-### Alternative: whole stack in containers
+### Alternative: whole stack in containers + Observability (Prometheus & Grafana)
 ```bash
-cp .env.example .env   # then set a real JWT_SECRET (>= 32 bytes) and TOTP_ENCRYPTION_KEY (base64, 32 bytes)
+cp .env.example .env   # then set JWT_SECRET, TOTP_ENCRYPTION_KEY, and PAYMENT_WEBHOOK_SECRET
 docker compose --profile app up -d --build
+docker compose --profile observability up -d   # Prometheus :9091, Grafana :3006 (admin/admin)
 ```
-Open `http://localhost:8088`. Runs without the `dev` profile, so no demo data is seeded. The containerized backend uses Redis (`:6379`) for rate limits.
+Open `http://localhost:8088` (served via hardened Nginx with CSP/security headers). Runs without the `dev` profile, so no demo data is seeded. The containerized backend uses Redis (`:6379`) for rate limits.
+
+### Load & Concurrency Benchmark (k6)
+See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfers, idempotency replays, and automatic post-load ledger reconciliation (`mismatchCount == 0`).
 
 ### Configuration
 | Env var | Default | Notes |
 |---|---|---|
 | `JWT_SECRET` | none (required) | >= 32 bytes; the `dev` profile supplies a dev-only value |
 | `TOTP_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes; encrypts stored 2FA secrets. Keep it stable |
+| `PAYMENT_WEBHOOK_SECRET` | none (required) | >= 32 bytes; HMAC-SHA256 secret for payment gateway webhooks (`dev` supplies a dev-only value) |
 | `RATE_LIMIT_ENABLED` | `true` | |
 | `RATE_LIMIT_STORE` | `memory` | `redis` for several instances (`REDIS_HOST`, `REDIS_PORT`, `REDIS_HEALTH_ENABLED`) |
 | `TRANSFER_DAILY_LIMIT` | `50000.00` | per wallet per `Asia/Bangkok` day; admins can override per wallet |

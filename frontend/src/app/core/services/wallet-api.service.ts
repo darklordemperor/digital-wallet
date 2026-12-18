@@ -113,6 +113,18 @@ export class WalletApiService {
     });
   }
 
+  /** Downloads a monthly PDF statement for the given YYYY-MM month (defaults to current month). */
+  downloadStatementPdf(month?: string): Observable<Blob> {
+    let params = new HttpParams();
+    if (month?.trim()) {
+      params = params.set('month', month.trim());
+    }
+    return this.http.get('/api/v1/transactions/statement.pdf', {
+      params,
+      responseType: 'blob',
+    });
+  }
+
   private filterParams(query: TransactionQuery): HttpParams {
     let params = new HttpParams();
     if (query.from) {

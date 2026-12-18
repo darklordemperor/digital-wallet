@@ -19,6 +19,8 @@ public class KafkaConfig {
 
     public static final String TRANSFER_COMPLETED_TOPIC = "wallet.transfer.completed";
     public static final String TRANSFER_COMPLETED_DLT = "wallet.transfer.completed.DLT";
+    public static final String TRANSFER_REVERSED_TOPIC = "wallet.transfer.reversed";
+    public static final String TRANSFER_REVERSED_DLT = "wallet.transfer.reversed.DLT";
 
     @Bean
     NewTopic transferCompletedTopic() {
@@ -31,6 +33,22 @@ public class KafkaConfig {
     @Bean
     NewTopic transferCompletedDltTopic() {
         return TopicBuilder.name(TRANSFER_COMPLETED_DLT)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    NewTopic transferReversedTopic() {
+        return TopicBuilder.name(TRANSFER_REVERSED_TOPIC)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    NewTopic transferReversedDltTopic() {
+        return TopicBuilder.name(TRANSFER_REVERSED_DLT)
                 .partitions(3)
                 .replicas(1)
                 .build();

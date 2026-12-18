@@ -3,6 +3,8 @@ package com.example.wallet.adapter.in.kafka;
 import com.example.wallet.application.port.out.DailySummaryRepository;
 import com.example.wallet.application.port.out.ProcessedEventRepository;
 import com.example.wallet.config.KafkaConfig;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
@@ -44,4 +46,28 @@ public class DailySummaryConsumer {
         dailySummaryRepository.recordTransferOut(event.fromWalletId(), summaryDate, event.amount());
         dailySummaryRepository.recordTransferIn(event.toWalletId(), summaryDate, event.amount());
     }
+
+    @KafkaListener(topics = KafkaConfig.TRANSFER_REVERSED_TOPIC, groupId = CONSUMER_GROUP)
+    @Transactional
+    public void onTransferReversed(ConsumerRecord<String, String> record) {
+        TransferReversedEvent event = objectMapper.readValue(record.value(), TransferReversedEvent.class);
+        UUID eventId = TransferNotificationConsumer.resolveEventId(record, event.reversalId());
+
+        if (!processedEventRepository.markProcessedIfNew(CONSUMER_GROUP, eventId)) {
+            return;
+        }
+
+        LocalDate summaryDate =
+                event.originalTransferAt().atOffset(ZoneOffset.UTC).toLocalDate();
+        dailySummaryRepository.subtractTransferOut(event.fromWalletId(), summaryDate, event.amount());
+        dailySummaryRepository.subtractTransferIn(event.toWalletId(), summaryDate, event.amount());
+    }
+
+    public record TransferReversedEvent(
+            UUID reversalId,
+            UUID transferId,
+            UUID fromWalletId,
+            UUID toWalletId,
+            BigDecimal amount,
+            Instant originalTransferAt) {}
 }

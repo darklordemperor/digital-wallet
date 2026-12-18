@@ -3,6 +3,7 @@ package com.example.wallet.application.usecase;
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.NotificationRepository;
+import com.example.wallet.application.port.out.OutboxEventRepository;
 import com.example.wallet.application.port.out.TransferRepository;
 import com.example.wallet.application.port.out.TransferReversalRepository;
 import com.example.wallet.application.port.out.WalletRepository;
@@ -37,6 +38,7 @@ public class ReverseTransferUseCase {
     private final LedgerEntryRepository ledgerEntryRepository;
     private final AuditLogRepository auditLogRepository;
     private final NotificationRepository notificationRepository;
+    private final OutboxEventRepository outboxEventRepository;
 
     public ReverseTransferUseCase(
             TransferRepository transferRepository,
@@ -44,13 +46,15 @@ public class ReverseTransferUseCase {
             WalletRepository walletRepository,
             LedgerEntryRepository ledgerEntryRepository,
             AuditLogRepository auditLogRepository,
-            NotificationRepository notificationRepository) {
+            NotificationRepository notificationRepository,
+            OutboxEventRepository outboxEventRepository) {
         this.transferRepository = transferRepository;
         this.reversalRepository = reversalRepository;
         this.walletRepository = walletRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.auditLogRepository = auditLogRepository;
         this.notificationRepository = notificationRepository;
+        this.outboxEventRepository = outboxEventRepository;
     }
 
     @Transactional
@@ -119,6 +123,14 @@ public class ReverseTransferUseCase {
                 + "\",\"reason\":\"" + JsonText.escape(reason) + "\"}";
         auditLogRepository.insert(
                 new AuditLog(adminUserId, "TRANSFER_REVERSED", "TRANSFER", transferId, requestId, metadata));
+
+        String outboxPayload = "{\"reversalId\":\"" + reversal.id()
+                + "\",\"transferId\":\"" + transferId
+                + "\",\"fromWalletId\":\"" + sender.id()
+                + "\",\"toWalletId\":\"" + recipient.id()
+                + "\",\"amount\":\"" + amount.toPlainString()
+                + "\",\"originalTransferAt\":\"" + transfer.createdAt() + "\"}";
+        outboxEventRepository.insert("REVERSAL", reversal.id(), "wallet.transfer.reversed", outboxPayload);
 
         String amountText = amount.toPlainString() + " THB";
         notificationRepository.insertIfAbsent(

@@ -119,6 +119,31 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
             </button>
           </div>
         </div>
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100"
+        >
+          <div class="flex items-center gap-2">
+            <label for="statement-month" class="text-xs font-medium text-slate-600">
+              Monthly Statement (PDF):
+            </label>
+            <input
+              id="statement-month"
+              type="month"
+              [value]="statementMonth()"
+              (change)="onStatementMonthChange($event)"
+              class="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <button
+            type="button"
+            (click)="downloadStatementPdf()"
+            [disabled]="downloadingPdf()"
+            aria-label="Download monthly statement as PDF"
+            class="h-9 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 whitespace-nowrap cursor-pointer disabled:opacity-40"
+          >
+            {{ downloadingPdf() ? 'Generating PDF…' : 'Download Statement PDF' }}
+          </button>
+        </div>
         @if (exportError()) {
           <p class="text-sm text-rose-600" role="alert">{{ exportError() }}</p>
         }
@@ -309,6 +334,8 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly totalPages = signal(0);
   protected readonly loading = signal(true);
   protected readonly exporting = signal(false);
+  protected readonly downloadingPdf = signal(false);
+  protected readonly statementMonth = signal(new Date().toISOString().slice(0, 7));
   protected readonly exportError = signal<string | null>(null);
 
   private readonly pageSize = 10;
@@ -421,6 +448,34 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
       error: () => {
         this.exportError.set('Could not export transactions. Please try again.');
         this.exporting.set(false);
+      },
+    });
+  }
+
+  protected onStatementMonthChange(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    if (value) {
+      this.statementMonth.set(value);
+    }
+  }
+
+  protected downloadStatementPdf(): void {
+    const month = this.statementMonth();
+    this.downloadingPdf.set(true);
+    this.exportError.set(null);
+    this.api.downloadStatementPdf(month).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `statement-${month}.pdf`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+        this.downloadingPdf.set(false);
+      },
+      error: () => {
+        this.exportError.set('Could not generate the monthly statement PDF. Please try again.');
+        this.downloadingPdf.set(false);
       },
     });
   }

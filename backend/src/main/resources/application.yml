@@ -90,6 +90,9 @@ wallet:
     encryption-key: ${TOTP_ENCRYPTION_KEY:}
     # Transfers at or above this amount need a one-time code when the user has 2FA on.
     step-up-amount: ${MFA_STEP_UP_AMOUNT:10000.00}
+  payment-gateway:
+    # No default: HMAC-SHA256 signing secret (>= 32 bytes) for card top-up webhooks. The dev profile supplies one.
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
   security:
     # No default: the app refuses to start without JWT_SECRET (>= 32 bytes). The dev profile supplies one.
     jwt-secret: ${JWT_SECRET:}

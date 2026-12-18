@@ -8,7 +8,9 @@ import {
   AuditLogEntry,
   ProblemDetail,
   ReconciliationReport,
+  RiskAlert,
   WalletStatus,
+  WebhookDelivery,
 } from '../../core/models/wallet.models';
 import { AdminApiService } from '../../core/services/admin-api.service';
 
@@ -458,6 +460,244 @@ interface PendingStatusChange {
         </div>
       </section>
 
+      <!-- Risk & Fraud Alerts Queue -->
+      <section
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+        aria-labelledby="risk-alerts-heading"
+      >
+        <div
+          class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <h2 id="risk-alerts-heading" class="text-lg font-semibold text-slate-900">
+              Risk &amp; Fraud Alerts
+            </h2>
+            <p class="text-xs text-slate-500">
+              High-amount (&ge;80% daily limit) and velocity burst (&ge;3 transfers / 60s)
+              detections.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="risk-status" class="sr-only">Filter alerts by status</label>
+            <select
+              id="risk-status"
+              [ngModel]="riskStatusFilter()"
+              (ngModelChange)="riskStatusFilter.set($event); loadRiskAlerts(0)"
+              class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white"
+            >
+              <option value="OPEN">Open only</option>
+              <option value="">All alerts</option>
+              <option value="ACTIONED">Actioned</option>
+              <option value="DISMISSED">Dismissed</option>
+            </select>
+            <button
+              type="button"
+              (click)="loadRiskAlerts(riskPage())"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        @if (riskLoading()) {
+          <p class="p-6 text-sm text-slate-500">Loading risk alerts…</p>
+        } @else if (riskAlerts().length === 0) {
+          <p class="p-6 text-sm text-slate-500">No risk alerts match this filter.</p>
+        } @else {
+          <ul class="divide-y divide-slate-100">
+            @for (alert of riskAlerts(); track alert.id) {
+              <li
+                class="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      [class]="
+                        alert.severity === 'HIGH'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      "
+                      class="inline-block rounded-full border px-2 py-0.5 text-xs font-semibold"
+                    >
+                      {{ alert.severity }} · {{ alert.ruleCode }}
+                    </span>
+                    <span
+                      [class]="
+                        alert.status === 'OPEN'
+                          ? 'bg-sky-50 text-sky-700 border-sky-200'
+                          : 'bg-slate-50 text-slate-600 border-slate-200'
+                      "
+                      class="inline-block rounded-full border px-2 py-0.5 text-xs font-medium"
+                    >
+                      {{ alert.status }}
+                    </span>
+                    <span class="text-xs text-slate-500">{{
+                      alert.createdAt | date: 'short'
+                    }}</span>
+                  </div>
+                  <p class="text-sm font-medium text-slate-900">{{ alert.userEmail }}</p>
+                  <p class="text-xs text-slate-600">{{ alert.summary }}</p>
+                </div>
+                @if (alert.status === 'OPEN') {
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      (click)="freezeFromAlert(alert.id)"
+                      [disabled]="saving()"
+                      class="rounded-lg bg-rose-600 text-white px-3 py-1.5 text-xs font-semibold hover:bg-rose-700 cursor-pointer disabled:opacity-40"
+                    >
+                      Freeze wallet
+                    </button>
+                    <button
+                      type="button"
+                      (click)="dismissAlert(alert.id)"
+                      [disabled]="saving()"
+                      class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-40"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+        <div
+          class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600"
+        >
+          <span>{{ riskTotal() }} alerts</span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="loadRiskAlerts(riskPage() - 1)"
+              [disabled]="riskPage() <= 0"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              (click)="loadRiskAlerts(riskPage() + 1)"
+              [disabled]="riskPage() + 1 >= riskPages()"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Payment Webhook Deliveries -->
+      <section
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+        aria-labelledby="webhooks-heading"
+      >
+        <div
+          class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <h2 id="webhooks-heading" class="text-lg font-semibold text-slate-900">
+              Payment Webhook Deliveries
+            </h2>
+            <p class="text-xs text-slate-500">
+              Signed HMAC-SHA256 gateway callbacks for 3DS card top-ups with idempotent replay.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="loadWebhooks(webhookPage())"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            Refresh
+          </button>
+        </div>
+
+        @if (webhooksLoading()) {
+          <p class="p-6 text-sm text-slate-500">Loading webhook deliveries…</p>
+        } @else if (webhooks().length === 0) {
+          <p class="p-6 text-sm text-slate-500">No webhook deliveries recorded yet.</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-3">Time</th>
+                  <th scope="col" class="px-4 py-3">Event</th>
+                  <th scope="col" class="px-4 py-3">Status</th>
+                  <th scope="col" class="px-4 py-3 text-right">Attempts</th>
+                  <th scope="col" class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (wh of webhooks(); track wh.id) {
+                  <tr>
+                    <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                      {{ wh.updatedAt | date: 'short' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      <p class="font-medium text-slate-900">{{ wh.eventType }}</p>
+                      <p class="text-xs font-mono text-slate-500">{{ wh.eventId }}</p>
+                      @if (wh.errorMessage) {
+                        <p class="text-xs text-rose-600">{{ wh.errorMessage }}</p>
+                      }
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <span
+                        [class]="
+                          wh.deliveryStatus === 'DELIVERED'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        "
+                        class="inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                      >
+                        {{ wh.deliveryStatus }} ({{ wh.httpStatus }})
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono text-xs text-slate-700">
+                      {{ wh.attemptCount }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        (click)="retryWebhook(wh.id)"
+                        [disabled]="retryingWebhookId() === wh.id"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-40"
+                      >
+                        {{ retryingWebhookId() === wh.id ? 'Replaying…' : 'Retry' }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <div
+          class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600"
+        >
+          <span>{{ webhookTotal() }} deliveries</span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="loadWebhooks(webhookPage() - 1)"
+              [disabled]="webhookPage() <= 0"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              (click)="loadWebhooks(webhookPage() + 1)"
+              [disabled]="webhookPage() + 1 >= webhookPages()"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- Audit log -->
       <section
         class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
@@ -644,12 +884,109 @@ export class AdminComponent implements OnInit {
   protected readonly auditTotal = signal(0);
   protected readonly auditLoading = signal(true);
 
+  protected readonly riskStatusFilter = signal('OPEN');
+  protected readonly riskAlerts = signal<RiskAlert[]>([]);
+  protected readonly riskPage = signal(0);
+  protected readonly riskPages = signal(0);
+  protected readonly riskTotal = signal(0);
+  protected readonly riskLoading = signal(false);
+
+  protected readonly webhooks = signal<WebhookDelivery[]>([]);
+  protected readonly webhookPage = signal(0);
+  protected readonly webhookPages = signal(0);
+  protected readonly webhookTotal = signal(0);
+  protected readonly webhooksLoading = signal(false);
+  protected readonly retryingWebhookId = signal<string | null>(null);
+
   private readonly pageSize = 10;
 
   ngOnInit(): void {
     this.loadWallets(0);
     this.loadTransactions(0);
+    this.loadRiskAlerts(0);
+    this.loadWebhooks(0);
     this.loadAuditLogs(0);
+  }
+
+  protected loadRiskAlerts(page: number): void {
+    if (page < 0 || !this.api.listRiskAlerts) {
+      return;
+    }
+    this.riskLoading.set(true);
+    this.api
+      .listRiskAlerts({ status: this.riskStatusFilter(), page, size: this.pageSize })
+      .subscribe({
+        next: (res) => {
+          this.riskAlerts.set(res.items);
+          this.riskPage.set(res.page);
+          this.riskPages.set(res.totalPages);
+          this.riskTotal.set(res.totalElements);
+          this.riskLoading.set(false);
+        },
+        error: () => this.riskLoading.set(false),
+      });
+  }
+
+  protected dismissAlert(alertId: string): void {
+    if (!this.api.dismissRiskAlert) {
+      return;
+    }
+    this.saving.set(true);
+    this.api.dismissRiskAlert(alertId).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.loadRiskAlerts(this.riskPage());
+        this.loadAuditLogs(0);
+      },
+      error: () => this.saving.set(false),
+    });
+  }
+
+  protected freezeFromAlert(alertId: string): void {
+    if (!this.api.freezeFromRiskAlert) {
+      return;
+    }
+    this.saving.set(true);
+    this.api.freezeFromRiskAlert(alertId).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.loadRiskAlerts(this.riskPage());
+        this.loadWallets(this.walletsPage());
+        this.loadAuditLogs(0);
+      },
+      error: () => this.saving.set(false),
+    });
+  }
+
+  protected loadWebhooks(page: number): void {
+    if (page < 0 || !this.api.listWebhooks) {
+      return;
+    }
+    this.webhooksLoading.set(true);
+    this.api.listWebhooks(page, this.pageSize).subscribe({
+      next: (res) => {
+        this.webhooks.set(res.items);
+        this.webhookPage.set(res.page);
+        this.webhookPages.set(res.totalPages);
+        this.webhookTotal.set(res.totalElements);
+        this.webhooksLoading.set(false);
+      },
+      error: () => this.webhooksLoading.set(false),
+    });
+  }
+
+  protected retryWebhook(deliveryId: string): void {
+    if (!this.api.retryWebhook) {
+      return;
+    }
+    this.retryingWebhookId.set(deliveryId);
+    this.api.retryWebhook(deliveryId).subscribe({
+      next: (updated) => {
+        this.webhooks.update((list) => list.map((w) => (w.id === updated.id ? updated : w)));
+        this.retryingWebhookId.set(null);
+      },
+      error: () => this.retryingWebhookId.set(null),
+    });
   }
 
   protected loadTransactions(page: number): void {

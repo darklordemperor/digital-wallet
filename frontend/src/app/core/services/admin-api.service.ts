@@ -5,11 +5,13 @@ import {
   AdminTransaction,
   AdminWallet,
   AuditLogEntry,
-  Page,
   DailyLimit,
+  Page,
   ReconciliationReport,
+  RiskAlert,
   WalletStatus,
   WalletStatusResponse,
+  WebhookDelivery,
 } from '../models/wallet.models';
 
 export interface AdminWalletQuery {
@@ -103,6 +105,43 @@ export class AdminApiService {
       params = params.set('type', query.type);
     }
     return this.http.get<Page<AdminTransaction>>('/api/v1/admin/transactions', { params });
+  }
+
+  listWebhooks(page = 0, size = 10): Observable<Page<WebhookDelivery>> {
+    return this.http.get<Page<WebhookDelivery>>('/api/v1/admin/webhooks', {
+      params: this.paging(page, size),
+    });
+  }
+
+  retryWebhook(deliveryId: string): Observable<WebhookDelivery> {
+    return this.http.post<WebhookDelivery>(
+      `/api/v1/admin/webhooks/${encodeURIComponent(deliveryId)}/retry`,
+      {},
+    );
+  }
+
+  listRiskAlerts(
+    query: { status?: string; page?: number; size?: number } = {},
+  ): Observable<Page<RiskAlert>> {
+    let params = this.paging(query.page, query.size);
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+    return this.http.get<Page<RiskAlert>>('/api/v1/admin/risk-alerts', { params });
+  }
+
+  dismissRiskAlert(alertId: string): Observable<RiskAlert> {
+    return this.http.post<RiskAlert>(
+      `/api/v1/admin/risk-alerts/${encodeURIComponent(alertId)}/dismiss`,
+      {},
+    );
+  }
+
+  freezeFromRiskAlert(alertId: string): Observable<RiskAlert> {
+    return this.http.post<RiskAlert>(
+      `/api/v1/admin/risk-alerts/${encodeURIComponent(alertId)}/freeze`,
+      {},
+    );
   }
 
   private paging(page = 0, size = 20): HttpParams {

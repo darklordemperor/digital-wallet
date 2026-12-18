@@ -57,6 +57,36 @@ public class JdbcDailySummaryRepository implements DailySummaryRepository {
     }
 
     @Override
+    public void subtractTransferOut(UUID walletId, LocalDate date, BigDecimal amount) {
+        jdbcClient
+                .sql("""
+                        UPDATE daily_wallet_summaries
+                        SET total_out = GREATEST(0, total_out - :amount),
+                            updated_at = NOW()
+                        WHERE wallet_id = :walletId AND summary_date = :summaryDate
+                        """)
+                .param("walletId", walletId)
+                .param("summaryDate", date)
+                .param("amount", amount)
+                .update();
+    }
+
+    @Override
+    public void subtractTransferIn(UUID walletId, LocalDate date, BigDecimal amount) {
+        jdbcClient
+                .sql("""
+                        UPDATE daily_wallet_summaries
+                        SET total_in = GREATEST(0, total_in - :amount),
+                            updated_at = NOW()
+                        WHERE wallet_id = :walletId AND summary_date = :summaryDate
+                        """)
+                .param("walletId", walletId)
+                .param("summaryDate", date)
+                .param("amount", amount)
+                .update();
+    }
+
+    @Override
     public List<DailySummaryPoint> findByWalletIdAndDateRange(UUID walletId, LocalDate fromDate, LocalDate toDate) {
         return jdbcClient
                 .sql("""

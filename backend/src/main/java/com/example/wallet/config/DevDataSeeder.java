@@ -91,13 +91,17 @@ public class DevDataSeeder implements ApplicationRunner {
         String passwordHash = passwordEncoder.encode(DEMO_PASSWORD);
 
         List<SeedAccount> accounts = createDemoAccounts(passwordHash, now.minus(30, ChronoUnit.DAYS));
+        // Admin is a monitoring-only operator and never receives seeded retail top-ups or transfers.
+        List<SeedAccount> customerAccounts = accounts.stream()
+                .filter(a -> !"admin@wallet.demo".equals(a.email()))
+                .toList();
         Map<UUID, BigDecimal> balances = new HashMap<>();
         for (SeedAccount account : accounts) {
             balances.put(account.walletId(), BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY));
         }
 
-        int topupTotal = seedTopups(accounts, balances, random, now);
-        int transferTotal = seedTransfers(accounts, balances, random, now);
+        int topupTotal = seedTopups(customerAccounts, balances, random, now);
+        int transferTotal = seedTransfers(customerAccounts, balances, random, now);
 
         for (SeedAccount account : accounts) {
             jdbcClient
@@ -132,7 +136,17 @@ public class DevDataSeeder implements ApplicationRunner {
             {"bob@wallet.demo", "BANK_ACCOUNT", "014", "2222222222"},
             {"charlie@wallet.demo", "PROMPTPAY_PHONE", null, "0833333333"},
             {"charlie@wallet.demo", "BANK_ACCOUNT", "030", "333333333333"},
-            {"admin@wallet.demo", "BANK_ACCOUNT", "006", "4444444444"}
+            {"user01@wallet.demo", "BANK_ACCOUNT", "006", "4444444444"},
+            {"user02@wallet.demo", "BANK_ACCOUNT", "002", "5555555555"},
+            {"user03@wallet.demo", "BANK_ACCOUNT", "011", "6666666666"},
+            {"user04@wallet.demo", "BANK_ACCOUNT", "025", "7777777777"},
+            {"user05@wallet.demo", "BANK_ACCOUNT", "069", "8888888888"},
+            {"user06@wallet.demo", "BANK_ACCOUNT", "022", "9999999999"},
+            {"user07@wallet.demo", "BANK_ACCOUNT", "067", "1010101010"},
+            {"user08@wallet.demo", "BANK_ACCOUNT", "024", "1212121212"},
+            {"user09@wallet.demo", "BANK_ACCOUNT", "073", "1313131313"},
+            {"user10@wallet.demo", "BANK_ACCOUNT", "033", "141414141414"},
+            {"user11@wallet.demo", "BANK_ACCOUNT", "034", "151515151515"}
         };
         int added = 0;
         for (String[] alias : aliases) {

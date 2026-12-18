@@ -1,0 +1,110 @@
+package com.example.wallet.application.usecase;
+
+import com.example.wallet.application.port.out.AuditLogRepository;
+import com.example.wallet.application.port.out.RiskAlertRepository;
+import com.example.wallet.domain.exception.ResourceNotFoundException;
+import com.example.wallet.domain.model.AuditLog;
+import com.example.wallet.domain.model.PagedResult;
+import com.example.wallet.domain.model.RiskAlert;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Lightweight fraud & velocity rule evaluator for transfers + Admin risk queue resolution.
+ */
+@Service
+public class RiskAlertUseCase {
+
+    private static final BigDecimal HIGH_AMOUNT_THRESHOLD = new BigDecimal("0.80");
+    private static final int VELOCITY_BURST_COUNT = 3;
+    private static final Duration VELOCITY_WINDOW = Duration.ofSeconds(60);
+
+    private final RiskAlertRepository riskAlertRepository;
+    private final ChangeWalletStatusUseCase changeWalletStatusUseCase;
+    private final AuditLogRepository auditLogRepository;
+    private final Clock clock;
+    private final BigDecimal defaultDailyLimit;
+
+    public RiskAlertUseCase(
+            RiskAlertRepository riskAlertRepository,
+            ChangeWalletStatusUseCase changeWalletStatusUseCase,
+            AuditLogRepository auditLogRepository,
+            Clock clock,
+            @Value("${wallet.transfer.daily-limit:50000.00}") BigDecimal defaultDailyLimit) {
+        this.riskAlertRepository = riskAlertRepository;
+        this.changeWalletStatusUseCase = changeWalletStatusUseCase;
+        this.auditLogRepository = auditLogRepository;
+        this.clock = clock;
+        this.defaultDailyLimit = defaultDailyLimit;
+    }
+
+    /** Called inside TransferUseCase transaction right after inserting the transfer row. */
+    public void evaluateTransfer(
+            UUID senderUserId, UUID senderWalletId, UUID transferId, BigDecimal amount, BigDecimal customDailyLimit) {
+        BigDecimal effectiveLimit = customDailyLimit != null ? customDailyLimit : defaultDailyLimit;
+        BigDecimal highThreshold = effectiveLimit.multiply(HIGH_AMOUNT_THRESHOLD);
+        if (amount.compareTo(highThreshold) >= 0) {
+            riskAlertRepository.insert(
+                    senderUserId,
+                    senderWalletId,
+                    transferId,
+                    "HIGH_AMOUNT_RATIO",
+                    "HIGH",
+                    "Single transfer of " + amount.toPlainString() + " THB is >= 80% of daily limit ("
+                            + effectiveLimit.toPlainString() + " THB).");
+        }
+
+        Instant since = Instant.now(clock).minus(VELOCITY_WINDOW);
+        long recentCount = riskAlertRepository.countRecentTransfers(senderWalletId, since);
+        if (recentCount >= VELOCITY_BURST_COUNT) {
+            riskAlertRepository.insert(
+                    senderUserId,
+                    senderWalletId,
+                    transferId,
+                    "VELOCITY_BURST",
+                    "MEDIUM",
+                    recentCount + " outgoing transfers within 60 seconds.");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResult<RiskAlert> list(String status, int page, int size) {
+        String normalized =
+                (status == null || status.isBlank()) ? null : status.trim().toUpperCase(Locale.ROOT);
+        return riskAlertRepository.findByStatus(normalized, page, size);
+    }
+
+    @Transactional
+    public RiskAlert dismiss(UUID adminUserId, UUID alertId, String requestId) {
+        RiskAlert alert = riskAlertRepository
+                .findById(alertId)
+                .orElseThrow(() -> new ResourceNotFoundException("RISK_ALERT_NOT_FOUND", "Risk alert not found."));
+        if (!"OPEN".equals(alert.status())) {
+            return alert;
+        }
+        RiskAlert resolved = riskAlertRepository.resolve(alertId, "DISMISSED", adminUserId);
+        auditLogRepository.insert(
+                new AuditLog(adminUserId, "RISK_ALERT_DISMISSED", "RISK_ALERT", alertId, requestId, "{}"));
+        return resolved;
+    }
+
+    @Transactional
+    public RiskAlert freezeFromAlert(UUID adminUserId, UUID alertId, String requestId) {
+        RiskAlert alert = riskAlertRepository
+                .findById(alertId)
+                .orElseThrow(() -> new ResourceNotFoundException("RISK_ALERT_NOT_FOUND", "Risk alert not found."));
+        changeWalletStatusUseCase.execute(
+                adminUserId, alert.walletId(), "FROZEN", "Frozen via risk alert " + alert.ruleCode(), requestId);
+        RiskAlert resolved = riskAlertRepository.resolve(alertId, "ACTIONED", adminUserId);
+        auditLogRepository.insert(
+                new AuditLog(adminUserId, "RISK_ALERT_ACTIONED", "RISK_ALERT", alertId, requestId, "{}"));
+        return resolved;
+    }
+}

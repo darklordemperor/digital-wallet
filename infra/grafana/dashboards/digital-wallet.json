@@ -1,0 +1,107 @@
+{
+  "uid": "digital-wallet-overview",
+  "title": "Digital Wallet — Money Engine & Observability",
+  "tags": ["digital-wallet", "spring-boot", "kafka", "postgres"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Ledger Reconciliation Mismatches",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "wallet_reconciliation_mismatch_count", "legendFormat": "Mismatches" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Pending Outbox Events",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "wallet_outbox_pending", "legendFormat": "Pending" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Oldest Outbox Event Age (s)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "wallet_outbox_oldest_pending_age_seconds", "legendFormat": "Age (s)" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Rate-Limit Rejections (5m)",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(increase(wallet_ratelimit_rejected_total[5m]))", "legendFormat": "Rejected" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Transfers & Top-Ups Rate (per sec)",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "rate(wallet_transfers_completed_total[1m])", "legendFormat": "Transfers/s" },
+        { "expr": "rate(wallet_topups_completed_total[1m])", "legendFormat": "Top-ups/s" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "HTTP Server Request Latency (p95)",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le, uri))",
+          "legendFormat": "{{uri}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Kafka Consumer & Outbox Errors",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "rate(wallet_kafka_dlt_records_total[1m])", "legendFormat": "Kafka DLT/s" },
+        { "expr": "rate(wallet_ratelimit_store_errors_total[1m])", "legendFormat": "Rate-limit Store Errors/s" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "JVM Heap Memory Used",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})", "legendFormat": "Heap Used" }
+      ]
+    }
+  ]
+}
