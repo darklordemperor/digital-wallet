@@ -1,15 +1,18 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, finalize, of, shareReplay, tap } from 'rxjs';
 import { CardTopupSessionService } from '../../features/dashboard/card-topup-session.service';
 import { TransferSessionService } from '../../features/transfer/transfer-session.service';
+import { SILENT_ERRORS } from '../errors/http-error';
+import { SessionCleanupService } from '../session/session-cleanup.service';
 import {
   AuthResponse,
   LoginResponse,
   RefreshResponse,
   UserSummary,
   isMfaChallenge,
+  UserRole,
 } from '../models/wallet.models';
 
 interface StoredSession {
@@ -27,6 +30,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly transferSession = inject(TransferSessionService);
   private readonly cardTopupSession = inject(CardTopupSessionService);
+  private readonly sessionCleanup = inject(SessionCleanupService);
 
   private readonly sessionSignal = signal<StoredSession | null>(this.loadSession());
   private refreshInFlight: Observable<RefreshResponse> | null = null;
@@ -36,7 +40,12 @@ export class AuthService {
   readonly accessToken = computed(() => this.sessionSignal()?.accessToken ?? null);
   readonly isAuthenticated = computed(() => this.sessionSignal() !== null);
   /** UI hint only: the backend enforces ROLE_ADMIN on every /api/v1/admin call. */
-  readonly isAdmin = computed(() => this.sessionSignal()?.user.role === 'ADMIN');
+  /** Current role, null when signed out; sessions stored before roles existed count as USER. */
+  readonly role = computed<UserRole | null>(() => {
+    const session = this.sessionSignal();
+    return session ? (session.user.role ?? 'USER') : null;
+  });
+  readonly isAdmin = computed(() => this.role() === 'ADMIN');
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -131,11 +140,17 @@ export class AuthService {
     if (refreshToken) {
       // Best effort: revoke server-side; the local session is cleared regardless of the outcome.
       this.http
-        .post<void>('/api/v1/auth/logout', { refreshToken })
+        .post<void>(
+          '/api/v1/auth/logout',
+          { refreshToken },
+          { context: new HttpContext().set(SILENT_ERRORS, true) },
+        )
         .subscribe({ error: () => undefined });
     }
+    // Features clear their per-user drafts (pending transfer, pending card top-up) through this hook.
     this.transferSession.clear();
     this.cardTopupSession.clear();
+    this.sessionCleanup.clearAll();
     this.sessionSignal.set(null);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);

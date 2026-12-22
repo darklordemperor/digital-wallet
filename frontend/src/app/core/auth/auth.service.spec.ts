@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthResponse } from '../models/wallet.models';
+import { SessionCleanupService } from '../session/session-cleanup.service';
 import { AuthService } from './auth.service';
 
 const STORAGE_KEY = 'digital_wallet_session_v1';
@@ -103,5 +104,16 @@ describe('AuthService', () => {
     service.logout(false);
 
     http.expectNone('/api/v1/auth/logout');
+  });
+
+  it('runs the feature cleanup hooks on logout', () => {
+    const cleared: string[] = [];
+    TestBed.inject(SessionCleanupService).register(() => cleared.push('pending-transfer'));
+    login();
+
+    service.logout(false);
+
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    expect(cleared).toEqual(['pending-transfer']);
   });
 });
