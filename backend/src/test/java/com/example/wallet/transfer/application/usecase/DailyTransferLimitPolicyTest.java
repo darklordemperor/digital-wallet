@@ -10,9 +10,9 @@ import static org.mockito.Mockito.mock;
 
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.shared.domain.exception.DomainException;
+import com.example.wallet.transfer.api.DailyLimitStatus;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.domain.exception.DailyTransferLimitExceededException;
-import com.example.wallet.transfer.domain.model.DailyLimitStatus;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;

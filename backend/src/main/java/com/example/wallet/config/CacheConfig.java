@@ -1,6 +1,6 @@
 package com.example.wallet.config;
 
-import com.example.wallet.reporting.application.usecase.MonthlySummaryCache;
+import com.example.wallet.reporting.api.MonthlySummaryEviction;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
@@ -59,7 +59,7 @@ public class CacheConfig implements CachingConfigurer {
                 connectionFactory, RedisCacheWriter.RedisCacheWriterConfigurer::immediateWrites);
         return RedisCacheManager.builder(writer)
                 .cacheDefaults(defaults)
-                .initialCacheNames(Set.of(MonthlySummaryCache.CACHE))
+                .initialCacheNames(Set.of(MonthlySummaryEviction.CACHE))
                 .enableStatistics()
                 .build();
     }
@@ -67,7 +67,7 @@ public class CacheConfig implements CachingConfigurer {
     @Bean
     @ConditionalOnProperty(name = "wallet.cache.store", havingValue = "memory", matchIfMissing = true)
     CacheManager memoryCacheManager() {
-        return new ConcurrentMapCacheManager(MonthlySummaryCache.CACHE);
+        return new ConcurrentMapCacheManager(MonthlySummaryEviction.CACHE);
     }
 
     @Override

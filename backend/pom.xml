@@ -328,7 +328,7 @@
 								<param>com.example.wallet.transfer.application.usecase.PurgeTransferOtpUseCase</param>
 								<param>com.example.wallet.identity.application.usecase.PurgeMfaChallengesUseCase</param>
 								<param>com.example.wallet.notification.application.usecase.PurgeMockEmailsUseCase</param>
-								<param>com.example.wallet.transfer.domain.model.DailyLimitStatus</param>
+								<param>com.example.wallet.transfer.api.DailyLimitStatus</param>
 								<param>com.example.wallet.scheduling.domain.model.ScheduledTransfer</param>
 								<param>com.example.wallet.identity.domain.model.Totp</param>
 								<param>com.example.wallet.shared.adapter.out.messaging.OutboxCleanupJob</param>

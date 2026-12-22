@@ -1,9 +1,9 @@
 package com.example.wallet.transfer.application.usecase;
 
-import com.example.wallet.recipient.application.usecase.RecipientDirectory;
-import com.example.wallet.recipient.domain.exception.InvalidRecipientException;
-import com.example.wallet.recipient.domain.exception.RecipientLimitException;
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.InvalidRecipientException;
+import com.example.wallet.recipient.api.RecipientDirectory;
+import com.example.wallet.recipient.api.RecipientLimitException;
+import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
 import com.example.wallet.transfer.application.port.out.FavoriteTransferRepository;

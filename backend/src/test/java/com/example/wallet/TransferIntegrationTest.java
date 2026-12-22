@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.wallet.ledger.api.InsufficientBalanceException;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
-import com.example.wallet.transfer.application.usecase.TransferResult;
+import com.example.wallet.transfer.api.TransferResult;
 import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import java.math.BigDecimal;
 import java.util.ArrayList;

@@ -1,7 +1,7 @@
 package com.example.wallet.risk.adapter.out.persistence;
 
+import com.example.wallet.risk.api.RiskAlert;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
-import com.example.wallet.risk.domain.model.RiskAlert;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.sql.ResultSet;
 import java.sql.SQLException;

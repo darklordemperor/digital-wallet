@@ -1,6 +1,6 @@
 package com.example.wallet.transfer.application.port.out;
 
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.transfer.domain.model.Transfer;
 import java.math.BigDecimal;
 import java.time.Instant;

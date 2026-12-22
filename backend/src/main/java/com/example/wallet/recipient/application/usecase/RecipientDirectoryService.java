@@ -4,13 +4,15 @@ import com.example.wallet.identity.api.UserAccount;
 import com.example.wallet.identity.api.UserDirectory;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.recipient.api.InvalidRecipientException;
+import com.example.wallet.recipient.api.RecipientDirectory;
+import com.example.wallet.recipient.api.RecipientRef;
+import com.example.wallet.recipient.api.ResolvedRecipient;
 import com.example.wallet.recipient.application.port.out.BankCatalog;
 import com.example.wallet.recipient.application.port.out.PaymentAliasRepository;
-import com.example.wallet.recipient.domain.exception.InvalidRecipientException;
 import com.example.wallet.recipient.domain.model.Bank;
 import com.example.wallet.recipient.domain.model.PaymentAlias;
 import com.example.wallet.recipient.domain.model.RecipientPreview;
-import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
 import java.util.Locale;
@@ -18,9 +20,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
-/** Validates and normalizes recipient addresses (email, PromptPay phone, bank account) and resolves them to users. */
 @Service
-public class RecipientDirectory {
+public class RecipientDirectoryService implements RecipientDirectory {
 
     private static final Pattern SEPARATORS = Pattern.compile("[\\s-]");
     private static final Pattern THAI_MOBILE = Pattern.compile("0[689]\\d{8}");
@@ -31,7 +32,7 @@ public class RecipientDirectory {
     private final WalletAccounts walletAccounts;
     private final UserDirectory userDirectory;
 
-    public RecipientDirectory(
+    public RecipientDirectoryService(
             BankCatalog bankCatalog,
             PaymentAliasRepository paymentAliasRepository,
             WalletAccounts walletAccounts,
@@ -42,7 +43,7 @@ public class RecipientDirectory {
         this.userDirectory = userDirectory;
     }
 
-    /** Validates the raw input and returns its normalized form. */
+    @Override
     public RecipientRef normalize(RecipientRef.Type type, String rawBankCode, String rawValue) {
         if (type == null || rawValue == null || rawValue.isBlank()) {
             throw new InvalidRecipientException("Recipient type and value are required.");
@@ -64,7 +65,7 @@ public class RecipientDirectory {
         };
     }
 
-    /** @throws ResourceNotFoundException {@code RECIPIENT_NOT_FOUND} if nobody owns the address */
+    @Override
     public ResolvedRecipient resolve(RecipientRef ref) {
         if (ref.type() == RecipientRef.Type.EMAIL) {
             UserAccount user = userDirectory
@@ -102,7 +103,7 @@ public class RecipientDirectory {
                 avatarUrl);
     }
 
-    /** Masked label, e.g. {@code KBANK xxx-x-x4567-x} or {@code PromptPay 081-xxx-5678}. */
+    @Override
     public String display(RecipientRef ref) {
         return switch (ref.type()) {
             case EMAIL -> ref.value();

@@ -1,7 +1,6 @@
-package com.example.wallet.recipient.application.usecase;
+package com.example.wallet.recipient.api;
 
 import com.example.wallet.identity.api.UserAccount;
-import com.example.wallet.recipient.domain.model.RecipientRef;
 import java.util.UUID;
 
 /**

@@ -1,6 +1,6 @@
 package com.example.wallet.scheduling.domain.model;
 
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientRef;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneOffset;

@@ -1,6 +1,7 @@
 package com.example.wallet.transfer.adapter.in.web;
 
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
+import com.example.wallet.transfer.api.DailyLimitResponse;
 import com.example.wallet.transfer.application.usecase.DailyLimitUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -34,6 +34,7 @@ digital-wallet/
 │   ├── reporting/       # module: summaries and monthly statements
 │   ├── admin/           # module: admin console API and cross-module queries
 │   │                    # modules use the same layers: domain/, application/, adapter/
+│   │                    # other modules may use only a module's api/
 │   └── config/          # wires the modules: security rules, error responses, rate limiting, cache, OpenAPI, DevDataSeeder
 ├── frontend/src/app/
 │   ├── core/            # API clients, session, guards, interceptors, wallet state

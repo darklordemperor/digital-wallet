@@ -1,6 +1,6 @@
 package com.example.wallet.transfer.application.port.out;
 
-import com.example.wallet.transfer.domain.model.TransferReversal;
+import com.example.wallet.transfer.api.TransferReversal;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;

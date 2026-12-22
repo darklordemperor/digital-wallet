@@ -6,12 +6,13 @@ import com.example.wallet.identity.api.StepUpCheck;
 import com.example.wallet.identity.api.UserAccount;
 import com.example.wallet.identity.api.UserDirectory;
 import com.example.wallet.notification.api.EmailSender;
-import com.example.wallet.recipient.application.usecase.RecipientDirectory;
-import com.example.wallet.recipient.application.usecase.ResolvedRecipient;
-import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientDirectory;
+import com.example.wallet.recipient.api.RecipientRef;
+import com.example.wallet.recipient.api.ResolvedRecipient;
+import com.example.wallet.recipient.api.SelfTransferNotAllowedException;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.shared.domain.model.NameMasking;
 import com.example.wallet.transfer.application.port.out.TransferOtpRepository;
 import com.example.wallet.transfer.domain.exception.TransferOtpException;
 import com.example.wallet.transfer.domain.model.TransferOtpChallenge;
@@ -105,7 +106,7 @@ public class TransferOtpService {
         String body = "Your Digital Wallet one-time code is " + code + ".\n\n"
                 + "It confirms a transfer of " + amount.toPlainString() + " THB to "
                 + recipientDirectory.display(recipient) + " ("
-                + recipientDirectory.preview(resolved).maskedName()
+                + NameMasking.mask(resolved.user().fullName())
                 + ").\nReference: " + reference + ". The code expires in " + TTL.toMinutes() + " minutes.\n\n"
                 + "If you did not start this transfer, do not share the code and change your password.";
         emailSender.send(userId, user.email(), "Your transfer code (ref " + reference + ")", body);

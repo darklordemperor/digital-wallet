@@ -12,12 +12,13 @@ import com.example.wallet.shared.application.usecase.JsonText;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.transfer.api.TransferReversal;
+import com.example.wallet.transfer.api.TransferReversals;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.application.port.out.TransferReversalRepository;
 import com.example.wallet.transfer.domain.exception.TransferAlreadyReversedException;
 import com.example.wallet.transfer.domain.exception.TransferReversalException;
 import com.example.wallet.transfer.domain.model.Transfer;
-import com.example.wallet.transfer.domain.model.TransferReversal;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
  * reverse is fraud). Fails if the recipient has already spent the money.
  */
 @Service
-public class ReverseTransferUseCase {
+public class ReverseTransferUseCase implements TransferReversals {
 
     public static final String NOTIFICATION_TYPE = "TRANSFER_REVERSED";
 
@@ -60,9 +61,10 @@ public class ReverseTransferUseCase {
         this.outboxEventRepository = outboxEventRepository;
     }
 
+    @Override
     @Transactional
     @TrackExecutionTime("reversal")
-    public TransferReversal execute(
+    public TransferReversal reverse(
             UUID adminUserId, UUID transferId, String rawReason, String idempotencyKey, String requestId) {
         String reason = rawReason.trim();
         String key = idempotencyKey.trim();

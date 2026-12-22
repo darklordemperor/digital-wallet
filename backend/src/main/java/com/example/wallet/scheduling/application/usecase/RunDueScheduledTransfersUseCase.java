@@ -6,7 +6,7 @@ import com.example.wallet.scheduling.application.port.out.ScheduledTransferRepos
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer.Status;
 import com.example.wallet.shared.domain.exception.DomainException;
-import com.example.wallet.transfer.application.usecase.TransferUseCase;
+import com.example.wallet.transfer.api.TransferExecution;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ol>
  *   <li>lock the schedule ({@code FOR UPDATE SKIP LOCKED}, so parallel workers never run it twice),
- *   <li>call {@link TransferUseCase} with idempotency key {@code sched-<id>-<occurrence epoch>},
+ *   <li>call {@link TransferExecution} with idempotency key {@code sched-<id>-<occurrence epoch>},
  *   <li>advance {@code next_run_at} — all committed together.
  * </ol>
  *
@@ -39,19 +39,19 @@ public class RunDueScheduledTransfersUseCase {
     private static final int BATCH_SIZE = 50;
 
     private final ScheduledTransferRepository scheduledTransferRepository;
-    private final TransferUseCase transferUseCase;
+    private final TransferExecution transferExecution;
     private final AuditTrail auditTrail;
     private final TransactionTemplate requiresNew;
     private final Clock clock;
 
     public RunDueScheduledTransfersUseCase(
             ScheduledTransferRepository scheduledTransferRepository,
-            TransferUseCase transferUseCase,
+            TransferExecution transferExecution,
             AuditTrail auditTrail,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         this.scheduledTransferRepository = scheduledTransferRepository;
-        this.transferUseCase = transferUseCase;
+        this.transferExecution = transferExecution;
         this.auditTrail = auditTrail;
         this.requiresNew = new TransactionTemplate(transactionManager);
         this.requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -97,7 +97,7 @@ public class RunDueScheduledTransfersUseCase {
                     return Outcome.SKIPPED; // taken by another worker, paused, or cancelled meanwhile
                 }
                 Instant occurrence = s.nextRunAt();
-                transferUseCase.execute(
+                transferExecution.execute(
                         s.ownerUserId(),
                         idempotencyKey(s, occurrence),
                         s.recipient(),

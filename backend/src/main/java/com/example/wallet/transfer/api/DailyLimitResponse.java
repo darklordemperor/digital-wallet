@@ -1,6 +1,5 @@
-package com.example.wallet.transfer.adapter.in.web;
+package com.example.wallet.transfer.api;
 
-import com.example.wallet.transfer.domain.model.DailyLimitStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 

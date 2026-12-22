@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.shared.adapter.out.messaging.OutboxEventPublisher;
 import com.example.wallet.shared.config.KafkaConfig;
-import com.example.wallet.transfer.application.usecase.TransferResult;
+import com.example.wallet.transfer.api.TransferResult;
 import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;

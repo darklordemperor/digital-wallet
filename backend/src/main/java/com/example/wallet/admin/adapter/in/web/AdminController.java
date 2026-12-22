@@ -10,18 +10,18 @@ import com.example.wallet.ledger.api.LedgerReconciliation;
 import com.example.wallet.ledger.api.ReconciliationReport;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletStatusControl;
-import com.example.wallet.payment.application.usecase.CardTopupUseCase;
-import com.example.wallet.payment.domain.model.WebhookDelivery;
-import com.example.wallet.reporting.application.usecase.MonthlySummaryCache;
-import com.example.wallet.risk.application.usecase.RiskAlertUseCase;
-import com.example.wallet.risk.domain.model.RiskAlert;
+import com.example.wallet.payment.api.WebhookDeliveries;
+import com.example.wallet.payment.api.WebhookDelivery;
+import com.example.wallet.reporting.api.MonthlySummaryEviction;
+import com.example.wallet.risk.api.RiskAlert;
+import com.example.wallet.risk.api.RiskAlerts;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import com.example.wallet.shared.domain.model.PagedResult;
-import com.example.wallet.transfer.adapter.in.web.DailyLimitResponse;
-import com.example.wallet.transfer.application.usecase.DailyLimitUseCase;
-import com.example.wallet.transfer.application.usecase.ReverseTransferUseCase;
-import com.example.wallet.transfer.domain.model.TransferReversal;
+import com.example.wallet.transfer.api.DailyLimitResponse;
+import com.example.wallet.transfer.api.DailyLimits;
+import com.example.wallet.transfer.api.TransferReversal;
+import com.example.wallet.transfer.api.TransferReversals;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -65,40 +65,40 @@ public class AdminController {
     private final AdminQueryUseCase adminQueryUseCase;
     private final WalletStatusControl walletStatusControl;
 
-    private final DailyLimitUseCase dailyLimitUseCase;
+    private final DailyLimits dailyLimits;
     private final LedgerReconciliation ledgerReconciliation;
-    private final ReverseTransferUseCase reverseTransferUseCase;
-    private final CardTopupUseCase cardTopupUseCase;
-    private final RiskAlertUseCase riskAlertUseCase;
+    private final TransferReversals transferReversals;
+    private final WebhookDeliveries webhookDeliveries;
+    private final RiskAlerts riskAlerts;
     private final AuditChain auditChain;
-    private final MonthlySummaryCache monthlySummaryCache;
+    private final MonthlySummaryEviction monthlySummaryEviction;
 
     public AdminController(
             AdminQueryUseCase adminQueryUseCase,
             WalletStatusControl walletStatusControl,
-            DailyLimitUseCase dailyLimitUseCase,
+            DailyLimits dailyLimits,
             LedgerReconciliation ledgerReconciliation,
-            ReverseTransferUseCase reverseTransferUseCase,
-            CardTopupUseCase cardTopupUseCase,
-            RiskAlertUseCase riskAlertUseCase,
+            TransferReversals transferReversals,
+            WebhookDeliveries webhookDeliveries,
+            RiskAlerts riskAlerts,
             AuditChain auditChain,
-            MonthlySummaryCache monthlySummaryCache) {
-        this.reverseTransferUseCase = reverseTransferUseCase;
+            MonthlySummaryEviction monthlySummaryEviction) {
+        this.transferReversals = transferReversals;
         this.ledgerReconciliation = ledgerReconciliation;
         this.adminQueryUseCase = adminQueryUseCase;
         this.walletStatusControl = walletStatusControl;
-        this.dailyLimitUseCase = dailyLimitUseCase;
-        this.cardTopupUseCase = cardTopupUseCase;
-        this.riskAlertUseCase = riskAlertUseCase;
+        this.dailyLimits = dailyLimits;
+        this.webhookDeliveries = webhookDeliveries;
+        this.riskAlerts = riskAlerts;
         this.auditChain = auditChain;
-        this.monthlySummaryCache = monthlySummaryCache;
+        this.monthlySummaryEviction = monthlySummaryEviction;
     }
 
     @DeleteMapping("/caches/monthly-summary")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Drop all cached monthly summaries (e.g. after a database restore)")
     public void evictMonthlySummaries() {
-        monthlySummaryCache.evictAll();
+        monthlySummaryEviction.evictAll();
     }
 
     @PostMapping("/transfers/{transferId}/reversal")
@@ -109,7 +109,7 @@ public class AdminController {
             @PathVariable UUID transferId,
             @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 128) String idempotencyKey,
             @Valid @RequestBody ReversalRequest request) {
-        TransferReversal reversal = reverseTransferUseCase.execute(
+        TransferReversal reversal = transferReversals.reverse(
                 admin.userId(),
                 transferId,
                 request.reason(),
@@ -137,7 +137,7 @@ public class AdminController {
             @PathVariable UUID walletId,
             @Valid @RequestBody ChangeDailyLimitRequest request) {
         String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
-        return DailyLimitResponse.from(dailyLimitUseCase.set(
+        return DailyLimitResponse.from(dailyLimits.set(
                 admin.userId(), walletId, request.dailyLimit(), request.reason().trim(), requestId));
     }
 
@@ -186,13 +186,13 @@ public class AdminController {
     public PageResponse<WebhookDelivery> listWebhookDeliveries(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PageResponse.of(cardTopupUseCase.listWebhookDeliveries(page, size), item -> item);
+        return PageResponse.of(webhookDeliveries.listWebhookDeliveries(page, size), item -> item);
     }
 
     @PostMapping("/webhooks/{deliveryId}/retry")
     @Operation(summary = "Re-sign and idempotently replay a webhook delivery")
     public WebhookDelivery retryWebhookDelivery(@PathVariable UUID deliveryId) {
-        return cardTopupUseCase.retryWebhookDelivery(deliveryId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+        return webhookDeliveries.retryWebhookDelivery(deliveryId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
     }
 
     @GetMapping("/risk-alerts")
@@ -201,19 +201,19 @@ public class AdminController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PageResponse.of(riskAlertUseCase.list(status, page, size), item -> item);
+        return PageResponse.of(riskAlerts.list(status, page, size), item -> item);
     }
 
     @PostMapping("/risk-alerts/{alertId}/dismiss")
     @Operation(summary = "Dismiss an open risk alert")
     public RiskAlert dismissRiskAlert(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID alertId) {
-        return riskAlertUseCase.dismiss(admin.userId(), alertId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+        return riskAlerts.dismiss(admin.userId(), alertId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
     }
 
     @PostMapping("/risk-alerts/{alertId}/freeze")
     @Operation(summary = "Freeze the flagged wallet directly from a risk alert")
     public RiskAlert freezeFromRiskAlert(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID alertId) {
-        return riskAlertUseCase.freezeFromAlert(admin.userId(), alertId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+        return riskAlerts.freezeFromAlert(admin.userId(), alertId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
     }
 
     @PostMapping("/audit-chain/verify")

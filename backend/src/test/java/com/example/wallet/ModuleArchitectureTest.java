@@ -43,9 +43,6 @@ class ModuleArchitectureTest {
     /** The composition root: it may use every module, and no module may use it. */
     private static final String CONFIG = ROOT + "config..";
 
-    /** Modules that other code may use only through their {@code api} package. */
-    private static final List<String> MODULES_WITH_API = List.of("ledger", "audit", "identity", "notification");
-
     private static JavaClasses importedClasses;
 
     @BeforeAll
@@ -87,12 +84,13 @@ class ModuleArchitectureTest {
                 .check(importedClasses);
     }
 
-    static Stream<String> modulesWithApi() {
-        return MODULES_WITH_API.stream();
+    /** Every module but {@code shared}, which exists to be used directly. */
+    static Stream<String> modulesBehindAnApi() {
+        return modules().filter(module -> !module.equals("shared"));
     }
 
     @ParameterizedTest
-    @MethodSource("modulesWithApi")
+    @MethodSource("modulesBehindAnApi")
     void moduleShouldOnlyBeUsedThroughItsApi(String module) {
         noClasses()
                 .that()
@@ -105,7 +103,7 @@ class ModuleArchitectureTest {
 
     /** {@code config} wires filters, settings and error responses, but it must not run a module's logic directly. */
     @ParameterizedTest
-    @MethodSource("modulesWithApi")
+    @MethodSource("modulesBehindAnApi")
     void configShouldNotUseTheApplicationLayerOf(String module) {
         noClasses()
                 .that()
@@ -115,16 +113,18 @@ class ModuleArchitectureTest {
                 .check(importedClasses);
     }
 
-    /** An api that exposes an internal type would leak the module again. */
+    /** An api that exposes an internal type would leak the module again. Validation annotations are fine. */
     @ParameterizedTest
-    @MethodSource("modulesWithApi")
-    void apiShouldOnlyDependOnSharedAndJava(String module) {
+    @MethodSource("modulesBehindAnApi")
+    void apiShouldNotExposeInternalTypes(String module) {
         classes()
                 .that()
                 .resideInAPackage(ROOT + module + ".api..")
                 .should()
                 .onlyDependOnClassesThat()
-                .resideInAnyPackage(ROOT + module + ".api..", ROOT + "shared..", "java..")
+                .resideInAnyPackage(ROOT + "*.api..", ROOT + "shared..", "java..", "jakarta.validation..")
+                // admin and scheduling have no api: no other module uses them.
+                .allowEmptyShould(true)
                 .check(importedClasses);
     }
 

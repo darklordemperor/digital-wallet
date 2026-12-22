@@ -9,10 +9,10 @@ import com.example.wallet.ledger.api.LedgerPosting;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.ledger.api.WalletFrozenException;
-import com.example.wallet.recipient.application.usecase.RecipientDirectory;
-import com.example.wallet.recipient.application.usecase.ResolvedRecipient;
-import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientDirectory;
+import com.example.wallet.recipient.api.RecipientRef;
+import com.example.wallet.recipient.api.ResolvedRecipient;
+import com.example.wallet.recipient.api.SelfTransferNotAllowedException;
 import com.example.wallet.shared.application.observability.TrackExecutionTime;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
@@ -20,6 +20,8 @@ import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
+import com.example.wallet.transfer.api.TransferExecution;
+import com.example.wallet.transfer.api.TransferResult;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.domain.exception.TransferOtpException;
 import com.example.wallet.transfer.domain.model.Transfer;
@@ -32,7 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class TransferUseCase {
+public class TransferUseCase implements TransferExecution {
 
     private static final String OUTBOX_EVENT_TYPE = "wallet.transfer.completed";
 
@@ -90,6 +92,7 @@ public class TransferUseCase {
     }
 
     /** Server-initiated transfer (scheduled runs): no step-up code is asked for. */
+    @Override
     @Transactional(noRollbackFor = TransferOtpException.class)
     @TrackExecutionTime("transfer")
     public TransferResult execute(

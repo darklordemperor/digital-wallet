@@ -1,4 +1,4 @@
-package com.example.wallet.recipient.domain.exception;
+package com.example.wallet.recipient.api;
 
 import com.example.wallet.shared.domain.exception.DomainException;
 

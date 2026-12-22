@@ -1,7 +1,7 @@
 package com.example.wallet.recipient.adapter.out.persistence;
 
+import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.recipient.application.port.out.SavedRecipientRepository;
-import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.recipient.domain.model.SavedRecipient;
 import java.sql.ResultSet;
 import java.sql.SQLException;

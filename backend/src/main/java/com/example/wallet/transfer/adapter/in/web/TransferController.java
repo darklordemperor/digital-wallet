@@ -1,13 +1,13 @@
 package com.example.wallet.transfer.adapter.in.web;
 
-import com.example.wallet.recipient.adapter.in.web.RecipientInput;
-import com.example.wallet.recipient.application.usecase.RecipientDirectory;
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientDirectory;
+import com.example.wallet.recipient.api.RecipientInput;
+import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
+import com.example.wallet.transfer.api.TransferResult;
 import com.example.wallet.transfer.application.usecase.GetTransferReceiptUseCase;
 import com.example.wallet.transfer.application.usecase.TransferOtpService;
-import com.example.wallet.transfer.application.usecase.TransferResult;
 import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

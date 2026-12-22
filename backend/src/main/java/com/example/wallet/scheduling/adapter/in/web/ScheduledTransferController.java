@@ -1,8 +1,8 @@
 package com.example.wallet.scheduling.adapter.in.web;
 
-import com.example.wallet.recipient.adapter.in.web.RecipientInput;
-import com.example.wallet.recipient.application.usecase.RecipientDirectory;
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientDirectory;
+import com.example.wallet.recipient.api.RecipientInput;
+import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.scheduling.application.usecase.ManageScheduledTransfersUseCase;
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
 import com.example.wallet.shared.config.RequestIdFilter;

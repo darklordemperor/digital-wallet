@@ -8,10 +8,10 @@ import com.example.wallet.ledger.application.port.out.WalletRepository;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.reporting.adapter.in.kafka.DailySummaryConsumer;
 import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
+import com.example.wallet.transfer.api.TransferResult;
+import com.example.wallet.transfer.api.TransferReversal;
 import com.example.wallet.transfer.application.usecase.ReverseTransferUseCase;
-import com.example.wallet.transfer.application.usecase.TransferResult;
 import com.example.wallet.transfer.application.usecase.TransferUseCase;
-import com.example.wallet.transfer.domain.model.TransferReversal;
 import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -82,7 +82,7 @@ class KafkaEventContractTest {
                 new BigDecimal("120.50"),
                 "Note \"quoted\"",
                 "req");
-        TransferReversal reversal = reverseTransferUseCase.execute(
+        TransferReversal reversal = reverseTransferUseCase.reverse(
                 sender.id(), transfer.transferId(), "contract test", "contract-" + UUID.randomUUID(), "req");
 
         assertValid("wallet.transfer.completed", outboxPayload("wallet.transfer.completed", transfer.transferId()));

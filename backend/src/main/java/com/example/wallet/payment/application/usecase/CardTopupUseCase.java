@@ -11,6 +11,8 @@ import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.ledger.api.WalletFrozenException;
 import com.example.wallet.notification.api.EmailSender;
+import com.example.wallet.payment.api.WebhookDeliveries;
+import com.example.wallet.payment.api.WebhookDelivery;
 import com.example.wallet.payment.application.port.out.CardTopupIntentRepository;
 import com.example.wallet.payment.application.port.out.SavedCardRepository;
 import com.example.wallet.payment.application.port.out.TopupRepository;
@@ -19,7 +21,6 @@ import com.example.wallet.payment.domain.model.CardTopupIntent;
 import com.example.wallet.payment.domain.model.CardValidator;
 import com.example.wallet.payment.domain.model.SavedCard;
 import com.example.wallet.payment.domain.model.Topup;
-import com.example.wallet.payment.domain.model.WebhookDelivery;
 import com.example.wallet.payment.domain.model.WebhookSignature;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
@@ -46,7 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
  * memory and never stored or logged.
  */
 @Service
-public class CardTopupUseCase {
+public class CardTopupUseCase implements WebhookDeliveries {
 
     private static final int MAX_SAVED_CARDS = 5;
     private static final int MAX_OTP_ATTEMPTS = 5;
@@ -125,11 +126,13 @@ public class CardTopupUseCase {
 
     public record WebhookEvent(String eventId, String type, UUID intentId, String failureReason) {}
 
+    @Override
     @Transactional(readOnly = true)
     public PagedResult<WebhookDelivery> listWebhookDeliveries(int page, int size) {
         return webhookDeliveryRepository.findRecent(page, size);
     }
 
+    @Override
     @Transactional
     public WebhookDelivery retryWebhookDelivery(UUID deliveryId, String requestId) {
         WebhookDelivery existing = webhookDeliveryRepository

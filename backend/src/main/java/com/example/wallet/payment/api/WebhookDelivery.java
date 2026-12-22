@@ -1,4 +1,4 @@
-package com.example.wallet.payment.domain.model;
+package com.example.wallet.payment.api;
 
 import java.time.Instant;
 import java.util.UUID;

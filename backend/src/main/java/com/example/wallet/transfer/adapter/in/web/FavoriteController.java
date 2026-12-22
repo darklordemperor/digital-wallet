@@ -1,6 +1,6 @@
 package com.example.wallet.transfer.adapter.in.web;
 
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import com.example.wallet.transfer.application.usecase.FavoritesUseCase;
 import com.example.wallet.transfer.domain.model.FavoriteTransfer;

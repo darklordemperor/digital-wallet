@@ -4,8 +4,9 @@ import com.example.wallet.audit.api.AuditLog;
 import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.ledger.api.WalletStatusControl;
+import com.example.wallet.risk.api.RiskAlert;
+import com.example.wallet.risk.api.RiskAlerts;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
-import com.example.wallet.risk.domain.model.RiskAlert;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.math.BigDecimal;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Lightweight fraud & velocity rule evaluator for committed transfers (driven by Kafka) + Admin risk queue resolution.
  */
 @Service
-public class RiskAlertUseCase {
+public class RiskAlertUseCase implements RiskAlerts {
 
     private static final BigDecimal HIGH_AMOUNT_THRESHOLD = new BigDecimal("0.80");
     private static final int VELOCITY_BURST_COUNT = 3;
@@ -81,6 +82,7 @@ public class RiskAlertUseCase {
         }
     }
 
+    @Override
     @Transactional(readOnly = true)
     public PagedResult<RiskAlert> list(String status, int page, int size) {
         String normalized =
@@ -88,6 +90,7 @@ public class RiskAlertUseCase {
         return riskAlertRepository.findByStatus(normalized, page, size);
     }
 
+    @Override
     @Transactional
     public RiskAlert dismiss(UUID adminUserId, UUID alertId, String requestId) {
         RiskAlert alert = riskAlertRepository
@@ -101,6 +104,7 @@ public class RiskAlertUseCase {
         return resolved;
     }
 
+    @Override
     @Transactional
     public RiskAlert freezeFromAlert(UUID adminUserId, UUID alertId, String requestId) {
         RiskAlert alert = riskAlertRepository

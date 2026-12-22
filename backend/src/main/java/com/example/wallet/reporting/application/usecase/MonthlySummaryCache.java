@@ -1,5 +1,6 @@
 package com.example.wallet.reporting.application.usecase;
 
+import com.example.wallet.reporting.api.MonthlySummaryEviction;
 import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;
 import com.example.wallet.reporting.domain.model.MonthlySummary;
 import com.example.wallet.shared.domain.model.BangkokMonth;
@@ -17,9 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Callers must have resolved the wallet from the authenticated user first (ownership before cache).
  */
 @Component
-public class MonthlySummaryCache {
-
-    public static final String CACHE = "monthlySummary";
+public class MonthlySummaryCache implements MonthlySummaryEviction {
 
     private final MonthlySummaryRepository repository;
     private final Clock clock;
@@ -42,11 +41,7 @@ public class MonthlySummaryCache {
         return repository.summarize(walletId, month, clock.instant());
     }
 
-    /**
-     * Drops every cached summary. Closed months never change in an append-only ledger (corrections are new
-     * entries in the current month), so this is only needed after operations outside the app, such as a
-     * database restore.
-     */
+    @Override
     // beforeInvocation: Spring then calls Cache.invalidate() (immediate) instead of clear(), which may be deferred.
     @CacheEvict(cacheNames = CACHE, allEntries = true, beforeInvocation = true)
     public void evictAll() {

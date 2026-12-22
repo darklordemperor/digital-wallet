@@ -1,11 +1,12 @@
 package com.example.wallet.recipient.application.usecase;
 
+import com.example.wallet.recipient.api.InvalidRecipientException;
+import com.example.wallet.recipient.api.RecipientLimitException;
+import com.example.wallet.recipient.api.RecipientRef;
+import com.example.wallet.recipient.api.ResolvedRecipient;
+import com.example.wallet.recipient.api.SelfTransferNotAllowedException;
 import com.example.wallet.recipient.application.port.out.SavedRecipientRepository;
-import com.example.wallet.recipient.domain.exception.InvalidRecipientException;
-import com.example.wallet.recipient.domain.exception.RecipientLimitException;
-import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
 import com.example.wallet.recipient.domain.model.RecipientPreview;
-import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.recipient.domain.model.SavedRecipient;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
@@ -20,10 +21,11 @@ public class RecipientsUseCase {
 
     public static final int MAX_SAVED_RECIPIENTS = 50;
 
-    private final RecipientDirectory recipientDirectory;
+    private final RecipientDirectoryService recipientDirectory;
     private final SavedRecipientRepository savedRecipientRepository;
 
-    public RecipientsUseCase(RecipientDirectory recipientDirectory, SavedRecipientRepository savedRecipientRepository) {
+    public RecipientsUseCase(
+            RecipientDirectoryService recipientDirectory, SavedRecipientRepository savedRecipientRepository) {
         this.recipientDirectory = recipientDirectory;
         this.savedRecipientRepository = savedRecipientRepository;
     }

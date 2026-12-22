@@ -1,7 +1,7 @@
 package com.example.wallet.transfer.adapter.out.persistence;
 
+import com.example.wallet.transfer.api.TransferReversal;
 import com.example.wallet.transfer.application.port.out.TransferReversalRepository;
-import com.example.wallet.transfer.domain.model.TransferReversal;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

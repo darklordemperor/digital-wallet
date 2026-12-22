@@ -8,7 +8,8 @@ import com.example.wallet.shared.application.usecase.JsonText;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
-import com.example.wallet.transfer.domain.model.DailyLimitStatus;
+import com.example.wallet.transfer.api.DailyLimitStatus;
+import com.example.wallet.transfer.api.DailyLimits;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class DailyLimitUseCase {
+public class DailyLimitUseCase implements DailyLimits {
 
     private static final BigDecimal MAX_LIMIT = new BigDecimal("10000000.00");
 
@@ -42,6 +43,7 @@ public class DailyLimitUseCase {
      * Sets ({@code newLimit} non-null) or clears ({@code null}) the wallet's own daily limit. Locks the wallet so the
      * change serializes with in-flight transfers.
      */
+    @Override
     @Transactional
     public DailyLimitStatus set(UUID adminUserId, UUID walletId, BigDecimal newLimit, String reason, String requestId) {
         BigDecimal limit = null;

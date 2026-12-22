@@ -1,6 +1,6 @@
 package com.example.wallet.transfer.adapter.out.persistence;
 
-import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.transfer.application.port.out.FavoriteTransferRepository;
 import com.example.wallet.transfer.domain.model.FavoriteTransfer;
 import java.math.BigDecimal;

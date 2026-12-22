@@ -1,5 +1,6 @@
 package com.example.wallet.recipient.domain.model;
 
+import com.example.wallet.recipient.api.RecipientRef;
 import java.time.Instant;
 import java.util.UUID;
 

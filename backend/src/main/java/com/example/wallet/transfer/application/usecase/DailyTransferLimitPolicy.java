@@ -1,9 +1,9 @@
 package com.example.wallet.transfer.application.usecase;
 
 import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.transfer.api.DailyLimitStatus;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.domain.exception.DailyTransferLimitExceededException;
-import com.example.wallet.transfer.domain.model.DailyLimitStatus;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
