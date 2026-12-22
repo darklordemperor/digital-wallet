@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-wallet.local/events/wallet.transfer.completed.v1.schema.json",
+  "title": "wallet.transfer.completed (v1)",
+  "description": "Published through the transactional outbox after a transfer commits. Key = transferId. Consumers: wallet-notification-group, wallet-summary-group, wallet-risk-group. Adding an optional property is compatible; removing, renaming or retyping one needs a new topic version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["transferId", "fromWalletId", "toWalletId", "fromUserId", "toUserId", "senderEmail", "recipientEmail", "amount", "currency", "occurredAt"],
+  "properties": {
+    "transferId": { "$ref": "#/$defs/uuid" },
+    "fromWalletId": { "$ref": "#/$defs/uuid" },
+    "toWalletId": { "$ref": "#/$defs/uuid" },
+    "fromUserId": { "$ref": "#/$defs/uuid" },
+    "toUserId": { "$ref": "#/$defs/uuid" },
+    "senderEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+    "recipientEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+    "amount": { "$ref": "#/$defs/money" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "occurredAt": { "$ref": "#/$defs/instant" }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "money": { "description": "Positive decimal as a string (no float rounding), at most 2 decimals.", "type": "string", "pattern": "^(0\\.(0[1-9]|[1-9][0-9]?)|[1-9][0-9]{0,15}(\\.[0-9]{1,2})?)$" },
+    "instant": { "description": "UTC ISO-8601 instant as produced by java.time.Instant#toString.", "type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$" }
+  }
+}
