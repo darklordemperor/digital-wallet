@@ -36,6 +36,7 @@ public class NotificationConsumers {
     private final NotificationsUseCase notificationsUseCase;
     private final MockMailboxRepository mailbox;
     private final SseNotificationHub notificationHub;
+    private final EmailCipher emailCipher;
     private final ObjectMapper objectMapper;
 
     public NotificationConsumers(
@@ -43,11 +44,13 @@ public class NotificationConsumers {
             NotificationsUseCase notificationsUseCase,
             MockMailboxRepository mailbox,
             SseNotificationHub notificationHub,
+            EmailCipher emailCipher,
             ObjectMapper objectMapper) {
         this.processedEventRepository = processedEventRepository;
         this.notificationsUseCase = notificationsUseCase;
         this.mailbox = mailbox;
         this.notificationHub = notificationHub;
+        this.emailCipher = emailCipher;
         this.objectMapper = objectMapper;
     }
 
@@ -83,7 +86,8 @@ public class NotificationConsumers {
     public void onEmailRequested(ConsumerRecord<String, String> record) {
         EmailRequested event = objectMapper.readValue(record.value(), EmailRequested.class);
         if (isNew(record, null)) {
-            mailbox.store(event.userId(), event.toEmail(), event.subject(), event.body());
+            Email email = objectMapper.readValue(emailCipher.decrypt(event.userId(), event.content()), Email.class);
+            mailbox.store(event.userId(), email.toEmail(), email.subject(), email.body());
         }
     }
 
@@ -103,7 +107,9 @@ public class NotificationConsumers {
 
     record NotificationRequested(UUID userId, String type, String title, String body, UUID referenceId) {}
 
-    record EmailRequested(UUID userId, String toEmail, String subject, String body) {}
+    record EmailRequested(UUID userId, String content) {}
+
+    record Email(String toEmail, String subject, String body) {}
 
     /** SSE payload. No emails: the recipient may have been paid by account number or phone. */
     record LiveNotification(

@@ -444,7 +444,7 @@ Stop the same way as above: `Ctrl+C` in the three windows, then `docker compose 
 
 ### Alternative: whole stack in containers + Observability (Prometheus & Grafana)
 ```bash
-cp .env.example .env   # then set JWT_PRIVATE_KEY, TOTP_ENCRYPTION_KEY, and PAYMENT_WEBHOOK_SECRET
+cp .env.example .env   # then set JWT_PRIVATE_KEY, TOTP_ENCRYPTION_KEY, MESSAGE_ENCRYPTION_KEY, and PAYMENT_WEBHOOK_SECRET
 docker compose --profile app up -d --build
 docker compose --profile observability up -d   # Prometheus :9091, Grafana :3006 (admin/admin)
 ```
@@ -468,6 +468,7 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 | `JWT_PRIVATE_KEY` | none (required) | RSA key (PKCS#8, base64) that signs access tokens; only the backend has it. `.env.example` shows how to make one. To rotate it, set a new one and restart: signed-in browsers renew by themselves. The `dev` profile makes a new key at every start |
 | `TOTP_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes; encrypts stored 2FA secrets. Keep it stable |
 | `PII_ENCRYPTION_KEY` | derived from `TOTP_ENCRYPTION_KEY` | base64 of >= 32 bytes; encrypts stored phone and account numbers. Never change it once data exists |
+| `MESSAGE_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes, the same for the backend and the notification service; encrypts emails (one-time codes) in the outbox and Kafka |
 | `PAYMENT_WEBHOOK_SECRET` | none (required) | >= 32 bytes; HMAC-SHA256 secret for payment gateway webhooks (`dev` supplies a dev-only value) |
 | `RATE_LIMIT_ENABLED` | `true` | |
 | `RATE_LIMIT_STORE` | `memory` | `redis` for several instances (`REDIS_HOST`, `REDIS_PORT`, `REDIS_HEALTH_ENABLED`) |

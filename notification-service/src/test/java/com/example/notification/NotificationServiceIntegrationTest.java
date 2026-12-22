@@ -20,21 +20,28 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -72,6 +79,9 @@ class NotificationServiceIntegrationTest {
 
     @Autowired
     private StringRedisTemplate redis;
+
+    @Value("${notification.message-encryption-key}")
+    private String messageKey;
 
     private static final RSAKey WALLET_KEY = newKey();
     private static final AtomicReference<List<RSAKey>> PUBLISHED = new AtomicReference<>(List.of(WALLET_KEY));
@@ -151,12 +161,9 @@ class NotificationServiceIntegrationTest {
     void emailShouldArriveInTheMailboxOfItsUserOnly() throws Exception {
         UUID user = UUID.randomUUID();
         UUID eventId = UUID.randomUUID();
-        String email = """
-                {"userId":"%s","toEmail":"user@example.com","subject":"Your code (ref ABCD)","body":"Line 1\\nLine 2"}
-                """.formatted(user);
-        send(EMAIL_REQUESTED, eventId, email);
-        send(EMAIL_REQUESTED, eventId, email);
-        send(EMAIL_REQUESTED, UUID.randomUUID(), email.replace("ABCD", "LAST"));
+        send(EMAIL_REQUESTED, eventId, emailRequested(user, "Your code (ref ABCD)"));
+        send(EMAIL_REQUESTED, eventId, emailRequested(user, "Your code (ref ABCD)"));
+        send(EMAIL_REQUESTED, UUID.randomUUID(), emailRequested(user, "Your code (ref LAST)"));
         waitUntil(() -> count("mock_emails", user) >= 2);
 
         mockMvc.perform(get("/api/v1/mailbox").header(HttpHeaders.AUTHORIZATION, bearer(user)))
@@ -173,9 +180,7 @@ class NotificationServiceIntegrationTest {
         UUID user = UUID.randomUUID();
         String key = "key"; // the same partition as the readable one after it
         kafkaTemplate.send(EMAIL_REQUESTED, key, "{not json").get(5, TimeUnit.SECONDS);
-        send(EMAIL_REQUESTED, UUID.randomUUID(), """
-                {"userId":"%s","toEmail":"user@example.com","subject":"After","body":"Still works"}
-                """.formatted(user));
+        send(EMAIL_REQUESTED, UUID.randomUUID(), emailRequested(user, "After"));
 
         waitUntil(() -> count("mock_emails", user) == 1);
         assertThat(deadLetterKeys(EMAIL_REQUESTED + ".DLT", key)).contains(key);
@@ -279,6 +284,28 @@ class NotificationServiceIntegrationTest {
         return """
                 {"transferId":"%s","toUserId":"%s",%s"senderEmail":"a@example.com","amount":"320.00","currency":"THB"}
                 """.formatted(UUID.randomUUID(), toUserId, senderName);
+    }
+
+    /** Encrypts as the wallet does. */
+    private String emailRequested(UUID userId, String subject) throws Exception {
+        String email = """
+                {"toEmail":"user@example.com","subject":"%s","body":"Line 1\\nLine 2"}
+                """.formatted(subject);
+        byte[] nonce = new byte[12];
+        new SecureRandom().nextBytes(nonce);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(
+                Cipher.ENCRYPT_MODE,
+                new SecretKeySpec(Base64.getDecoder().decode(messageKey), "AES"),
+                new GCMParameterSpec(128, nonce));
+        cipher.updateAAD(userId.toString().getBytes(StandardCharsets.UTF_8));
+        byte[] sealed = cipher.doFinal(email.getBytes(StandardCharsets.UTF_8));
+        byte[] all = ByteBuffer.allocate(nonce.length + sealed.length)
+                .put(nonce)
+                .put(sealed)
+                .array();
+        return "{\"userId\":\"" + userId + "\",\"content\":\"v1:"
+                + Base64.getEncoder().encodeToString(all) + "\"}";
     }
 
     private static String notificationRequested(UUID userId, UUID reference) {

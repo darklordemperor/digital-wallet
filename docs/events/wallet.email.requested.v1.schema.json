@@ -2,15 +2,17 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://digital-wallet.local/events/wallet.email.requested.v1.schema.json",
   "title": "wallet.email.requested (v1)",
-  "description": "Asks the notification service to send an email. Published through the transactional outbox. Key = userId. Consumer: wallet-notification-group. The body can hold a one-time code: never log it. The topic keeps records for one day.",
+  "description": "Asks the notification service to send an email. Published through the transactional outbox. Key = userId. Consumer: wallet-notification-group. Emails can hold one-time codes, so the email is encrypted for the consumer. The topic keeps records for one day.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["userId", "toEmail", "subject", "body"],
+  "required": ["userId", "content"],
   "properties": {
     "userId": { "$ref": "#/$defs/uuid" },
-    "toEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
-    "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
-    "body": { "type": "string", "minLength": 1 }
+    "content": {
+      "description": "v1: + base64(12-byte nonce, ciphertext, 16-byte tag). AES-256-GCM with MESSAGE_ENCRYPTION_KEY; the userId text is the associated data, so an email cannot be moved to another user. Plaintext: JSON with toEmail, subject and body.",
+      "type": "string",
+      "pattern": "^v1:[A-Za-z0-9+/]+=*$"
+    }
   },
   "$defs": {
     "uuid": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }

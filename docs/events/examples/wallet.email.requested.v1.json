@@ -1,6 +1,4 @@
 {
   "userId": "019b0000-0000-7000-8000-000000000001",
-  "toEmail": "alice@example.com",
-  "subject": "Your transfer code (ref ABCD)",
-  "body": "Your Digital Wallet one-time code is 000000."
+  "content": "v1:vclXuZwc0IvBUUfP+hsOHxyri9aLtnTgYX1CLvp97Xo39oVRpp/3TfymCE9PDsQtiwsEyIdDFqSuGZs0CqmmrfP1Q0+8Kqn6DSTs6T109dYhPLcb6lYicvppFIeRBVVbGBhvMzXTo0I3rqJM0fJyXOgnfTFtHoHiAAQf3XNLgHoVdP0/CqNqzkZcuSSvlh/nqGuX8q0baZO8EKo="
 }

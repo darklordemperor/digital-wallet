@@ -144,12 +144,7 @@ class TransferOtpIntegrationTest {
     }
 
     private String emailedCode(String reference) {
-        String body = jdbcClient
-                .sql("SELECT payload ->> 'body' FROM shared.outbox_events WHERE event_type = 'wallet.email.requested'"
-                        + " AND payload ->> 'subject' LIKE '%' || :reference || '%' ORDER BY created_at DESC LIMIT 1")
-                .param("reference", reference)
-                .query(String.class)
-                .single();
+        String body = OutboxEmails.latestBody(jdbcClient, subject -> subject.contains(reference));
         Matcher matcher = CODE.matcher(body);
         assertThat(matcher.find()).isTrue();
         return matcher.group(1);

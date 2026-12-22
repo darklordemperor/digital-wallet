@@ -95,6 +95,8 @@ management:
 notification:
   # Public keys of the wallet, which signs the access tokens.
   jwks-uri: ${JWKS_URI:http://localhost:8080/.well-known/jwks.json}
+  # No default: the same MESSAGE_ENCRYPTION_KEY as the wallet, which encrypts emails for this service.
+  message-encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
   redis:
     # Needed with more than one instance: shares the request budgets. Off: each instance counts for itself.
     enabled: ${REDIS_ENABLED:false}

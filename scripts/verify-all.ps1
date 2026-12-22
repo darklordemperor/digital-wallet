@@ -245,6 +245,7 @@ if (-not $SkipE2E) {
             $generated += 'JWT_PRIVATE_KEY'
         }
         if (-not $env:TOTP_ENCRYPTION_KEY) { $env:TOTP_ENCRYPTION_KEY = New-RandomBase64 32; $generated += 'TOTP_ENCRYPTION_KEY' }
+        if (-not $env:MESSAGE_ENCRYPTION_KEY) { $env:MESSAGE_ENCRYPTION_KEY = New-RandomBase64 32; $generated += 'MESSAGE_ENCRYPTION_KEY' }
         if (-not $env:PAYMENT_WEBHOOK_SECRET) { $env:PAYMENT_WEBHOOK_SECRET = New-RandomBase64 48; $generated += 'PAYMENT_WEBHOOK_SECRET' }
     }
     # The suite registers many users from one IP; rate limiting itself is covered by RateLimitIntegrationTest.

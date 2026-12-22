@@ -1,6 +1,7 @@
 package com.example.notification.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -12,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -34,6 +36,28 @@ class EventContractTest {
         assertReadable("wallet.transfer.completed", NotificationConsumers.TransferCompleted.class, "senderName");
         assertReadable("wallet.notification.requested", NotificationConsumers.NotificationRequested.class);
         assertReadable("wallet.email.requested", NotificationConsumers.EmailRequested.class);
+    }
+
+    @Test
+    void shouldDecryptTheExampleForItsUserOnly() throws Exception {
+        var event = JSON.readValue(
+                Files.readString(EVENTS.resolve("examples/wallet.email.requested.v1.json")),
+                NotificationConsumers.EmailRequested.class);
+        EmailCipher cipher = new EmailCipher("ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=");
+
+        var email = JSON.readValue(cipher.decrypt(event.userId(), event.content()), NotificationConsumers.Email.class);
+        assertThat(email.toEmail()).isEqualTo("alice@example.com");
+        assertThat(email.body()).contains("000000");
+
+        UUID otherUser = UUID.randomUUID();
+        assertThatThrownBy(() -> cipher.decrypt(otherUser, event.content()))
+                .hasMessageContaining("cannot be decrypted");
+        assertThatThrownBy(() -> cipher.decrypt(event.userId(), email.body())).hasMessageContaining("Unknown format");
+        for (String bad : new String[] {"", "not base64!", "c2hvcnQ="}) {
+            assertThatThrownBy(() -> new EmailCipher(bad))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("MESSAGE_ENCRYPTION_KEY");
+        }
     }
 
     private static void assertReadable(String topic, Class<? extends Record> type, String... optional)

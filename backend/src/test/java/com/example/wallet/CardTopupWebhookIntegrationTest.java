@@ -233,11 +233,7 @@ class CardTopupWebhookIntegrationTest {
     }
 
     private String readLatestOtp() {
-        String body = jdbcClient
-                .sql("SELECT payload ->> 'body' FROM shared.outbox_events"
-                        + " WHERE event_type = 'wallet.email.requested' ORDER BY created_at DESC LIMIT 1")
-                .query(String.class)
-                .single();
+        String body = OutboxEmails.latestBody(jdbcClient, subject -> true);
         Matcher m = OTP_PATTERN.matcher(body);
         assertThat(m.find()).isTrue();
         return m.group(1);

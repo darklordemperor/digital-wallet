@@ -181,6 +181,10 @@ wallet:
     # Encrypts stored phone and account numbers: base64, >= 32 bytes. Blank = derived from TOTP_ENCRYPTION_KEY.
     # Keep it stable, also when it is blank: a changed key makes the stored numbers unreadable.
     key: ${PII_ENCRYPTION_KEY:}
+  messages:
+    # No default: base64 of 32 bytes, the same as in the notification service. Encrypts emails (one-time codes) in the
+    # outbox and Kafka. To change it, wait until the outbox and the email topic are empty.
+    encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
   payment-gateway:
     # No default: HMAC-SHA256 signing secret (>= 32 bytes) for card top-up webhooks. The dev profile supplies one.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}

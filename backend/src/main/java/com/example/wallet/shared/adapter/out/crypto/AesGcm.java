@@ -26,11 +26,17 @@ public final class AesGcm {
     }
 
     public String encrypt(byte[] plaintext) {
+        return encrypt(plaintext, new byte[0]);
+    }
+
+    /** {@code associatedData} is not in the result, but decryption fails unless it is the same. */
+    public String encrypt(byte[] plaintext, byte[] associatedData) {
         try {
             byte[] nonce = new byte[NONCE_BYTES];
             random.nextBytes(nonce);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.updateAAD(associatedData);
             byte[] sealed = cipher.doFinal(plaintext);
             byte[] out = ByteBuffer.allocate(nonce.length + sealed.length)
                     .put(nonce)
@@ -43,6 +49,10 @@ public final class AesGcm {
     }
 
     public byte[] decrypt(String stored) {
+        return decrypt(stored, new byte[0]);
+    }
+
+    public byte[] decrypt(String stored, byte[] associatedData) {
         if (!stored.startsWith(PREFIX)) {
             throw new IllegalStateException("Unknown encrypted format");
         }
@@ -50,6 +60,7 @@ public final class AesGcm {
             byte[] all = Base64.getDecoder().decode(stored.substring(PREFIX.length()));
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, all, 0, NONCE_BYTES));
+            cipher.updateAAD(associatedData);
             return cipher.doFinal(all, NONCE_BYTES, all.length - NONCE_BYTES);
         } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("Decryption failed: wrong key or changed data", ex);

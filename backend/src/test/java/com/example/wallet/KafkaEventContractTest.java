@@ -93,7 +93,15 @@ class KafkaEventContractTest {
         assertValid("wallet.transfer.reversed", outboxPayload("wallet.transfer.reversed", reversal.id()));
         assertValid("wallet.notification.requested", outboxPayload("wallet.notification.requested", recipient.id()));
         emailSender.send(recipient.id(), recipient.email(), "Subject \"quoted\"", "Line 1\nLine 2");
-        assertValid("wallet.email.requested", outboxPayload("wallet.email.requested", recipient.id()));
+        String email = outboxPayload("wallet.email.requested", recipient.id());
+        assertValid("wallet.email.requested", email);
+        assertThat(email).doesNotContain("Subject", "Line 1", recipient.email());
+        assertThat(OutboxEmails.decrypt(email).get("body").asString()).isEqualTo("Line 1\nLine 2");
+        // The example the notification service is tested with uses the same format.
+        assertThat(OutboxEmails.decrypt(readExample("wallet.email.requested").toString())
+                        .get("subject")
+                        .asString())
+                .isEqualTo("Your transfer code (ref ABCD)");
     }
 
     @Test
