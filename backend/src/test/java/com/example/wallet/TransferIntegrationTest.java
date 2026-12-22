@@ -141,7 +141,6 @@ class TransferIntegrationTest {
                         SELECT COUNT(*) FROM shared.outbox_events
                         WHERE aggregate_id = :id
                           AND event_type = 'wallet.transfer.completed'
-                          AND published_at IS NULL
                         """).param("id", transferId).query(Integer.class).single();
         assertThat(outboxCount).isEqualTo(1);
     }

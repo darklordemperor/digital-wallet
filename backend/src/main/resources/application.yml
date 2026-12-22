@@ -115,7 +115,9 @@ management:
 
 wallet:
   outbox:
+    # Events leave right after their commit; this regular run picks up what was missed (restart, Kafka outage).
     poll-delay-ms: 1000
+    publish-after-commit: ${OUTBOX_PUBLISH_AFTER_COMMIT:true}
     retention-days: ${OUTBOX_RETENTION_DAYS:7}
     cleanup-cron: "0 30 3 * * *"
   # Nightly purge of expired transfer OTP / login MFA challenges (one *CleanupJob per module).

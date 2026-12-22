@@ -1,6 +1,7 @@
 package com.example.wallet.shared.adapter.out.persistence;
 
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
+import com.example.wallet.shared.application.port.out.OutboxSignal;
 import com.example.wallet.shared.config.TraceContextCodec;
 import com.example.wallet.shared.domain.model.OutboxEvent;
 import java.sql.ResultSet;
@@ -10,6 +11,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -18,15 +20,19 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
 
     private final JdbcClient jdbcClient;
     private final TraceContextCodec traceContextCodec;
+    private final ObjectProvider<OutboxSignal> outboxSignal;
 
-    public JdbcOutboxEventRepository(JdbcClient jdbcClient, TraceContextCodec traceContextCodec) {
+    public JdbcOutboxEventRepository(
+            JdbcClient jdbcClient, TraceContextCodec traceContextCodec, ObjectProvider<OutboxSignal> outboxSignal) {
         this.jdbcClient = jdbcClient;
         this.traceContextCodec = traceContextCodec;
+        // Looked up late: the publisher behind the signal reads the outbox through this class.
+        this.outboxSignal = outboxSignal;
     }
 
     @Override
     public OutboxEvent insert(String aggregateType, UUID aggregateId, String eventType, String payloadJson) {
-        return jdbcClient
+        OutboxEvent event = jdbcClient
                 .sql("""
                         INSERT INTO shared.outbox_events
                             (aggregate_type, aggregate_id, event_type, payload, trace_parent)
@@ -41,6 +47,8 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
                 .param("traceParent", traceContextCodec.currentTraceParent())
                 .query(this::mapOutboxEvent)
                 .single();
+        outboxSignal.getObject().eventWritten();
+        return event;
     }
 
     @Override

@@ -10,7 +10,6 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +19,7 @@ public class OutboxEventPublisher {
     public static final String EVENT_ID_HEADER = "X-Event-Id";
 
     private static final Logger log = LoggerFactory.getLogger(OutboxEventPublisher.class);
-    private static final int BATCH_SIZE = 50;
+    static final int BATCH_SIZE = 50;
 
     private final OutboxEventRepository outboxEventRepository;
     private final KafkaTemplate<String, String> kafkaTemplate;
@@ -35,10 +34,11 @@ public class OutboxEventPublisher {
         this.traceContextCodec = traceContextCodec;
     }
 
-    @Scheduled(fixedDelayString = "${wallet.outbox.poll-delay-ms:1000}")
+    /** Publishes the oldest waiting events and returns how many were sent. {@link OutboxPump} decides when. */
     @Transactional
-    public void publishPendingEvents() {
+    public int publishPendingEvents() {
         List<OutboxEvent> batch = outboxEventRepository.claimUnpublishedBatch(BATCH_SIZE);
+        int published = 0;
         for (OutboxEvent event : batch) {
             try {
                 ProducerRecord<String, String> record = new ProducerRecord<>(
@@ -55,11 +55,13 @@ public class OutboxEventPublisher {
                             return result;
                         });
                 outboxEventRepository.markPublished(event.id());
+                published++;
             } catch (Exception ex) {
                 log.error("Failed to publish outbox event {} to topic {}", event.id(), event.eventType(), ex);
                 // Stop processing this batch; uncommitted events will be retried on next poll
-                return;
+                return published;
             }
         }
+        return published;
     }
 }
