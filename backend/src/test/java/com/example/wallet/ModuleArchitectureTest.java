@@ -1,6 +1,5 @@
 package com.example.wallet;
 
-import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -19,12 +18,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Boundaries of the modular monolith. Classes not moved into a module yet live in the legacy packages. */
+/** Boundaries of the modular monolith: every class lives in a module or in {@code config}, which wires them. */
 class ModuleArchitectureTest {
 
     private static final String ROOT = "com.example.wallet.";
 
-    /** Each module and the modules it may use. Add a module here when its classes move. */
+    /** Each module and the modules it may use. Add new modules here. */
     private static final Map<String, List<String>> ALLOWED_DEPENDENCIES = Map.ofEntries(
             entry("shared", List.of()),
             entry("audit", List.of("shared")),
@@ -36,11 +35,11 @@ class ModuleArchitectureTest {
             entry("transfer", List.of("shared", "audit", "ledger", "identity", "notification", "recipient")),
             entry("risk", List.of("shared", "audit", "ledger")),
             entry("scheduling", List.of("shared", "audit", "identity", "recipient", "transfer")),
-            entry("reporting", List.of("shared", "audit", "ledger", "identity", "notification")));
+            entry("reporting", List.of("shared", "audit", "ledger", "identity", "notification")),
+            entry("admin", List.of("shared", "audit", "ledger", "payment", "transfer", "risk", "reporting")));
 
-    private static final String[] LEGACY_PACKAGES = {
-        ROOT + "domain..", ROOT + "application..", ROOT + "adapter..", ROOT + "config.."
-    };
+    /** The composition root: it may use every module, and no module may use it. */
+    private static final String CONFIG = ROOT + "config..";
 
     private static JavaClasses importedClasses;
 
@@ -74,30 +73,24 @@ class ModuleArchitectureTest {
 
     @ParameterizedTest
     @MethodSource("modules")
-    void moduleShouldNotDependOnLegacyPackages(String module) {
+    void moduleShouldNotDependOnConfig(String module) {
         noClasses()
                 .that()
                 .resideInAPackage(ROOT + module + "..")
                 .should()
-                .dependOnClassesThat(resideInAnyPackage(LEGACY_PACKAGES))
+                .dependOnClassesThat(resideInAPackage(CONFIG))
                 .check(importedClasses);
     }
 
     @Test
     void modulesShouldBeFreeOfCycles() {
-        slices().matching(ROOT + "(*)..")
-                .should()
-                .beFreeOfCycles()
-                // The legacy packages still depend on each other and on the modules until they are emptied.
-                .ignoreDependency(resideInAnyPackage(LEGACY_PACKAGES), alwaysTrue())
-                .ignoreDependency(alwaysTrue(), resideInAnyPackage(LEGACY_PACKAGES))
-                .check(importedClasses);
+        slices().matching(ROOT + "(*)..").should().beFreeOfCycles().check(importedClasses);
     }
 
     /** A package outside the known set would escape every rule above. */
     @Test
-    void everyClassShouldBelongToAKnownModuleOrLegacyPackage() {
-        String[] known = Stream.concat(modules().map(module -> ROOT + module + ".."), Stream.of(LEGACY_PACKAGES))
+    void everyClassShouldBelongToAKnownModuleOrConfig() {
+        String[] known = Stream.concat(modules().map(module -> ROOT + module + ".."), Stream.of(CONFIG))
                 .toArray(String[]::new);
 
         assertThat(importedClasses.stream()

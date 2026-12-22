@@ -20,20 +20,20 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
 - **Quality & Tests**: JUnit 5, Testcontainers, ArchUnit, Spotless (`palantirJavaFormat`), Checkstyle, JaCoCo, GitHub Actions CI with path filters.
 
 ## Architecture Rules (Enforced by `ArchitectureTest` and `ModuleArchitectureTest`)
-1. Clean Architecture inside a single Maven module (`backend/pom.xml`), separated by package:
-   - `com.example.wallet.domain` (`model`, `exception`): plain Java only — **no Spring**, no `application`, no `adapter`, no `config`.
-   - `com.example.wallet.application` (`usecase`, `port.out`): depends only on `domain` and Spring (`@Service`, `@Transactional`) — **no `adapter` or `config`**.
-   - `com.example.wallet.adapter` (`in.web`, `in.kafka`, `out.persistence`, `out.messaging`) & `config`: outermost layer.
+1. Clean Architecture inside each module of a single Maven module (`backend/pom.xml`), separated by package:
+   - `<module>.domain` (`model`, `exception`): plain Java only — **no Spring**, no `application`, no `adapter`, no `config`.
+   - `<module>.application` (`usecase`, `port.out`): depends only on `domain` and Spring (`@Service`, `@Transactional`) — **no `adapter` or `config`**.
+   - `<module>.adapter` (`in.web`, `in.kafka`, `out.persistence`, `out.messaging`) & `config`: outermost layer.
 2. Flow: `Controller -> UseCase -> port.out interface -> JDBC adapter -> PostgreSQL`.
 3. No input-port interfaces; controllers call use cases directly.
 4. All domain exceptions extend `DomainException` (which extends `RuntimeException`) so Spring transactions roll back cleanly.
 5. Never log passwords, raw JWTs, or raw refresh tokens.
 6. All API errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
-7. The backend is moving to a **modular monolith** (still one Maven module, one deployment, one database). Each module is `com.example.wallet.<module>` with its own `domain`, `application` and `adapter`; rules 1–6 apply inside it.
-   - Moved so far: `shared` (outbox, events, metrics port, `AuthenticatedUser`, `RequestIdFilter`), `audit`, `ledger`, `identity`, `notification`, `recipient`, `payment`, `transfer`, `risk`, `scheduling`, `reporting`. Everything else is still in the legacy packages of rule 1.
-   - A module may use only the modules listed for it in `ModuleArchitectureTest.ALLOWED_DEPENDENCIES`: no cycles, and no legacy packages. Legacy code may use modules.
-   - Target order, lowest first: `shared` → `audit` → `ledger` → `identity` → `notification`, `recipient` → `payment`, `transfer` → `scheduling`, `risk`, `reporting` → `admin`. A module may use only lower ones. `config` wires everything together.
-   - Put new classes in a module when theirs exists. When moving a class, update the PIT class names in `backend/pom.xml`.
+7. The backend is a **modular monolith** (one Maven module, one deployment, one database). Each module is `com.example.wallet.<module>`; rules 1–6 apply inside it.
+   - Modules: `shared` (outbox, events, metrics port, `AuthenticatedUser`, `RequestIdFilter`), `audit`, `ledger`, `identity`, `notification`, `recipient`, `payment`, `transfer`, `risk`, `scheduling`, `reporting`, `admin`. `config` is the composition root (security, rate limits, error responses): it may use every module, and no module may use it.
+   - A module may use only the modules listed for it in `ModuleArchitectureTest.ALLOWED_DEPENDENCIES`, with no cycles.
+   - Order, lowest first: `shared` → `audit` → `ledger` → `identity` → `notification`, `recipient` → `payment`, `transfer` → `scheduling`, `risk`, `reporting` → `admin`. A module may use only lower ones.
+   - Put every new class in a module. When moving a class, update the PIT class names in `backend/pom.xml`.
    - Kafka consumers read the event id with `shared.adapter.in.kafka.EventIds`, never from another module's consumer.
 
 ## Frontend Architecture Rules (Enforced by the ESLint rule `architecture/boundaries`)

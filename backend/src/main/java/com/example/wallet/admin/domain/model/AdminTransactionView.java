@@ -1,4 +1,4 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.admin.domain.model;
 
 import java.math.BigDecimal;
 import java.time.Instant;

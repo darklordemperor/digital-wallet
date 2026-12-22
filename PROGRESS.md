@@ -413,7 +413,8 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 | 4 | `risk`, `scheduling`, `reporting` | Done |
 | 5 | `identity`, `recipient`, `payment` | Done |
 | 6 | `ledger`, `transfer` (with favorites and the daily limit) | Done |
-| 7 | `admin`, then allow access only through each module's `api` package | Open |
+| 7 | `admin`; error responses to `config.web`; the old layer packages are gone | Done |
+| 7 | Allow access only through each module's `api` package | Open |
 
 **Notes for the next steps**
 - `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
@@ -421,13 +422,14 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 - Favorites live in `transfer`: a favorite is copied from a sent transfer, so in `recipient` it would create a cycle.
 - `GET /api/v1/wallets/me` joins a user and a wallet, so it lives in `identity`. `GET /api/v1/wallets/me/daily-limit` needs the day's transfers, so it lives in `transfer`. The URLs and API contract are unchanged.
 - `ledger` SQL still reads tables of higher modules, read-only: history joins `users` and `transfers`; reconciliation reads `transfers`, `transfer_reversals` and `topups`. ArchUnit cannot see this.
-- `risk` uses `ledger` for the daily limit override and to freeze a wallet. Its SQL also reads `users` and `transfers`, which ArchUnit cannot see. The admin endpoints for alerts stay in `AdminController` until step 7.
-- `payment` holds every top-up (plain, card and webhook) and credits money through `ledger` in one transaction. The admin webhook endpoints stay in `AdminController` until step 7.
+- `risk` uses `ledger` for the daily limit override and to freeze a wallet. Its SQL also reads `users` and `transfers`, which ArchUnit cannot see.
+- `payment` holds every top-up (plain, card and webhook) and credits money through `ledger` in one transaction.
 - No module uses legacy classes any more, so `TEMPORARY_LEGACY_DEPENDENCIES` is gone from the test. `RequestIdFilter` moved to `shared.config` because controllers of several modules read its MDC key.
 - `GET /api/v1/transactions/statement.pdf` now lives in `reporting` (`TransactionStatementController`), so `ledger` will not depend on `reporting`; the URL and API contract are unchanged.
 - Moving `MonthlySummary` makes entries already in the Redis report cache unreadable. The app then logs a warning, reads the database and replaces the entry (tested in `MonthlySummaryCacheIntegrationTest`).
 - `PurgeExpiredDataUseCase` is split: `transfer`, `identity` and `notification` each purge their own table with their own job, on the same `wallet.cleanup.*` settings. The batch loop is `shared` `BatchDelete`.
-- `AdminController`, `GlobalExceptionHandler` and `SecurityConfig` still see everything. ArchUnit cannot see SQL joins across modules (admin queries, ledger history, receipts).
+- `admin` SQL joins `wallets`, `users`, `audit_logs`, `ledger_entries` and `transfers`, read-only. ArchUnit cannot see SQL joins across modules (admin queries, ledger history, receipts).
+- `GlobalExceptionHandler` and `ApiErrorCode` know every module, so they live in `config.web`.
 - `ApiErrorCodeCatalogTest` scans every `domain/exception` package, but lists `GlobalExceptionHandler`, `RateLimitFilter` and `SecurityConfig` by path. Update it when they move.
 
 **Checks (steps 1-3):** backend verify passed, 207 tests (199 before, 8 new boundary tests). PIT killed 168 of 186 (90%), the same per class as `main`. The boundary tests failed as expected on deliberate violations.
@@ -437,3 +439,5 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 **Checks (step 5):** backend verify passed, 220 tests (2 new boundary tests per module). PIT killed 168 of 186 (90%), unchanged.
 
 **Checks (step 6):** backend verify passed, 231 tests (2 new boundary tests per module, and the purge tests split per module). PIT killed 169 of 193 (88%, minimum 85%): each of the three purge use cases now has the "log only if rows were deleted" branch that no test checks; it was in one class before.
+
+**Checks (step 7, `admin`):** backend verify passed, 233 tests (2 new boundary tests). PIT unchanged at 169 of 193 (88%).

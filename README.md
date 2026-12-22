@@ -32,11 +32,9 @@ digital-wallet/
 │   ├── risk/            # module: fraud and velocity alerts
 │   ├── scheduling/      # module: one-time and recurring transfers
 │   ├── reporting/       # module: summaries and monthly statements
-│   │                    # not split into modules yet:
-│   ├── domain/          # model, exception (plain Java, no Spring)
-│   ├── application/     # usecase, port/out, observability
-│   ├── adapter/         # in/web, in/scheduling, out/persistence
-│   └── config/          # security rules, rate limiting, cache, OpenAPI, DevDataSeeder
+│   ├── admin/           # module: admin console API and cross-module queries
+│   │                    # modules use the same layers: domain/, application/, adapter/
+│   └── config/          # wires the modules: security rules, error responses, rate limiting, cache, OpenAPI, DevDataSeeder
 ├── frontend/src/app/
 │   ├── core/            # API clients, session, guards, interceptors, wallet state
 │   ├── domain/          # entities, repository contracts, use cases, shared types
@@ -121,12 +119,12 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 | --- | --- | --- |
 | `adapter.in.web` | Validate the HTTP request and pass the authenticated identity to the use case. | [TransferController](backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java) |
 | `application.usecase` | Coordinate business rules and transaction boundaries. Controllers call concrete use cases directly. | [TransferUseCase](backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java) |
-| `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/domain/exception/) |
+| `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/ledger/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/ledger/domain/exception/) |
 | `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/ledger/application/port/out/WalletRepository.java) |
 | `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/ledger/adapter/out/persistence/JdbcWalletRepository.java) |
 | `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) |
 | `adapter.in.kafka` | Process notifications, daily summaries and risk alerts in separate consumer groups. | [RiskAlertConsumer](backend/src/main/java/com/example/wallet/risk/adapter/in/kafka/RiskAlertConsumer.java) |
-| `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/reporting/adapter/in/batch/MonthlyStatementJobConfig.java) |
+| `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/scheduling/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/reporting/adapter/in/batch/MonthlyStatementJobConfig.java) |
 
 [ArchitectureTest](backend/src/test/java/com/example/wallet/ArchitectureTest.java) checks that the domain stays independent of Spring and the outer layers, that the application avoids adapter and configuration dependencies, and that domain exceptions are unchecked. [Flyway migrations](backend/src/main/resources/db/migration/) record schema evolution, including the audit hash chain in V16, outbox trace context in V17 and batch metadata and monthly statements in V18.
 

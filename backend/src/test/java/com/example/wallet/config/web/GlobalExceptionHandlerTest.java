@@ -1,4 +1,4 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.config.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

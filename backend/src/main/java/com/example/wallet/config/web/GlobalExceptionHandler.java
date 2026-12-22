@@ -1,4 +1,4 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.config.web;
 
 import com.example.wallet.identity.domain.exception.AccountLockedException;
 import com.example.wallet.identity.domain.exception.EmailAlreadyExistsException;

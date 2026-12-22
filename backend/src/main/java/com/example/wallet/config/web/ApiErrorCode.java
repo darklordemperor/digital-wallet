@@ -1,4 +1,4 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.config.web;
 
 /**
  * Every value the API can return in {@code ProblemDetail.code}, with its HTTP status. Published as the

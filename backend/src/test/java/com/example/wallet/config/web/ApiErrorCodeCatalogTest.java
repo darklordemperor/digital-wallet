@@ -1,4 +1,4 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.config.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,7 +45,7 @@ class ApiErrorCodeCatalogTest {
             }
         }
         for (Path file : List.of(
-                MAIN.resolve(Path.of("adapter", "in", "web", "GlobalExceptionHandler.java")),
+                MAIN.resolve(Path.of("config", "web", "GlobalExceptionHandler.java")),
                 MAIN.resolve(Path.of("config", "RateLimitFilter.java")),
                 MAIN.resolve(Path.of("config", "SecurityConfig.java")))) {
             collect(UPPER_LITERAL, read(file), used);
