@@ -54,6 +54,7 @@ public class SecurityConfig {
                                     "/api/v1/auth/**",
                                     "/api/v1/webhooks/payment-gateway",
                                     "/actuator/health",
+                                    "/actuator/health/**",
                                     "/actuator/info",
                                     "/actuator/prometheus")
                             .permitAll();

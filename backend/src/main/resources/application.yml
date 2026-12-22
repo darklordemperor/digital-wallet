@@ -25,7 +25,9 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      # Command timeout: a slow Redis must not hold requests (the limiter then fails open / degrades).
       timeout: 500ms
+      connect-timeout: 1s
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -65,6 +67,20 @@ management:
   endpoint:
     health:
       show-details: never
+      # Kubernetes-style probes. Orchestration (Docker HEALTHCHECK) uses readiness, which deliberately leaves
+      # Redis out: rate limiting fails open / degrades without it, so a Redis outage must not take the API down.
+      # /actuator/health (all indicators) and the "dependencies" group still show Redis for operators.
+      probes:
+        enabled: true
+      # "redis" only exists with REDIS_HEALTH_ENABLED=true (RATE_LIMIT_STORE=redis); without it the group is just db.
+      validate-group-membership: false
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+        dependencies:
+          include: db,redis
 
 wallet:
   outbox:
@@ -107,6 +123,11 @@ wallet:
     refresh-per-minute: 30
     transfer-per-minute: 30
     topup-per-minute: 30
+    # Redis store only: after this many consecutive Redis failures stop calling it for open-duration and use
+    # per-instance in-memory buckets (degraded, still limiting), then probe once to close the circuit.
+    redis:
+      failure-threshold: ${RATE_LIMIT_REDIS_FAILURE_THRESHOLD:3}
+      open-duration: ${RATE_LIMIT_REDIS_OPEN_DURATION:PT30S}
   seed:
     enabled: false
     transfer-count: 450

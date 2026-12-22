@@ -3,6 +3,7 @@ package com.example.wallet.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -49,7 +50,7 @@ class RedisRateLimiterTest {
 
     @Test
     void shouldAllowTheBudgetThenAskToWait() {
-        RedisRateLimiter limiter = new RedisRateLimiter(template, new SimpleMeterRegistry());
+        RedisRateLimiter limiter = limiter(template, new SimpleMeterRegistry());
         String key = "auth:ip:" + UUID.randomUUID();
 
         for (int i = 0; i < 3; i++) {
@@ -62,7 +63,7 @@ class RedisRateLimiterTest {
 
     @Test
     void bucketsShouldBeIndependentPerKey() {
-        RedisRateLimiter limiter = new RedisRateLimiter(template, new SimpleMeterRegistry());
+        RedisRateLimiter limiter = limiter(template, new SimpleMeterRegistry());
         String a = "a:" + UUID.randomUUID();
         String b = "b:" + UUID.randomUUID();
 
@@ -74,8 +75,8 @@ class RedisRateLimiterTest {
     @Test
     void concurrentCallersFromSeveralInstancesShouldShareOneBudget() throws Exception {
         // Two limiter objects stand in for two backend instances using the same Redis.
-        RedisRateLimiter first = new RedisRateLimiter(template, new SimpleMeterRegistry());
-        RedisRateLimiter second = new RedisRateLimiter(template, new SimpleMeterRegistry());
+        RedisRateLimiter first = limiter(template, new SimpleMeterRegistry());
+        RedisRateLimiter second = limiter(template, new SimpleMeterRegistry());
         String key = "transfer:user:" + UUID.randomUUID();
         List<Callable<Long>> calls = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
@@ -99,7 +100,7 @@ class RedisRateLimiterTest {
     }
 
     @Test
-    void unreachableRedisShouldFailOpenAndCountTheError() {
+    void unreachableRedisShouldDegradeToInMemoryBucketsNotFailFullyOpen() {
         LettuceConnectionFactory dead = new LettuceConnectionFactory(new RedisStandaloneConfiguration("localhost", 1));
         dead.afterPropertiesSet();
         dead.start();
@@ -107,13 +108,21 @@ class RedisRateLimiterTest {
             StringRedisTemplate deadTemplate = new StringRedisTemplate(dead);
             deadTemplate.afterPropertiesSet();
             SimpleMeterRegistry registry = new SimpleMeterRegistry();
-            RedisRateLimiter limiter = new RedisRateLimiter(deadTemplate, registry);
+            RedisRateLimiter limiter = limiter(deadTemplate, registry);
 
+            // The local bucket still enforces the budget while Redis is down.
             assertThat(limiter.tryConsume("k", 1)).isZero();
+            assertThat(limiter.tryConsume("k", 1)).isPositive();
             assertThat(registry.counter("wallet.ratelimit.store.errors").count())
-                    .isEqualTo(1.0);
+                    .isEqualTo(2.0);
+            assertThat(registry.counter("wallet.ratelimit.fallback.decisions").count())
+                    .isEqualTo(2.0);
         } finally {
             dead.destroy();
         }
+    }
+
+    private static RedisRateLimiter limiter(StringRedisTemplate redis, SimpleMeterRegistry registry) {
+        return new RedisRateLimiter(redis, registry, 3, Duration.ofSeconds(30), System::nanoTime);
     }
 }
