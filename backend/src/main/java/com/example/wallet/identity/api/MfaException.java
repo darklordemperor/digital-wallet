@@ -1,4 +1,4 @@
-package com.example.wallet.identity.domain.exception;
+package com.example.wallet.identity.api;
 
 import com.example.wallet.shared.domain.exception.DomainException;
 

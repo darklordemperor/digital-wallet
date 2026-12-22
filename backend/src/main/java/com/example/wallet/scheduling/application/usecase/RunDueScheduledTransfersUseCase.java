@@ -1,7 +1,7 @@
 package com.example.wallet.scheduling.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.scheduling.application.port.out.ScheduledTransferRepository;
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer.Status;
@@ -40,19 +40,19 @@ public class RunDueScheduledTransfersUseCase {
 
     private final ScheduledTransferRepository scheduledTransferRepository;
     private final TransferUseCase transferUseCase;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final TransactionTemplate requiresNew;
     private final Clock clock;
 
     public RunDueScheduledTransfersUseCase(
             ScheduledTransferRepository scheduledTransferRepository,
             TransferUseCase transferUseCase,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         this.scheduledTransferRepository = scheduledTransferRepository;
         this.transferUseCase = transferUseCase;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.requiresNew = new TransactionTemplate(transactionManager);
         this.requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.clock = clock;
@@ -123,7 +123,7 @@ public class RunDueScheduledTransfersUseCase {
                 return Outcome.SKIPPED;
             }
             advance(s, now, s.runCount(), errorCode);
-            auditLogRepository.insert(new AuditLog(
+            auditTrail.record(new AuditLog(
                     s.ownerUserId(),
                     "SCHEDULED_TRANSFER_FAILED",
                     "SCHEDULED_TRANSFER",

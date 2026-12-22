@@ -1,5 +1,6 @@
 package com.example.wallet.identity.application.usecase;
 
+import com.example.wallet.identity.api.MfaVerification;
 import com.example.wallet.identity.application.port.out.MfaRepository;
 import com.example.wallet.identity.application.port.out.SecretCipher;
 import com.example.wallet.identity.domain.model.Totp;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Service;
  * usable once) or one of the single-use recovery codes. Must run inside the caller's transaction.
  */
 @Service
-public class MfaVerifier {
+public class MfaVerifier implements MfaVerification {
 
     static final int DRIFT_STEPS = 1;
 
@@ -31,11 +32,12 @@ public class MfaVerifier {
         this.clock = clock;
     }
 
+    @Override
     public boolean isEnabled(UUID userId) {
         return mfaRepository.findTotp(userId).map(UserTotp::enabled).orElse(false);
     }
 
-    /** True if {@code code} is a valid, unused TOTP or recovery code. Consumes it on success. */
+    @Override
     public boolean verify(UUID userId, String code) {
         UserTotp totp = mfaRepository.findTotp(userId).filter(UserTotp::enabled).orElse(null);
         if (totp == null || code == null) {

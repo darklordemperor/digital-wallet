@@ -11,8 +11,8 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.ledger.api.WalletStatusControl;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
@@ -38,7 +38,7 @@ class RiskAlertUseCaseTest {
     private final RiskAlertRepository riskAlerts = mock(RiskAlertRepository.class);
     private final WalletAccounts wallets = mock(WalletAccounts.class);
     private final WalletStatusControl walletStatusControl = mock(WalletStatusControl.class);
-    private final AuditLogRepository auditLogs = mock(AuditLogRepository.class);
+    private final AuditTrail auditLogs = mock(AuditTrail.class);
     private final RiskAlertUseCase useCase =
             new RiskAlertUseCase(riskAlerts, walletStatusControl, auditLogs, wallets, new BigDecimal("50000.00"));
 
@@ -116,7 +116,7 @@ class RiskAlertUseCaseTest {
         assertThat(useCase.dismiss(adminId, alertId, "req")).isSameAs(resolved);
 
         ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
-        then(auditLogs).should().insert(audit.capture());
+        then(auditLogs).should().record(audit.capture());
         assertThat(audit.getValue().action()).isEqualTo("RISK_ALERT_DISMISSED");
         assertThat(audit.getValue().entityId()).isEqualTo(alertId);
     }
@@ -130,7 +130,7 @@ class RiskAlertUseCaseTest {
         assertThat(useCase.dismiss(UUID.randomUUID(), alertId, "req")).isSameAs(actioned);
 
         then(riskAlerts).should(never()).resolve(any(), any(), any());
-        then(auditLogs).should(never()).insert(any());
+        then(auditLogs).should(never()).record(any());
     }
 
     @Test
@@ -147,7 +147,7 @@ class RiskAlertUseCaseTest {
                 .should()
                 .changeStatus(eq(adminId), eq(WALLET_ID), eq("FROZEN"), contains("VELOCITY_BURST"), eq("req"));
         ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
-        then(auditLogs).should().insert(audit.capture());
+        then(auditLogs).should().record(audit.capture());
         assertThat(audit.getValue().action()).isEqualTo("RISK_ALERT_ACTIONED");
     }
 

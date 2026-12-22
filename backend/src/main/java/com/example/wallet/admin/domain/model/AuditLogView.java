@@ -1,4 +1,4 @@
-package com.example.wallet.audit.domain.model;
+package com.example.wallet.admin.domain.model;
 
 import java.time.Instant;
 import java.util.UUID;

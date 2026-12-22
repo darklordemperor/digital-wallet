@@ -1,7 +1,7 @@
 package com.example.wallet.identity.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.identity.application.port.out.RefreshTokenRepository;
 import com.example.wallet.identity.application.port.out.TokenService;
 import com.example.wallet.identity.application.port.out.UserRepository;
@@ -19,19 +19,19 @@ public class RefreshTokenUseCase {
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
     private final TokenService tokenService;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final Clock clock;
 
     public RefreshTokenUseCase(
             RefreshTokenRepository refreshTokenRepository,
             UserRepository userRepository,
             TokenService tokenService,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             Clock clock) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.userRepository = userRepository;
         this.tokenService = tokenService;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.clock = clock;
     }
 
@@ -48,7 +48,7 @@ public class RefreshTokenUseCase {
         if (stored.isRevoked()) {
             // A rotated (revoked) token is being presented again: assume it was stolen and end every session.
             int revoked = refreshTokenRepository.revokeAllActiveForUser(stored.userId(), now);
-            auditLogRepository.insert(new AuditLog(
+            auditTrail.record(new AuditLog(
                     stored.userId(),
                     "REFRESH_TOKEN_REUSE_DETECTED",
                     "REFRESH_TOKEN",

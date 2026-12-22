@@ -1,4 +1,4 @@
-package com.example.wallet.notification.application.port.out;
+package com.example.wallet.notification.api;
 
 import java.util.UUID;
 

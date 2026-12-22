@@ -1,7 +1,7 @@
 package com.example.wallet.recipient.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.recipient.application.port.out.PaymentAliasRepository;
@@ -27,17 +27,17 @@ public class ManagePaymentAliasesUseCase {
 
     private final PaymentAliasRepository paymentAliasRepository;
     private final WalletAccounts walletAccounts;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final RecipientDirectory recipientDirectory;
 
     public ManagePaymentAliasesUseCase(
             PaymentAliasRepository paymentAliasRepository,
             WalletAccounts walletAccounts,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             RecipientDirectory recipientDirectory) {
         this.paymentAliasRepository = paymentAliasRepository;
         this.walletAccounts = walletAccounts;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.recipientDirectory = recipientDirectory;
     }
 
@@ -87,6 +87,6 @@ public class ManagePaymentAliasesUseCase {
         // Masked value only: audit rows are visible to admins and must not hold full account numbers.
         String metadata = "{\"type\":\"" + alias.ref().type() + "\",\"display\":\""
                 + JsonText.escape(recipientDirectory.display(alias.ref())) + "\"}";
-        auditLogRepository.insert(new AuditLog(userId, action, "PAYMENT_ALIAS", alias.id(), requestId, metadata));
+        auditTrail.record(new AuditLog(userId, action, "PAYMENT_ALIAS", alias.id(), requestId, metadata));
     }
 }

@@ -10,8 +10,8 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.identity.application.port.out.RefreshTokenRepository;
 import com.example.wallet.identity.application.port.out.TokenService;
 import com.example.wallet.identity.application.port.out.UserRepository;
@@ -34,7 +34,7 @@ class RefreshTokenUseCaseTest {
     private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
     private final UserRepository users = mock(UserRepository.class);
     private final TokenService tokenService = mock(TokenService.class);
-    private final AuditLogRepository auditLogs = mock(AuditLogRepository.class);
+    private final AuditTrail auditLogs = mock(AuditTrail.class);
     private final UUID userId = UUID.randomUUID();
 
     private RefreshTokenUseCase useCase;
@@ -77,7 +77,7 @@ class RefreshTokenUseCaseTest {
 
         then(refreshTokens).should().revokeAllActiveForUser(userId, NOW);
         ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
-        then(auditLogs).should().insert(audit.capture());
+        then(auditLogs).should().record(audit.capture());
         assertThat(audit.getValue().action()).isEqualTo("REFRESH_TOKEN_REUSE_DETECTED");
         assertThat(audit.getValue().metadataJson()).isEqualTo("{\"revokedTokens\":2}");
         then(tokenService).should(never()).generateAccessToken(any());
@@ -95,7 +95,7 @@ class RefreshTokenUseCaseTest {
         then(refreshTokens).should(never()).revoke(any(), any());
         then(tokenService).should(never()).generateAccessToken(any());
         then(refreshTokens).should(never()).revokeAllActiveForUser(any(), any());
-        then(auditLogs).should(never()).insert(any());
+        then(auditLogs).should(never()).record(any());
     }
 
     @Test

@@ -1,7 +1,8 @@
 package com.example.wallet.notification.application.usecase;
 
-import com.example.wallet.identity.application.port.out.UserRepository;
-import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.identity.api.UserAccount;
+import com.example.wallet.identity.api.UserDirectory;
+import com.example.wallet.notification.api.UserNotifier;
 import com.example.wallet.notification.application.port.out.NotificationRepository;
 import com.example.wallet.notification.domain.model.Notification;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
@@ -14,16 +15,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class NotificationsUseCase {
+public class NotificationsUseCase implements UserNotifier {
 
     public static final int MAX_LIST = 50;
 
     private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
+    private final UserDirectory userDirectory;
 
-    public NotificationsUseCase(NotificationRepository notificationRepository, UserRepository userRepository) {
+    public NotificationsUseCase(NotificationRepository notificationRepository, UserDirectory userDirectory) {
         this.notificationRepository = notificationRepository;
-        this.userRepository = userRepository;
+        this.userDirectory = userDirectory;
     }
 
     /**
@@ -34,12 +35,18 @@ public class NotificationsUseCase {
     public Optional<Notification> transferReceived(
             UUID recipientUserId, UUID senderUserId, UUID transferId, BigDecimal amount, String currency) {
         String sender =
-                userRepository.findById(senderUserId).map(User::fullName).orElse("Someone");
+                userDirectory.findById(senderUserId).map(UserAccount::fullName).orElse("Someone");
         String body = sender + " sent you "
                 + amount.setScale(2, RoundingMode.UNNECESSARY).toPlainString() + " " + currency + ".";
         String trimmedBody = body.length() > 255 ? body.substring(0, 255) : body;
         return notificationRepository.insertIfAbsent(
                 recipientUserId, Notification.TRANSFER_RECEIVED, "Money received", trimmedBody, transferId);
+    }
+
+    @Override
+    @Transactional
+    public void notifyOnce(UUID userId, String type, String title, String body, UUID referenceId) {
+        notificationRepository.insertIfAbsent(userId, type, title, body, referenceId);
     }
 
     @Transactional(readOnly = true)

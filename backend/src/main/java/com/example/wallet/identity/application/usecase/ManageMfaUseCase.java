@@ -1,12 +1,12 @@
 package com.example.wallet.identity.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.identity.api.MfaException;
 import com.example.wallet.identity.application.port.out.MfaRepository;
 import com.example.wallet.identity.application.port.out.PasswordHasher;
 import com.example.wallet.identity.application.port.out.SecretCipher;
 import com.example.wallet.identity.application.port.out.UserRepository;
-import com.example.wallet.identity.domain.exception.MfaException;
 import com.example.wallet.identity.domain.exception.MfaStateException;
 import com.example.wallet.identity.domain.exception.PasswordChangeRejectedException;
 import com.example.wallet.identity.domain.model.Totp;
@@ -35,7 +35,7 @@ public class ManageMfaUseCase {
     private final MfaVerifier mfaVerifier;
     private final UserRepository userRepository;
     private final PasswordHasher passwordHasher;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
@@ -45,14 +45,14 @@ public class ManageMfaUseCase {
             MfaVerifier mfaVerifier,
             UserRepository userRepository,
             PasswordHasher passwordHasher,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             Clock clock) {
         this.mfaRepository = mfaRepository;
         this.secretCipher = secretCipher;
         this.mfaVerifier = mfaVerifier;
         this.userRepository = userRepository;
         this.passwordHasher = passwordHasher;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.clock = clock;
     }
 
@@ -99,7 +99,7 @@ public class ManageMfaUseCase {
                 codes.stream()
                         .map(c -> RequestHashUtil.sha256Hex(MfaVerifier.normalizeRecoveryCode(c)))
                         .toList());
-        auditLogRepository.insert(new AuditLog(userId, "MFA_ENABLED", "USER", userId, requestId, null));
+        auditTrail.record(new AuditLog(userId, "MFA_ENABLED", "USER", userId, requestId, null));
         return codes;
     }
 
@@ -117,7 +117,7 @@ public class ManageMfaUseCase {
             throw MfaException.invalid();
         }
         mfaRepository.deleteTotp(userId);
-        auditLogRepository.insert(new AuditLog(userId, "MFA_DISABLED", "USER", userId, requestId, null));
+        auditTrail.record(new AuditLog(userId, "MFA_DISABLED", "USER", userId, requestId, null));
     }
 
     private User user(UUID userId) {

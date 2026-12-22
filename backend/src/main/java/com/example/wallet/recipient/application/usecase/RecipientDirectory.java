@@ -1,8 +1,7 @@
 package com.example.wallet.recipient.application.usecase;
 
-import com.example.wallet.identity.application.port.out.UserRepository;
-import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.identity.domain.model.UserProfile;
+import com.example.wallet.identity.api.UserAccount;
+import com.example.wallet.identity.api.UserDirectory;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.recipient.application.port.out.BankCatalog;
@@ -30,17 +29,17 @@ public class RecipientDirectory {
     private final BankCatalog bankCatalog;
     private final PaymentAliasRepository paymentAliasRepository;
     private final WalletAccounts walletAccounts;
-    private final UserRepository userRepository;
+    private final UserDirectory userDirectory;
 
     public RecipientDirectory(
             BankCatalog bankCatalog,
             PaymentAliasRepository paymentAliasRepository,
             WalletAccounts walletAccounts,
-            UserRepository userRepository) {
+            UserDirectory userDirectory) {
         this.bankCatalog = bankCatalog;
         this.paymentAliasRepository = paymentAliasRepository;
         this.walletAccounts = walletAccounts;
-        this.userRepository = userRepository;
+        this.userDirectory = userDirectory;
     }
 
     /** Validates the raw input and returns its normalized form. */
@@ -68,7 +67,7 @@ public class RecipientDirectory {
     /** @throws ResourceNotFoundException {@code RECIPIENT_NOT_FOUND} if nobody owns the address */
     public ResolvedRecipient resolve(RecipientRef ref) {
         if (ref.type() == RecipientRef.Type.EMAIL) {
-            User user = userRepository
+            UserAccount user = userDirectory
                     .findByEmail(ref.value())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "RECIPIENT_NOT_FOUND", "Recipient '" + ref.value() + "' was not found."));
@@ -86,7 +85,7 @@ public class RecipientDirectory {
         Wallet wallet = walletAccounts
                 .findById(alias.walletId())
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Recipient wallet not found."));
-        User user = userRepository
+        UserAccount user = userDirectory
                 .findById(wallet.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("RECIPIENT_NOT_FOUND", "Recipient not found."));
         return new ResolvedRecipient(user, wallet.id(), ref, display(ref));
@@ -94,10 +93,7 @@ public class RecipientDirectory {
 
     public RecipientPreview preview(ResolvedRecipient recipient) {
         RecipientRef ref = recipient.ref();
-        String avatarUrl = userRepository
-                .findProfileById(recipient.user().id())
-                .map(UserProfile::avatarUrl)
-                .orElse(null);
+        String avatarUrl = userDirectory.findAvatarUrl(recipient.user().id()).orElse(null);
         return new RecipientPreview(
                 ref.type(),
                 ref.bankCode(),

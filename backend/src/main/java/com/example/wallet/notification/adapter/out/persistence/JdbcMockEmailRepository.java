@@ -1,6 +1,6 @@
 package com.example.wallet.notification.adapter.out.persistence;
 
-import com.example.wallet.notification.application.port.out.EmailSender;
+import com.example.wallet.notification.api.EmailSender;
 import com.example.wallet.notification.application.port.out.MockMailboxRepository;
 import com.example.wallet.notification.domain.model.MockEmail;
 import java.time.Instant;

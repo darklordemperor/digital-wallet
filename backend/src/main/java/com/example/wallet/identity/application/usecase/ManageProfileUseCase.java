@@ -1,7 +1,7 @@
 package com.example.wallet.identity.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.UserProfile;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
@@ -19,11 +19,11 @@ public class ManageProfileUseCase {
             List.of("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,");
 
     private final UserRepository userRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
 
-    public ManageProfileUseCase(UserRepository userRepository, AuditLogRepository auditLogRepository) {
+    public ManageProfileUseCase(UserRepository userRepository, AuditTrail auditTrail) {
         this.userRepository = userRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
     }
 
     @Transactional(readOnly = true)
@@ -51,7 +51,7 @@ public class ManageProfileUseCase {
         String fullName = lastName == null ? firstName : firstName + " " + lastName;
 
         UserProfile updated = userRepository.updateProfile(userId, firstName, lastName, nickname, fullName, avatarUrl);
-        auditLogRepository.insert(new AuditLog(userId, "PROFILE_UPDATED", "USER", userId, requestId, "{}"));
+        auditTrail.record(new AuditLog(userId, "PROFILE_UPDATED", "USER", userId, requestId, "{}"));
         return updated;
     }
 

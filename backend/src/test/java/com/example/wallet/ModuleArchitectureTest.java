@@ -44,7 +44,7 @@ class ModuleArchitectureTest {
     private static final String CONFIG = ROOT + "config..";
 
     /** Modules that other code may use only through their {@code api} package. */
-    private static final List<String> MODULES_WITH_API = List.of("ledger");
+    private static final List<String> MODULES_WITH_API = List.of("ledger", "audit", "identity", "notification");
 
     private static JavaClasses importedClasses;
 
@@ -96,10 +96,22 @@ class ModuleArchitectureTest {
     void moduleShouldOnlyBeUsedThroughItsApi(String module) {
         noClasses()
                 .that()
-                .resideOutsideOfPackage(ROOT + module + "..")
+                .resideOutsideOfPackages(ROOT + module + "..", CONFIG)
                 .should()
                 .dependOnClassesThat(
                         resideInAPackage(ROOT + module + "..").and(not(resideInAPackage(ROOT + module + ".api.."))))
+                .check(importedClasses);
+    }
+
+    /** {@code config} wires filters, settings and error responses, but it must not run a module's logic directly. */
+    @ParameterizedTest
+    @MethodSource("modulesWithApi")
+    void configShouldNotUseTheApplicationLayerOf(String module) {
+        noClasses()
+                .that()
+                .resideInAPackage(CONFIG)
+                .should()
+                .dependOnClassesThat(resideInAPackage(ROOT + module + ".application.."))
                 .check(importedClasses);
     }
 

@@ -2,7 +2,7 @@ package com.example.wallet.admin.application.port.out;
 
 import com.example.wallet.admin.domain.model.AdminTransactionView;
 import com.example.wallet.admin.domain.model.AdminWalletView;
-import com.example.wallet.audit.domain.model.AuditLogView;
+import com.example.wallet.admin.domain.model.AuditLogView;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.time.Instant;
 import java.util.UUID;

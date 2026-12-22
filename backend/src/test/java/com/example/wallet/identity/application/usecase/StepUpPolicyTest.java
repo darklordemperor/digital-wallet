@@ -8,7 +8,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.identity.domain.exception.MfaException;
+import com.example.wallet.identity.api.MfaException;
 import com.example.wallet.shared.domain.exception.DomainException;
 import java.math.BigDecimal;
 import java.util.UUID;

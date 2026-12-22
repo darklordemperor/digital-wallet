@@ -1,7 +1,7 @@
 package com.example.wallet.risk.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.ledger.api.WalletStatusControl;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
@@ -29,19 +29,19 @@ public class RiskAlertUseCase {
 
     private final RiskAlertRepository riskAlertRepository;
     private final WalletStatusControl walletStatusControl;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final WalletAccounts walletAccounts;
     private final BigDecimal defaultDailyLimit;
 
     public RiskAlertUseCase(
             RiskAlertRepository riskAlertRepository,
             WalletStatusControl walletStatusControl,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             WalletAccounts walletAccounts,
             @Value("${wallet.transfer.daily-limit:50000.00}") BigDecimal defaultDailyLimit) {
         this.riskAlertRepository = riskAlertRepository;
         this.walletStatusControl = walletStatusControl;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.walletAccounts = walletAccounts;
         this.defaultDailyLimit = defaultDailyLimit;
     }
@@ -97,8 +97,7 @@ public class RiskAlertUseCase {
             return alert;
         }
         RiskAlert resolved = riskAlertRepository.resolve(alertId, "DISMISSED", adminUserId);
-        auditLogRepository.insert(
-                new AuditLog(adminUserId, "RISK_ALERT_DISMISSED", "RISK_ALERT", alertId, requestId, "{}"));
+        auditTrail.record(new AuditLog(adminUserId, "RISK_ALERT_DISMISSED", "RISK_ALERT", alertId, requestId, "{}"));
         return resolved;
     }
 
@@ -110,8 +109,7 @@ public class RiskAlertUseCase {
         walletStatusControl.changeStatus(
                 adminUserId, alert.walletId(), "FROZEN", "Frozen via risk alert " + alert.ruleCode(), requestId);
         RiskAlert resolved = riskAlertRepository.resolve(alertId, "ACTIONED", adminUserId);
-        auditLogRepository.insert(
-                new AuditLog(adminUserId, "RISK_ALERT_ACTIONED", "RISK_ALERT", alertId, requestId, "{}"));
+        auditTrail.record(new AuditLog(adminUserId, "RISK_ALERT_ACTIONED", "RISK_ALERT", alertId, requestId, "{}"));
         return resolved;
     }
 }

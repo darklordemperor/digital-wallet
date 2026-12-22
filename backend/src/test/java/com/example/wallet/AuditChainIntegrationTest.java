@@ -3,10 +3,10 @@ package com.example.wallet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.api.AuditChainVerification;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.audit.application.usecase.AuditChainUseCase;
-import com.example.wallet.audit.domain.model.AuditChainVerification;
-import com.example.wallet.audit.domain.model.AuditLog;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +23,7 @@ class AuditChainIntegrationTest {
     private AuditChainUseCase auditChainUseCase;
 
     @Autowired
-    private AuditLogRepository auditLogRepository;
+    private AuditTrail auditTrail;
 
     @Autowired
     private JdbcClient jdbcClient;
@@ -32,8 +32,7 @@ class AuditChainIntegrationTest {
     void sealedChainShouldVerifyAndDetectEditsAndDeletions() {
         UUID entityId = UUID.randomUUID();
         for (int i = 0; i < 3; i++) {
-            auditLogRepository.insert(
-                    new AuditLog(null, "CHAIN_TEST", "TEST", entityId, "req-" + i, "{\"step\":" + i + "}"));
+            auditTrail.record(new AuditLog(null, "CHAIN_TEST", "TEST", entityId, "req-" + i, "{\"step\":" + i + "}"));
         }
         auditChainUseCase.sealPending(Integer.MAX_VALUE);
 
@@ -109,7 +108,7 @@ class AuditChainIntegrationTest {
     void newRowsShouldContinueTheExistingChain() {
         auditChainUseCase.sealPending(Integer.MAX_VALUE);
         long headBefore = head();
-        auditLogRepository.insert(new AuditLog(null, "CHAIN_TEST", "TEST", UUID.randomUUID(), null, "{}"));
+        auditTrail.record(new AuditLog(null, "CHAIN_TEST", "TEST", UUID.randomUUID(), null, "{}"));
 
         assertThat(auditChainUseCase.sealPending(Integer.MAX_VALUE)).isEqualTo(1);
         assertThat(head()).isEqualTo(headBefore + 1);

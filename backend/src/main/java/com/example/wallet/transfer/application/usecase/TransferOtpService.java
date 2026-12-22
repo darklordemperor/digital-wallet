@@ -1,11 +1,11 @@
 package com.example.wallet.transfer.application.usecase;
 
-import com.example.wallet.identity.application.port.out.UserRepository;
-import com.example.wallet.identity.application.usecase.MfaVerifier;
-import com.example.wallet.identity.application.usecase.StepUpPolicy;
-import com.example.wallet.identity.domain.exception.MfaException;
-import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.notification.application.port.out.EmailSender;
+import com.example.wallet.identity.api.MfaException;
+import com.example.wallet.identity.api.MfaVerification;
+import com.example.wallet.identity.api.StepUpCheck;
+import com.example.wallet.identity.api.UserAccount;
+import com.example.wallet.identity.api.UserDirectory;
+import com.example.wallet.notification.api.EmailSender;
 import com.example.wallet.recipient.application.usecase.RecipientDirectory;
 import com.example.wallet.recipient.application.usecase.ResolvedRecipient;
 import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
@@ -42,10 +42,10 @@ public class TransferOtpService {
 
     private final TransferOtpRepository otpRepository;
     private final EmailSender emailSender;
-    private final UserRepository userRepository;
+    private final UserDirectory userDirectory;
     private final RecipientDirectory recipientDirectory;
-    private final MfaVerifier mfaVerifier;
-    private final StepUpPolicy stepUpPolicy;
+    private final MfaVerification mfaVerification;
+    private final StepUpCheck stepUpCheck;
     private final Clock clock;
     private final boolean otpRequired;
     private final SecureRandom random = new SecureRandom();
@@ -53,18 +53,18 @@ public class TransferOtpService {
     public TransferOtpService(
             TransferOtpRepository otpRepository,
             EmailSender emailSender,
-            UserRepository userRepository,
+            UserDirectory userDirectory,
             RecipientDirectory recipientDirectory,
-            MfaVerifier mfaVerifier,
-            StepUpPolicy stepUpPolicy,
+            MfaVerification mfaVerification,
+            StepUpCheck stepUpCheck,
             Clock clock,
             @Value("${wallet.transfer.otp-required:true}") boolean otpRequired) {
         this.otpRepository = otpRepository;
         this.emailSender = emailSender;
-        this.userRepository = userRepository;
+        this.userDirectory = userDirectory;
         this.recipientDirectory = recipientDirectory;
-        this.mfaVerifier = mfaVerifier;
-        this.stepUpPolicy = stepUpPolicy;
+        this.mfaVerification = mfaVerification;
+        this.stepUpCheck = stepUpCheck;
         this.clock = clock;
         this.otpRequired = otpRequired;
     }
@@ -82,7 +82,7 @@ public class TransferOtpService {
     @Transactional
     public OtpRequest request(UUID userId, RecipientRef recipient, BigDecimal rawAmount) {
         BigDecimal amount = RequestHashUtil.normalizeMoney(rawAmount);
-        User user = userRepository
+        UserAccount user = userDirectory
                 .findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         ResolvedRecipient resolved = recipientDirectory.resolve(recipient);
@@ -92,7 +92,7 @@ public class TransferOtpService {
         if (!otpRequired) {
             return new OtpRequest(Method.NONE, null, null, null, 0);
         }
-        if (mfaVerifier.isEnabled(userId)) {
+        if (mfaVerification.isEnabled(userId)) {
             return new OtpRequest(Method.TOTP, null, null, null, TTL.toSeconds());
         }
 
@@ -119,14 +119,14 @@ public class TransferOtpService {
      */
     public void authorize(UUID userId, RecipientRef recipient, BigDecimal amount, UUID challengeId, String otp) {
         if (!otpRequired) {
-            stepUpPolicy.check(userId, amount, otp);
+            stepUpCheck.check(userId, amount, otp);
             return;
         }
-        if (mfaVerifier.isEnabled(userId)) {
+        if (mfaVerification.isEnabled(userId)) {
             if (otp == null || otp.isBlank()) {
                 throw MfaException.required();
             }
-            if (!mfaVerifier.verify(userId, otp)) {
+            if (!mfaVerification.verify(userId, otp)) {
                 throw MfaException.invalid();
             }
             return;

@@ -1,7 +1,7 @@
 package com.example.wallet.ledger.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletStatusControl;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
@@ -20,11 +20,11 @@ public class ChangeWalletStatusUseCase implements WalletStatusControl {
     private static final Set<String> ALLOWED_STATUSES = Set.of("ACTIVE", "FROZEN");
 
     private final WalletRepository walletRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
 
-    public ChangeWalletStatusUseCase(WalletRepository walletRepository, AuditLogRepository auditLogRepository) {
+    public ChangeWalletStatusUseCase(WalletRepository walletRepository, AuditTrail auditTrail) {
         this.walletRepository = walletRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
     }
 
     /**
@@ -52,7 +52,7 @@ public class ChangeWalletStatusUseCase implements WalletStatusControl {
         String action = "FROZEN".equals(status) ? "WALLET_FROZEN" : "WALLET_UNFROZEN";
         String metadataJson = "{\"from\":\"" + wallet.status() + "\",\"to\":\"" + status + "\",\"reason\":\""
                 + escapeJson(reason) + "\"}";
-        auditLogRepository.insert(new AuditLog(adminUserId, action, "WALLET", walletId, requestId, metadataJson));
+        auditTrail.record(new AuditLog(adminUserId, action, "WALLET", walletId, requestId, metadataJson));
         return updated;
     }
 

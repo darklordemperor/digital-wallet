@@ -1,7 +1,7 @@
 package com.example.wallet.transfer.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.shared.application.usecase.JsonText;
@@ -21,13 +21,12 @@ public class DailyLimitUseCase {
     private static final BigDecimal MAX_LIMIT = new BigDecimal("10000000.00");
 
     private final WalletAccounts walletAccounts;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final DailyTransferLimitPolicy policy;
 
-    public DailyLimitUseCase(
-            WalletAccounts walletAccounts, AuditLogRepository auditLogRepository, DailyTransferLimitPolicy policy) {
+    public DailyLimitUseCase(WalletAccounts walletAccounts, AuditTrail auditTrail, DailyTransferLimitPolicy policy) {
         this.walletAccounts = walletAccounts;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.policy = policy;
     }
 
@@ -60,7 +59,7 @@ public class DailyLimitUseCase {
 
         String metadata = "{\"from\":" + json(previous.orElse(null)) + ",\"to\":" + json(limit) + ",\"reason\":\""
                 + JsonText.escape(reason) + "\"}";
-        auditLogRepository.insert(
+        auditTrail.record(
                 new AuditLog(adminUserId, "WALLET_DAILY_LIMIT_CHANGED", "WALLET", walletId, requestId, metadata));
         return policy.status(walletId);
     }

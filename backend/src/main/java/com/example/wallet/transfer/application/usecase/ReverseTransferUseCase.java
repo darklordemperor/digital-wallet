@@ -1,11 +1,11 @@
 package com.example.wallet.transfer.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.LedgerPosting;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
-import com.example.wallet.notification.application.port.out.NotificationRepository;
+import com.example.wallet.notification.api.UserNotifier;
 import com.example.wallet.shared.application.observability.TrackExecutionTime;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
 import com.example.wallet.shared.application.usecase.JsonText;
@@ -39,8 +39,8 @@ public class ReverseTransferUseCase {
     private final TransferReversalRepository reversalRepository;
     private final WalletAccounts walletAccounts;
     private final LedgerPosting ledgerPosting;
-    private final AuditLogRepository auditLogRepository;
-    private final NotificationRepository notificationRepository;
+    private final AuditTrail auditTrail;
+    private final UserNotifier userNotifier;
     private final OutboxEventRepository outboxEventRepository;
 
     public ReverseTransferUseCase(
@@ -48,15 +48,15 @@ public class ReverseTransferUseCase {
             TransferReversalRepository reversalRepository,
             WalletAccounts walletAccounts,
             LedgerPosting ledgerPosting,
-            AuditLogRepository auditLogRepository,
-            NotificationRepository notificationRepository,
+            AuditTrail auditTrail,
+            UserNotifier userNotifier,
             OutboxEventRepository outboxEventRepository) {
         this.transferRepository = transferRepository;
         this.reversalRepository = reversalRepository;
         this.walletAccounts = walletAccounts;
         this.ledgerPosting = ledgerPosting;
-        this.auditLogRepository = auditLogRepository;
-        this.notificationRepository = notificationRepository;
+        this.auditTrail = auditTrail;
+        this.userNotifier = userNotifier;
         this.outboxEventRepository = outboxEventRepository;
     }
 
@@ -102,8 +102,7 @@ public class ReverseTransferUseCase {
         String metadata = "{\"reversalId\":\"" + reversal.id() + "\",\"amount\":\"" + amount.toPlainString()
                 + "\",\"fromWalletId\":\"" + recipient.id() + "\",\"toWalletId\":\"" + sender.id()
                 + "\",\"reason\":\"" + JsonText.escape(reason) + "\"}";
-        auditLogRepository.insert(
-                new AuditLog(adminUserId, "TRANSFER_REVERSED", "TRANSFER", transferId, requestId, metadata));
+        auditTrail.record(new AuditLog(adminUserId, "TRANSFER_REVERSED", "TRANSFER", transferId, requestId, metadata));
 
         String outboxPayload = "{\"reversalId\":\"" + reversal.id()
                 + "\",\"transferId\":\"" + transferId
@@ -114,13 +113,13 @@ public class ReverseTransferUseCase {
         outboxEventRepository.insert("REVERSAL", reversal.id(), "wallet.transfer.reversed", outboxPayload);
 
         String amountText = amount.toPlainString() + " THB";
-        notificationRepository.insertIfAbsent(
+        userNotifier.notifyOnce(
                 sender.userId(),
                 NOTIFICATION_TYPE,
                 "Transfer reversed",
                 amountText + " was returned to your wallet by support.",
                 reversal.id());
-        notificationRepository.insertIfAbsent(
+        userNotifier.notifyOnce(
                 recipient.userId(),
                 NOTIFICATION_TYPE,
                 "Transfer reversed",

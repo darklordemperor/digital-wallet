@@ -1,7 +1,7 @@
 package com.example.wallet.payment.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.LedgerPosting;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
@@ -25,19 +25,19 @@ public class TopupUseCase {
     private final WalletAccounts walletAccounts;
     private final TopupRepository topupRepository;
     private final LedgerPosting ledgerPosting;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final WalletMetrics walletMetrics;
 
     public TopupUseCase(
             WalletAccounts walletAccounts,
             TopupRepository topupRepository,
             LedgerPosting ledgerPosting,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             WalletMetrics walletMetrics) {
         this.walletAccounts = walletAccounts;
         this.topupRepository = topupRepository;
         this.ledgerPosting = ledgerPosting;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.walletMetrics = walletMetrics;
     }
 
@@ -80,8 +80,7 @@ public class TopupUseCase {
         String metadataJson = "{\"walletId\":\"" + wallet.id()
                 + "\",\"amount\":\"" + amount.toPlainString()
                 + "\",\"balanceAfter\":\"" + updatedWallet.balance().toPlainString() + "\"}";
-        auditLogRepository.insert(
-                new AuditLog(userId, "TOPUP_COMPLETED", "TOPUP", topup.id(), requestId, metadataJson));
+        auditTrail.record(new AuditLog(userId, "TOPUP_COMPLETED", "TOPUP", topup.id(), requestId, metadataJson));
         walletMetrics.topupCompleted(amount);
 
         return new TopupResult(

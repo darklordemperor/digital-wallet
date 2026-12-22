@@ -1,7 +1,7 @@
 package com.example.wallet.reporting.adapter.in.web;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.reporting.adapter.in.batch.MonthlyStatementJobConfig;
 import com.example.wallet.reporting.adapter.in.batch.StatementJobRunner;
 import com.example.wallet.shared.config.RequestIdFilter;
@@ -30,11 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class StatementJobAdminController {
 
     private final StatementJobRunner runner;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
 
-    public StatementJobAdminController(StatementJobRunner runner, AuditLogRepository auditLogRepository) {
+    public StatementJobAdminController(StatementJobRunner runner, AuditTrail auditTrail) {
         this.runner = runner;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
     }
 
     @GetMapping
@@ -48,7 +48,7 @@ public class StatementJobAdminController {
             summary = "Run the statement job for a closed month, or resume it from its checkpoint after a failure",
             description = "Runs synchronously. A month that already completed is not run again.")
     public StatementJobResponse run(@AuthenticationPrincipal AuthenticatedUser admin, @RequestParam YearMonth month) {
-        auditLogRepository.insert(new AuditLog(
+        auditTrail.record(new AuditLog(
                 admin.userId(),
                 "STATEMENT_JOB_RUN",
                 "STATEMENT_JOB",

@@ -9,8 +9,8 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.ledger.api.LedgerPosting;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
@@ -38,10 +38,10 @@ class TopupUseCaseTest {
     private final WalletAccounts walletAccounts = mock(WalletAccounts.class);
     private final TopupRepository topupRepository = mock(TopupRepository.class);
     private final LedgerPosting ledgerPosting = mock(LedgerPosting.class);
-    private final AuditLogRepository auditLogRepository = mock(AuditLogRepository.class);
+    private final AuditTrail auditTrail = mock(AuditTrail.class);
     private final WalletMetrics walletMetrics = mock(WalletMetrics.class);
     private final TopupUseCase useCase =
-            new TopupUseCase(walletAccounts, topupRepository, ledgerPosting, auditLogRepository, walletMetrics);
+            new TopupUseCase(walletAccounts, topupRepository, ledgerPosting, auditTrail, walletMetrics);
 
     @Test
     void shouldCreditWalletWriteLedgerAuditAndMetric() {
@@ -64,7 +64,7 @@ class TopupUseCaseTest {
                 .insert(WALLET_ID, "key-1", RequestHashUtil.sha256Hex("TOPUP|250.50"), new BigDecimal("250.50"));
         then(ledgerPosting).should().postTopup(wallet("100.00", "ACTIVE"), new BigDecimal("250.50"), TOPUP_ID);
         ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
-        then(auditLogRepository).should().insert(audit.capture());
+        then(auditTrail).should().record(audit.capture());
         assertThat(audit.getValue().action()).isEqualTo("TOPUP_COMPLETED");
         assertThat(audit.getValue().metadataJson()).contains("\"amount\":\"250.50\"", "\"balanceAfter\":\"350.50\"");
         then(walletMetrics).should().topupCompleted(new BigDecimal("250.50"));

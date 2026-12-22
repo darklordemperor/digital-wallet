@@ -1,9 +1,9 @@
 package com.example.wallet.transfer.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.identity.application.port.out.UserRepository;
-import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.identity.api.UserAccount;
+import com.example.wallet.identity.api.UserDirectory;
 import com.example.wallet.ledger.api.InsufficientBalanceException;
 import com.example.wallet.ledger.api.LedgerPosting;
 import com.example.wallet.ledger.api.Wallet;
@@ -36,11 +36,11 @@ public class TransferUseCase {
 
     private static final String OUTBOX_EVENT_TYPE = "wallet.transfer.completed";
 
-    private final UserRepository userRepository;
+    private final UserDirectory userDirectory;
     private final WalletAccounts walletAccounts;
     private final TransferRepository transferRepository;
     private final LedgerPosting ledgerPosting;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final OutboxEventRepository outboxEventRepository;
     private final WalletMetrics walletMetrics;
     private final DailyTransferLimitPolicy dailyTransferLimitPolicy;
@@ -48,11 +48,11 @@ public class TransferUseCase {
     private final TransferOtpService transferOtpService;
 
     public TransferUseCase(
-            UserRepository userRepository,
+            UserDirectory userDirectory,
             WalletAccounts walletAccounts,
             TransferRepository transferRepository,
             LedgerPosting ledgerPosting,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             OutboxEventRepository outboxEventRepository,
             WalletMetrics walletMetrics,
             DailyTransferLimitPolicy dailyTransferLimitPolicy,
@@ -61,11 +61,11 @@ public class TransferUseCase {
         this.transferOtpService = transferOtpService;
         this.dailyTransferLimitPolicy = dailyTransferLimitPolicy;
         this.recipientDirectory = recipientDirectory;
-        this.userRepository = userRepository;
+        this.userDirectory = userDirectory;
         this.walletAccounts = walletAccounts;
         this.transferRepository = transferRepository;
         this.ledgerPosting = ledgerPosting;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.outboxEventRepository = outboxEventRepository;
         this.walletMetrics = walletMetrics;
     }
@@ -129,12 +129,12 @@ public class TransferUseCase {
         String requestHash = RequestHashUtil.sha256Hex(
                 "TRANSFER|" + recipientKey + "|" + amount.toPlainString() + "|" + canonicalNote);
 
-        User senderUser = userRepository
+        UserAccount senderUser = userDirectory
                 .findById(senderUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "Sender user not found."));
 
         ResolvedRecipient resolved = recipientDirectory.resolve(recipient);
-        User recipientUser = resolved.user();
+        UserAccount recipientUser = resolved.user();
 
         if (senderUser.id().equals(recipientUser.id())) {
             throw new SelfTransferNotAllowedException();
@@ -213,7 +213,7 @@ public class TransferUseCase {
                 + "\"amount\":\"" + amount.toPlainString() + "\","
                 + "\"senderBalanceAfter\":\"" + updatedSender.balance().toPlainString() + "\""
                 + "}";
-        auditLogRepository.insert(new AuditLog(
+        auditTrail.record(new AuditLog(
                 senderUser.id(), "TRANSFER_COMPLETED", "TRANSFER", transfer.id(), requestId, auditMetadata));
 
         String outboxPayload = "{"

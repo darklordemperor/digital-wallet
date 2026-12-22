@@ -1,6 +1,6 @@
 package com.example.wallet.transfer.domain.exception;
 
-import com.example.wallet.identity.domain.exception.MfaException;
+import com.example.wallet.identity.api.MfaException;
 
 /** 403 on transfers: the per-transfer one-time code is missing, wrong, or no longer usable. */
 public class TransferOtpException extends MfaException {

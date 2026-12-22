@@ -3,9 +3,9 @@ package com.example.wallet.admin.adapter.in.web;
 import com.example.wallet.admin.application.usecase.AdminQueryUseCase;
 import com.example.wallet.admin.domain.model.AdminTransactionView;
 import com.example.wallet.admin.domain.model.AdminWalletView;
-import com.example.wallet.audit.application.usecase.AuditChainUseCase;
-import com.example.wallet.audit.domain.model.AuditChainVerification;
-import com.example.wallet.audit.domain.model.AuditLogView;
+import com.example.wallet.admin.domain.model.AuditLogView;
+import com.example.wallet.audit.api.AuditChain;
+import com.example.wallet.audit.api.AuditChainVerification;
 import com.example.wallet.ledger.api.LedgerReconciliation;
 import com.example.wallet.ledger.api.ReconciliationReport;
 import com.example.wallet.ledger.api.Wallet;
@@ -70,7 +70,7 @@ public class AdminController {
     private final ReverseTransferUseCase reverseTransferUseCase;
     private final CardTopupUseCase cardTopupUseCase;
     private final RiskAlertUseCase riskAlertUseCase;
-    private final AuditChainUseCase auditChainUseCase;
+    private final AuditChain auditChain;
     private final MonthlySummaryCache monthlySummaryCache;
 
     public AdminController(
@@ -81,7 +81,7 @@ public class AdminController {
             ReverseTransferUseCase reverseTransferUseCase,
             CardTopupUseCase cardTopupUseCase,
             RiskAlertUseCase riskAlertUseCase,
-            AuditChainUseCase auditChainUseCase,
+            AuditChain auditChain,
             MonthlySummaryCache monthlySummaryCache) {
         this.reverseTransferUseCase = reverseTransferUseCase;
         this.ledgerReconciliation = ledgerReconciliation;
@@ -90,7 +90,7 @@ public class AdminController {
         this.dailyLimitUseCase = dailyLimitUseCase;
         this.cardTopupUseCase = cardTopupUseCase;
         this.riskAlertUseCase = riskAlertUseCase;
-        this.auditChainUseCase = auditChainUseCase;
+        this.auditChain = auditChain;
         this.monthlySummaryCache = monthlySummaryCache;
     }
 
@@ -221,8 +221,8 @@ public class AdminController {
             summary = "Seal pending audit rows, then verify the tamper-evident audit hash chain",
             description = "Walks every sealed row in one snapshot and reports the first broken link, if any.")
     public AuditChainVerification verifyAuditChain() {
-        auditChainUseCase.sealPending(Integer.MAX_VALUE);
-        return auditChainUseCase.verify();
+        auditChain.sealPending(Integer.MAX_VALUE);
+        return auditChain.verify();
     }
 
     @GetMapping("/audit-logs")

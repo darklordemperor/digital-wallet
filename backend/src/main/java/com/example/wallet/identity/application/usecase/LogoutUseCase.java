@@ -1,7 +1,7 @@
 package com.example.wallet.identity.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.identity.application.port.out.RefreshTokenRepository;
 import com.example.wallet.identity.application.port.out.TokenService;
 import com.example.wallet.identity.domain.model.RefreshToken;
@@ -19,17 +19,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class LogoutUseCase {
 
     private final RefreshTokenRepository refreshTokenRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final TokenService tokenService;
     private final Clock clock;
 
     public LogoutUseCase(
             RefreshTokenRepository refreshTokenRepository,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             TokenService tokenService,
             Clock clock) {
         this.refreshTokenRepository = refreshTokenRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.tokenService = tokenService;
         this.clock = clock;
     }
@@ -43,7 +43,7 @@ public class LogoutUseCase {
         }
         RefreshToken token = stored.get();
         refreshTokenRepository.revoke(token.id(), Instant.now(clock));
-        auditLogRepository.insert(
+        auditTrail.record(
                 new AuditLog(token.userId(), "USER_LOGGED_OUT", "REFRESH_TOKEN", token.id(), requestId, "{}"));
     }
 }

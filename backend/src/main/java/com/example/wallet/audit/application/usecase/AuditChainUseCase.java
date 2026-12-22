@@ -1,9 +1,10 @@
 package com.example.wallet.audit.application.usecase;
 
+import com.example.wallet.audit.api.AuditChain;
+import com.example.wallet.audit.api.AuditChainVerification;
 import com.example.wallet.audit.application.port.out.AuditChainHasher;
 import com.example.wallet.audit.application.port.out.AuditChainRepository;
 import com.example.wallet.audit.domain.model.AuditChainRow;
-import com.example.wallet.audit.domain.model.AuditChainVerification;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
 import java.security.MessageDigest;
 import java.time.Clock;
@@ -16,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Seals new audit rows into the HMAC hash chain and verifies the whole chain. */
 @Service
-public class AuditChainUseCase {
+public class AuditChainUseCase implements AuditChain {
 
     private static final Logger log = LoggerFactory.getLogger(AuditChainUseCase.class);
     static final int BATCH_SIZE = 500;
@@ -34,10 +35,7 @@ public class AuditChainUseCase {
         this.clock = clock;
     }
 
-    /**
-     * Links up to {@code maxRows} unsealed rows after the current head. Returns how many were sealed
-     * (0 when another instance holds the sealer lock).
-     */
+    @Override
     @Transactional
     public int sealPending(int maxRows) {
         if (!repository.tryLockSealer()) {
@@ -63,7 +61,7 @@ public class AuditChainUseCase {
         return sealed;
     }
 
-    /** Walks the chain from position 1 in one snapshot; stops at the first broken link. */
+    @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public AuditChainVerification verify() {
         long checked = 0;

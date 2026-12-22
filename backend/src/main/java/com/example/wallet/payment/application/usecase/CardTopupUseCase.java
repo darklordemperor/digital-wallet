@@ -1,16 +1,16 @@
 package com.example.wallet.payment.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.identity.application.port.out.UserRepository;
-import com.example.wallet.identity.domain.exception.InvalidCredentialsException;
-import com.example.wallet.identity.domain.exception.MfaException;
-import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.identity.api.InvalidCredentialsException;
+import com.example.wallet.identity.api.MfaException;
+import com.example.wallet.identity.api.UserAccount;
+import com.example.wallet.identity.api.UserDirectory;
 import com.example.wallet.ledger.api.LedgerPosting;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.ledger.api.WalletFrozenException;
-import com.example.wallet.notification.application.port.out.EmailSender;
+import com.example.wallet.notification.api.EmailSender;
 import com.example.wallet.payment.application.port.out.CardTopupIntentRepository;
 import com.example.wallet.payment.application.port.out.SavedCardRepository;
 import com.example.wallet.payment.application.port.out.TopupRepository;
@@ -55,11 +55,11 @@ public class CardTopupUseCase {
     private static final String REF_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
     private final SecureRandom random = new SecureRandom();
-    private final UserRepository userRepository;
+    private final UserDirectory userDirectory;
     private final WalletAccounts walletAccounts;
     private final TopupRepository topupRepository;
     private final LedgerPosting ledgerPosting;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final SavedCardRepository savedCardRepository;
     private final CardTopupIntentRepository intentRepository;
     private final WebhookDeliveryRepository webhookDeliveryRepository;
@@ -69,11 +69,11 @@ public class CardTopupUseCase {
     private final String webhookSecret;
 
     public CardTopupUseCase(
-            UserRepository userRepository,
+            UserDirectory userDirectory,
             WalletAccounts walletAccounts,
             TopupRepository topupRepository,
             LedgerPosting ledgerPosting,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             SavedCardRepository savedCardRepository,
             CardTopupIntentRepository intentRepository,
             WebhookDeliveryRepository webhookDeliveryRepository,
@@ -81,11 +81,11 @@ public class CardTopupUseCase {
             WalletMetrics walletMetrics,
             Clock clock,
             @Value("${wallet.payment-gateway.webhook-secret}") String webhookSecret) {
-        this.userRepository = userRepository;
+        this.userDirectory = userDirectory;
         this.walletAccounts = walletAccounts;
         this.topupRepository = topupRepository;
         this.ledgerPosting = ledgerPosting;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.savedCardRepository = savedCardRepository;
         this.intentRepository = intentRepository;
         this.webhookDeliveryRepository = webhookDeliveryRepository;
@@ -165,7 +165,7 @@ public class CardTopupUseCase {
         BigDecimal amount = RequestHashUtil.normalizeMoney(cmd.amount());
         String trimmedKey = idempotencyKey.trim();
 
-        User user = userRepository
+        UserAccount user = userDirectory
                 .findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         Wallet wallet = walletAccounts
@@ -218,7 +218,7 @@ public class CardTopupUseCase {
                 + "Reference: " + otpRef + ". Expires in 5 minutes.";
         emailSender.send(userId, user.email(), subject, body);
 
-        auditLogRepository.insert(new AuditLog(
+        auditTrail.record(new AuditLog(
                 userId,
                 "CARD_TOPUP_INITIATED",
                 "CARD_TOPUP_INTENT",
@@ -232,7 +232,7 @@ public class CardTopupUseCase {
 
     @Transactional(readOnly = true)
     public IntentView getIntent(UUID userId, UUID intentId) {
-        User user = userRepository
+        UserAccount user = userDirectory
                 .findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         CardTopupIntent intent = intentRepository
@@ -247,7 +247,7 @@ public class CardTopupUseCase {
      */
     @Transactional(noRollbackFor = MfaException.class)
     public IntentView verify3ds(UUID userId, UUID intentId, String rawOtp, boolean simulateDecline, String requestId) {
-        User user = userRepository
+        UserAccount user = userDirectory
                 .findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         CardTopupIntent intent = intentRepository
@@ -313,7 +313,7 @@ public class CardTopupUseCase {
         CardTopupIntent intent = intentRepository
                 .findByIdForUpdate(event.intentId())
                 .orElseThrow(() -> new ResourceNotFoundException("TOPUP_INTENT_NOT_FOUND", "Top-up intent not found."));
-        User user = userRepository
+        UserAccount user = userDirectory
                 .findById(intent.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
 
@@ -328,7 +328,7 @@ public class CardTopupUseCase {
                             ? event.failureReason().trim()
                             : "Payment declined by card issuer.";
             CardTopupIntent failed = intentRepository.markFailed(intent.id(), event.eventId(), reason);
-            auditLogRepository.insert(new AuditLog(
+            auditTrail.record(new AuditLog(
                     intent.userId(),
                     "CARD_TOPUP_FAILED",
                     "CARD_TOPUP_INTENT",
@@ -378,7 +378,7 @@ public class CardTopupUseCase {
                 + "\",\"last4\":\"" + intent.cardLast4()
                 + "\",\"amount\":\"" + intent.amount().toPlainString()
                 + "\",\"balanceAfter\":\"" + updatedWallet.balance().toPlainString() + "\"}";
-        auditLogRepository.insert(
+        auditTrail.record(
                 new AuditLog(intent.userId(), "CARD_TOPUP_COMPLETED", "TOPUP", topup.id(), requestId, metadataJson));
         webhookDeliveryRepository.insert(intent.id(), event.eventId(), event.type(), 200, "DELIVERED", null);
         walletMetrics.topupCompleted(intent.amount());

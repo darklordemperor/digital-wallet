@@ -1,14 +1,14 @@
 package com.example.wallet.identity.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.identity.api.InvalidCredentialsException;
 import com.example.wallet.identity.application.port.out.MfaRepository;
 import com.example.wallet.identity.application.port.out.PasswordHasher;
 import com.example.wallet.identity.application.port.out.RefreshTokenRepository;
 import com.example.wallet.identity.application.port.out.TokenService;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.exception.AccountLockedException;
-import com.example.wallet.identity.domain.exception.InvalidCredentialsException;
 import com.example.wallet.identity.domain.exception.InvalidMfaChallengeException;
 import com.example.wallet.identity.domain.model.MfaChallenge;
 import com.example.wallet.identity.domain.model.User;
@@ -36,7 +36,7 @@ public class LoginUseCase {
     private final UserRepository userRepository;
     private final WalletAccounts walletAccounts;
     private final RefreshTokenRepository refreshTokenRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final MfaRepository mfaRepository;
     private final MfaVerifier mfaVerifier;
     private final PasswordHasher passwordHasher;
@@ -50,7 +50,7 @@ public class LoginUseCase {
             UserRepository userRepository,
             WalletAccounts walletAccounts,
             RefreshTokenRepository refreshTokenRepository,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             MfaRepository mfaRepository,
             MfaVerifier mfaVerifier,
             PasswordHasher passwordHasher,
@@ -67,7 +67,7 @@ public class LoginUseCase {
         this.userRepository = userRepository;
         this.walletAccounts = walletAccounts;
         this.refreshTokenRepository = refreshTokenRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.mfaRepository = mfaRepository;
         this.mfaVerifier = mfaVerifier;
         this.passwordHasher = passwordHasher;
@@ -118,7 +118,7 @@ public class LoginUseCase {
 
         if (!mfaVerifier.verify(user.id(), code)) {
             mfaRepository.incrementChallengeAttempts(challenge.id());
-            auditLogRepository.insert(new AuditLog(user.id(), "MFA_FAILED", "USER", user.id(), requestId, null));
+            auditTrail.record(new AuditLog(user.id(), "MFA_FAILED", "USER", user.id(), requestId, null));
             boolean lockedNow = userRepository.recordFailedLogin(user.id(), maxFailedAttempts, lockUntil(now));
             if (lockedNow) {
                 throw new AccountLockedException(lockUntil(now));
@@ -156,9 +156,9 @@ public class LoginUseCase {
     private void handleFailedAttempt(User user, Instant now, String requestId) {
         Instant lockUntil = lockUntil(now);
         boolean lockedNow = userRepository.recordFailedLogin(user.id(), maxFailedAttempts, lockUntil);
-        auditLogRepository.insert(new AuditLog(user.id(), "LOGIN_FAILED", "USER", user.id(), requestId, null));
+        auditTrail.record(new AuditLog(user.id(), "LOGIN_FAILED", "USER", user.id(), requestId, null));
         if (lockedNow) {
-            auditLogRepository.insert(new AuditLog(
+            auditTrail.record(new AuditLog(
                     user.id(),
                     "ACCOUNT_LOCKED",
                     "USER",

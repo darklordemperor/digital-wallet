@@ -1,4 +1,4 @@
-package com.example.wallet.audit.domain.model;
+package com.example.wallet.audit.api;
 
 import java.util.UUID;
 

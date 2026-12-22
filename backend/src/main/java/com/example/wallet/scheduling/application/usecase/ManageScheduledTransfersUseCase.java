@@ -1,9 +1,9 @@
 package com.example.wallet.scheduling.application.usecase;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.identity.application.usecase.StepUpPolicy;
-import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.identity.api.StepUpCheck;
+import com.example.wallet.identity.api.UserAccount;
 import com.example.wallet.recipient.application.usecase.RecipientDirectory;
 import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
 import com.example.wallet.recipient.domain.model.RecipientRef;
@@ -35,20 +35,20 @@ public class ManageScheduledTransfersUseCase {
 
     private final ScheduledTransferRepository scheduledTransferRepository;
     private final RecipientDirectory recipientDirectory;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail auditTrail;
     private final Clock clock;
-    private final StepUpPolicy stepUpPolicy;
+    private final StepUpCheck stepUpCheck;
 
     public ManageScheduledTransfersUseCase(
             ScheduledTransferRepository scheduledTransferRepository,
             RecipientDirectory recipientDirectory,
-            AuditLogRepository auditLogRepository,
+            AuditTrail auditTrail,
             Clock clock,
-            StepUpPolicy stepUpPolicy) {
-        this.stepUpPolicy = stepUpPolicy;
+            StepUpCheck stepUpCheck) {
+        this.stepUpCheck = stepUpCheck;
         this.scheduledTransferRepository = scheduledTransferRepository;
         this.recipientDirectory = recipientDirectory;
-        this.auditLogRepository = auditLogRepository;
+        this.auditTrail = auditTrail;
         this.clock = clock;
     }
 
@@ -77,12 +77,12 @@ public class ManageScheduledTransfersUseCase {
 
         // Validated now for fast feedback; every run resolves the address again through TransferUseCase, so an alias
         // that is unlinked or moves to another wallet later is honored (or fails) at run time.
-        User recipientUser = recipientDirectory.resolve(recipient).user();
+        UserAccount recipientUser = recipientDirectory.resolve(recipient).user();
         if (recipientUser.id().equals(ownerUserId)) {
             throw new SelfTransferNotAllowedException();
         }
         // Runs execute without the user present, so a large schedule needs the step-up code when it is created.
-        stepUpPolicy.check(ownerUserId, amount, otp);
+        stepUpCheck.check(ownerUserId, amount, otp);
         if (scheduledTransferRepository.countOpenByOwner(ownerUserId) >= MAX_OPEN_SCHEDULES) {
             throw new ScheduledTransferStateException(
                     "SCHEDULE_LIMIT_REACHED",
@@ -177,6 +177,6 @@ public class ManageScheduledTransfersUseCase {
     private void audit(UUID actor, String action, ScheduledTransfer s, String requestId) {
         String metadata = "{\"frequency\":\"" + s.frequency() + "\",\"amount\":\""
                 + s.amount().toPlainString() + "\",\"status\":\"" + s.status() + "\"}";
-        auditLogRepository.insert(new AuditLog(actor, action, "SCHEDULED_TRANSFER", s.id(), requestId, metadata));
+        auditTrail.record(new AuditLog(actor, action, "SCHEDULED_TRANSFER", s.id(), requestId, metadata));
     }
 }
