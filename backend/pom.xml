@@ -46,6 +46,11 @@
 			<artifactId>micrometer-registry-prometheus</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<!-- Spring Batch with a JDBC JobRepository (metadata tables from Flyway V18): monthly statements. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-batch-jdbc</artifactId>
+		</dependency>
 		<!-- Spring Cache abstraction (monthly summaries; Redis or in-memory store, see CacheConfig). -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

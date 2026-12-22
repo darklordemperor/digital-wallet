@@ -28,6 +28,12 @@ spring:
       # Command timeout: a slow Redis must not hold requests (the limiter then fails open / degrades).
       timeout: 500ms
       connect-timeout: 1s
+  batch:
+    # Flyway V18 owns the Batch metadata tables; jobs start from StatementJobRunner, never at startup.
+    jdbc:
+      initialize-schema: never
+    job:
+      enabled: false
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -129,6 +135,9 @@ wallet:
   reconciliation:
     enabled: ${RECONCILIATION_ENABLED:true}
     cron: "0 */15 * * * *"
+  statements:
+    enabled: ${STATEMENTS_ENABLED:true}
+    cron: "0 0 2 1 * *"
   cache:
     # Report cache (monthly summaries): memory = per instance, redis = shared (needs spring.data.redis.*).
     store: ${CACHE_STORE:memory}

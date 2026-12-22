@@ -21,3 +21,6 @@ wallet:
   # Tests call AuditChainUseCase directly (no background sealer racing the assertions).
   audit-chain:
     enabled: false
+  # Tests start the statement job through StatementJobRunner.
+  statements:
+    enabled: false
