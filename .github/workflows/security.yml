@@ -50,12 +50,15 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: ./mvnw -B -Psecurity verify -DskipTests -Djacoco.skip=true
+      # The next two scans do not need the NVD, so an NVD outage or rate limit must not hide their results.
       - name: npm audit (high+)
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: |
           npm ci --no-fund --ignore-scripts
           npm audit --audit-level=high
       - name: Trivy repo scan (dependencies + secrets)
+        if: ${{ !cancelled() }}
         run: >
           docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan
           --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
