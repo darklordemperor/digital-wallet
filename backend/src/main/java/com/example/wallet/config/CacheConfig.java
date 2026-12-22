@@ -1,6 +1,6 @@
 package com.example.wallet.config;
 
-import com.example.wallet.application.usecase.MonthlySummaryCache;
+import com.example.wallet.reporting.application.usecase.MonthlySummaryCache;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;

@@ -26,10 +26,11 @@ digital-wallet/
 │   ├── notification/    # module: inbox, live SSE and mock email
 │   ├── risk/            # module: fraud and velocity alerts
 │   ├── scheduling/      # module: one-time and recurring transfers
+│   ├── reporting/       # module: summaries and monthly statements
 │   │                    # not split into modules yet:
 │   ├── domain/          # model, exception (plain Java, no Spring)
 │   ├── application/     # usecase, port/out, observability
-│   ├── adapter/         # in/web, in/kafka, in/scheduling, in/batch, out/persistence
+│   ├── adapter/         # in/web, in/scheduling, out/persistence
 │   └── config/          # security, JWT, rate limiting, Kafka, OpenAPI, DevDataSeeder
 ├── frontend/src/app/
 │   ├── core/            # API clients, session, guards, interceptors, wallet state
@@ -120,7 +121,7 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 | `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/adapter/out/persistence/JdbcWalletRepository.java) |
 | `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) |
 | `adapter.in.kafka` | Process notifications, daily summaries and risk alerts in separate consumer groups. | [RiskAlertConsumer](backend/src/main/java/com/example/wallet/risk/adapter/in/kafka/RiskAlertConsumer.java) |
-| `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/adapter/in/batch/MonthlyStatementJobConfig.java) |
+| `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/reporting/adapter/in/batch/MonthlyStatementJobConfig.java) |
 
 [ArchitectureTest](backend/src/test/java/com/example/wallet/ArchitectureTest.java) checks that the domain stays independent of Spring and the outer layers, that the application avoids adapter and configuration dependencies, and that domain exceptions are unchecked. [Flyway migrations](backend/src/main/resources/db/migration/) record schema evolution, including the audit hash chain in V16, outbox trace context in V17 and batch metadata and monthly statements in V18.
 

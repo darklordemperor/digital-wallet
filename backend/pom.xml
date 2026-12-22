@@ -339,6 +339,7 @@
 								<param>com.example.wallet.notification.*</param>
 								<param>com.example.wallet.risk.*</param>
 								<param>com.example.wallet.scheduling.*</param>
+								<param>com.example.wallet.reporting.*</param>
 							</targetTests>
 							<!--
 								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence

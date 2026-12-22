@@ -1,4 +1,4 @@
-package com.example.wallet.adapter.in.batch;
+package com.example.wallet.reporting.adapter.in.batch;
 
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.model.BangkokMonth;

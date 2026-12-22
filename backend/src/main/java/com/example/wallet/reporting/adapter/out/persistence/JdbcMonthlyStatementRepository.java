@@ -1,7 +1,7 @@
-package com.example.wallet.adapter.out.persistence;
+package com.example.wallet.reporting.adapter.out.persistence;
 
-import com.example.wallet.application.port.out.MonthlyStatementRepository;
-import com.example.wallet.domain.model.MonthlyStatement;
+import com.example.wallet.reporting.application.port.out.MonthlyStatementRepository;
+import com.example.wallet.reporting.domain.model.MonthlyStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;

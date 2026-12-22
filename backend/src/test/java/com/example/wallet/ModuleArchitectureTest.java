@@ -9,16 +9,20 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.wallet.adapter.in.web.RecipientInput;
+import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.UserRepository;
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
+import com.example.wallet.application.usecase.GetTransactionHistoryUseCase;
 import com.example.wallet.application.usecase.RecipientDirectory;
 import com.example.wallet.application.usecase.ResolvedRecipient;
 import com.example.wallet.application.usecase.StepUpPolicy;
 import com.example.wallet.application.usecase.TransferUseCase;
 import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
 import com.example.wallet.domain.model.RecipientRef;
+import com.example.wallet.domain.model.TransactionItem;
 import com.example.wallet.domain.model.User;
+import com.example.wallet.domain.model.Wallet;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -42,7 +46,8 @@ class ModuleArchitectureTest {
             "audit", List.of("shared"),
             "notification", List.of("shared", "audit"),
             "risk", List.of("shared", "audit"),
-            "scheduling", List.of("shared", "audit"));
+            "scheduling", List.of("shared", "audit"),
+            "reporting", List.of("shared", "audit", "notification"));
 
     private static final String[] LEGACY_PACKAGES = {
         ROOT + "domain..", ROOT + "application..", ROOT + "adapter..", ROOT + "config.."
@@ -64,7 +69,16 @@ class ModuleArchitectureTest {
                     RecipientRef.class,
                     RecipientRef.Type.class,
                     SelfTransferNotAllowedException.class,
-                    TransferUseCase.class));
+                    TransferUseCase.class),
+            "reporting",
+            Set.of(
+                    User.class,
+                    UserRepository.class,
+                    Wallet.class,
+                    WalletRepository.class,
+                    TransactionItem.class,
+                    LedgerEntryRepository.class,
+                    GetTransactionHistoryUseCase.class));
 
     private static JavaClasses importedClasses;
 

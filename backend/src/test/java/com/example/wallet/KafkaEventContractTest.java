@@ -2,7 +2,6 @@ package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.adapter.in.kafka.DailySummaryConsumer;
 import com.example.wallet.application.port.out.UserRepository;
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.application.usecase.ReverseTransferUseCase;
@@ -11,6 +10,7 @@ import com.example.wallet.application.usecase.TransferResult;
 import com.example.wallet.application.usecase.TransferUseCase;
 import com.example.wallet.domain.model.TransferReversal;
 import com.example.wallet.domain.model.User;
+import com.example.wallet.reporting.adapter.in.kafka.DailySummaryConsumer;
 import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
 import com.networknt.schema.Error;
 import com.networknt.schema.Schema;

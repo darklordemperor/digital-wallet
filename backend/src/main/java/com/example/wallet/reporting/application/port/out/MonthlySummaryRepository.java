@@ -1,6 +1,6 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.reporting.application.port.out;
 
-import com.example.wallet.domain.model.MonthlySummary;
+import com.example.wallet.reporting.domain.model.MonthlySummary;
 import com.example.wallet.shared.domain.model.BangkokMonth;
 import java.time.Instant;
 import java.util.UUID;

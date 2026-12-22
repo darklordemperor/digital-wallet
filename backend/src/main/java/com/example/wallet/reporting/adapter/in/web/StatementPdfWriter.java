@@ -1,4 +1,4 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.reporting.adapter.in.web;
 
 import com.example.wallet.domain.model.TransactionItem;
 import java.io.ByteArrayOutputStream;

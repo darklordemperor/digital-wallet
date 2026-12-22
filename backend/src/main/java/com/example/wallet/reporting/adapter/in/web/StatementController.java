@@ -1,7 +1,7 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.reporting.adapter.in.web;
 
-import com.example.wallet.application.usecase.MonthlyStatementService;
-import com.example.wallet.domain.model.MonthlyStatement;
+import com.example.wallet.reporting.application.usecase.MonthlyStatementService;
+import com.example.wallet.reporting.domain.model.MonthlyStatement;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

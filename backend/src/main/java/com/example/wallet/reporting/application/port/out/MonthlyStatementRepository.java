@@ -1,6 +1,6 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.reporting.application.port.out;
 
-import com.example.wallet.domain.model.MonthlyStatement;
+import com.example.wallet.reporting.domain.model.MonthlyStatement;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;

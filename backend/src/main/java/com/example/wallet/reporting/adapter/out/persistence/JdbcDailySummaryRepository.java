@@ -1,7 +1,7 @@
-package com.example.wallet.adapter.out.persistence;
+package com.example.wallet.reporting.adapter.out.persistence;
 
-import com.example.wallet.application.port.out.DailySummaryRepository;
-import com.example.wallet.domain.model.DailySummaryPoint;
+import com.example.wallet.reporting.application.port.out.DailySummaryRepository;
+import com.example.wallet.reporting.domain.model.DailySummaryPoint;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

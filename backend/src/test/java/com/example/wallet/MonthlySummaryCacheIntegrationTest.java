@@ -5,16 +5,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.wallet.application.port.out.UserRepository;
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.MonthlySummaryCache;
-import com.example.wallet.application.usecase.MonthlySummaryUseCase;
 import com.example.wallet.application.usecase.TopupUseCase;
-import com.example.wallet.domain.model.MonthlySummary;
 import com.example.wallet.domain.model.User;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.reporting.application.usecase.MonthlySummaryCache;
+import com.example.wallet.reporting.application.usecase.MonthlySummaryUseCase;
+import com.example.wallet.reporting.domain.model.MonthlySummary;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.model.BangkokMonth;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
@@ -27,6 +31,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -115,8 +120,34 @@ class MonthlySummaryCacheIntegrationTest {
                 .isInstanceOf(InvalidInputException.class);
     }
 
+    /** Entries hold the Java class name, so ones written before {@link MonthlySummary} moved are unreadable. */
     @Test
     @Order(2)
+    void entryWrittenBeforeTheClassMovedShouldBeRecomputedAndReplaced() throws IOException {
+        BangkokMonth previous = BangkokMonth.previous(clock);
+        User dave = newUser("cache-dave");
+        UUID walletId = walletRepository.findByUserId(dave.id()).orElseThrow().id();
+        topupInMonth(dave, "70.00", previous);
+        MonthlySummary current = useCase.get(dave.id(), previous.month());
+        byte[] key =
+                ("wallet:cache:monthlySummary::" + walletId + ":" + previous.month()).getBytes(StandardCharsets.UTF_8);
+        byte[] oldEntry = serializedAs(current, "com.example.wallet.domain.model.MonthlySummary");
+        redis.execute((RedisCallback<Boolean>)
+                connection -> connection.stringCommands().set(key, oldEntry));
+        double errorsBefore = meterRegistry.get("wallet.cache.errors").counter().count();
+
+        assertThat(useCase.get(dave.id(), previous.month()).totalIn()).isEqualByComparingTo("70.00");
+        double errorsAfterFirstRead =
+                meterRegistry.get("wallet.cache.errors").counter().count();
+        assertThat(errorsAfterFirstRead).isGreaterThan(errorsBefore);
+
+        // The first read replaced the entry, so the next one is a normal hit.
+        assertThat(useCase.get(dave.id(), previous.month()).totalIn()).isEqualByComparingTo("70.00");
+        assertThat(meterRegistry.get("wallet.cache.errors").counter().count()).isEqualTo(errorsAfterFirstRead);
+    }
+
+    @Test
+    @Order(3)
     void redisOutageShouldFallBackToTheDatabase() {
         BangkokMonth previous = BangkokMonth.previous(clock);
         User carol = newUser("cache-carol");
@@ -127,6 +158,22 @@ class MonthlySummaryCacheIntegrationTest {
 
         assertThat(useCase.get(carol.id(), previous.month()).totalIn()).isEqualByComparingTo("42.00");
         assertThat(meterRegistry.get("wallet.cache.errors").counter().count()).isGreaterThan(errorsBefore);
+    }
+
+    /** Java-serialized {@code value} with its class name replaced, as an older version of the app wrote it. */
+    private static byte[] serializedAs(Object value, String className) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ObjectOutputStream objects = new ObjectOutputStream(out)) {
+            objects.writeObject(value);
+        }
+        String stream = out.toString(StandardCharsets.ISO_8859_1);
+        String current = lengthPrefixed(value.getClass().getName());
+        assertThat(stream).contains(current);
+        return stream.replace(current, lengthPrefixed(className)).getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    private static String lengthPrefixed(String name) {
+        return "" + (char) (name.length() >> 8) + (char) (name.length() & 0xFF) + name;
     }
 
     private void topupInMonth(User user, String amount, BangkokMonth month) {

@@ -1,5 +1,6 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.reporting.domain.model;
 
+import com.example.wallet.domain.model.TransactionItem;
 import java.util.List;
 import java.util.UUID;
 

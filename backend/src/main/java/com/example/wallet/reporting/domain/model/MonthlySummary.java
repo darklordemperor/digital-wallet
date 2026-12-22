@@ -1,4 +1,4 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.reporting.domain.model;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
