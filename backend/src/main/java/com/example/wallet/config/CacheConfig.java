@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 
 /**
@@ -52,7 +53,11 @@ public class CacheConfig implements CachingConfigurer {
                 .prefixCacheNameWith("wallet:cache:")
                 .entryTtl(ttl)
                 .disableCachingNullValues();
-        return RedisCacheManager.builder(connectionFactory)
+        // Lettuce writes in the background by default: a read right after a refresh could still see the old entry,
+        // and a failed write would never reach errorHandler().
+        RedisCacheWriter writer = RedisCacheWriter.create(
+                connectionFactory, RedisCacheWriter.RedisCacheWriterConfigurer::immediateWrites);
+        return RedisCacheManager.builder(writer)
                 .cacheDefaults(defaults)
                 .initialCacheNames(Set.of(MonthlySummaryCache.CACHE))
                 .enableStatistics()
