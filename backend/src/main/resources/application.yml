@@ -157,7 +157,8 @@ wallet:
     enabled: ${RATE_LIMIT_ENABLED:true}
     # memory: per-instance buckets. redis: shared buckets for several backend instances (needs spring.data.redis.*).
     store: ${RATE_LIMIT_STORE:memory}
-    auth-per-minute: 10
+    # Per IP. The E2E stack raises it (many fresh users from one runner IP); keep 10 in real deployments.
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:10}
     refresh-per-minute: 30
     transfer-per-minute: 30
     topup-per-minute: 30

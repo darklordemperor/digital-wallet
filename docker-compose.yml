@@ -72,6 +72,8 @@ services:
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
       # Shared rate-limit buckets, so a second backend replica would enforce the same budgets.
       RATE_LIMIT_STORE: redis
+      # E2E runs (verify-all.ps1, e2e.yml) raise this; real deployments keep the default 10 logins/min per IP.
+      RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
       REDIS_HOST: redis
       REDIS_HEALTH_ENABLED: "true"
       # Monthly summary report cache shared through Redis (falls back to the database if Redis fails).

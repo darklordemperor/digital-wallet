@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "frontend/**"
+      - "docs/openapi.json"
       - ".github/workflows/frontend-ci.yml"
   pull_request:
     paths:
       - "frontend/**"
+      - "docs/openapi.json"
       - ".github/workflows/frontend-ci.yml"
 
 jobs:
@@ -34,6 +36,9 @@ jobs:
         run: |
           npm run lint
           npm run format:check
+
+      - name: API contract (generated types up to date + models compatible)
+        run: npm run api:check
 
       - name: Run unit tests
         run: npm test -- --watch=false

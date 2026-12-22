@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "docs/openapi.json"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "docs/openapi.json"
       - ".github/workflows/backend-ci.yml"
 
 jobs:
@@ -32,3 +34,16 @@ jobs:
 
       - name: Run tests and JaCoCo report
         run: ./mvnw verify
+
+      # Mutation testing of money / security logic (unit tests only; fails below pitest.mutationThreshold).
+      - name: Mutation testing (PIT)
+        run: ./mvnw -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage
+
+      - name: Upload PIT report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-report
+          path: backend/target/pit-reports
+          retention-days: 7
+          if-no-files-found: ignore
