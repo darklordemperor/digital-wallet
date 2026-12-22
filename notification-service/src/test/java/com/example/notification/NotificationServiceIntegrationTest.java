@@ -40,9 +40,13 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -59,6 +63,8 @@ import org.springframework.test.web.servlet.MvcResult;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@AutoConfigureTracing
+@ExtendWith(OutputCaptureExtension.class)
 class NotificationServiceIntegrationTest {
 
     private static final String TRANSFER_COMPLETED = "wallet.transfer.completed";
@@ -173,6 +179,22 @@ class NotificationServiceIntegrationTest {
                 .andExpect(jsonPath("$[1].body").value("Line 1\nLine 2"));
         mockMvc.perform(get("/api/v1/mailbox").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void handlingAnEventShouldContinueTheTraceOfTheRequestBehindIt(CapturedOutput output) throws Exception {
+        UUID user = UUID.randomUUID();
+        String traceId = UUID.randomUUID().toString().replace("-", "");
+        ProducerRecord<String, String> record =
+                new ProducerRecord<>(EMAIL_REQUESTED, "key", emailRequested(user, "Traced"));
+        record.headers().add("X-Event-Id", UUID.randomUUID().toString().getBytes(StandardCharsets.UTF_8));
+        record.headers()
+                .add("traceparent", ("00-" + traceId + "-00f067aa0ba902b7-01").getBytes(StandardCharsets.UTF_8));
+        kafkaTemplate.send(record).get(5, TimeUnit.SECONDS);
+        waitUntil(() -> count("mock_emails", user) == 1);
+
+        assertThat(output.getOut().lines())
+                .anyMatch(line -> line.contains(traceId) && line.contains("Mock email stored for user " + user));
     }
 
     @Test

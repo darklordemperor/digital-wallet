@@ -82,7 +82,13 @@ if ($TransferTrace) {
     foreach ($message in 'Published outbox event','Processing transfer notification') {
         if (!($lines -match $message)) { throw "Missing correlated log for $message" }
     }
-    $spans = (Invoke-RestMethod "$Jaeger/api/v3/traces/$TransferTrace").result.resourceSpans.scopeSpans.spans
+    $resources = (Invoke-RestMethod "$Jaeger/api/v3/traces/$TransferTrace").result.resourceSpans
+    $spans = $resources.scopeSpans.spans
+    # One trace, two applications: the request's trace went through the outbox and Kafka.
+    foreach ($name in 'digital-wallet-backend','digital-wallet-notification') {
+        $values = ($resources.resource.attributes | Where-Object key -eq 'service.name').value.stringValue
+        if ($name -notin $values) { throw "No spans of $name in the trace" }
+    }
     foreach ($name in 'http post /api/v1/transfers','wallet.db.lock','wallet.db.balance',
             'outbox publish wallet.transfer.completed','wallet.transfer.completed process') {
         if ($name -notin $spans.name) { throw "Missing span $name" }

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.shared.config.KafkaConfig;
+import io.micrometer.tracing.propagation.Propagator;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -52,7 +53,15 @@ class TracingPropagationIntegrationTest {
     private JdbcClient jdbcClient;
 
     @Autowired
+    private Propagator propagator;
+
+    @Autowired
     private ConsumerFactory<String, String> consumerFactory;
+
+    @Test
+    void consumersShouldContinueTracesAlsoWithoutAnExporter() {
+        assertThat(propagator.fields()).contains("traceparent");
+    }
 
     @Test
     void securityErrorsShouldIncludeTheServerTraceId() throws Exception {
