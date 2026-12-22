@@ -207,7 +207,7 @@ A publisher crash after Kafka acknowledges a message but before PostgreSQL recor
 | What if it is down? | Transfers go on. Events wait in Kafka and are handled once it is back. Emailed codes wait too, so a new transfer that needs one cannot be confirmed meanwhile. |
 | What if an event arrives twice? | [NotificationConsumers](notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java) stores each event id in the transaction of its effect and skips the second one. |
 | Who owns the data? | The service: schema `notification`, with its own Flyway history. It runs in the same PostgreSQL server by default; `DB_URL` can point to another one. |
-| How does it know the user? | It checks the access token itself with the shared `JWT_SECRET`. A compromised service could therefore also sign tokens; a public/private key pair would prevent that. |
+| How does it know the user? | It checks the access token itself with the public key that the wallet publishes at `/.well-known/jwks.json`. It cannot sign tokens. It keeps the last known keys while the wallet is down and fetches new ones when a token names an unknown key. |
 | How does the browser find it? | It does not. Nginx (or the dev proxy) sends `/api/v1/notifications` and `/api/v1/mailbox` there. |
 | What keeps both sides in step? | JSON schemas in [docs/events](docs/events/), tested by the sender and by the receiver, and [docs/openapi-notification.json](docs/openapi-notification.json) for the frontend. |
 
@@ -403,7 +403,7 @@ cd backend; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 *(Linux/macOS: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`)*
 
-Wait for `Started ...Application` on port `8080`. On startup Flyway creates the schema, then `DevDataSeeder` inserts the demo users and transactions (`wallet.seed.enabled: true`, `transfer-count: 450` in `application-dev.yml`). It seeds only once: if `alice@wallet.demo` already exists it is skipped, so restarts never duplicate data. The `dev` profile also supplies dev-only `JWT_SECRET`, `TOTP_ENCRYPTION_KEY` and `PAYMENT_WEBHOOK_SECRET` values. Swagger UI: `http://localhost:8080/swagger-ui.html`.
+Wait for `Started ...Application` on port `8080`. On startup Flyway creates the schema, then `DevDataSeeder` inserts the demo users and transactions (`wallet.seed.enabled: true`, `transfer-count: 450` in `application-dev.yml`). It seeds only once: if `alice@wallet.demo` already exists it is skipped, so restarts never duplicate data. The `dev` profile also supplies dev-only `JWT_PRIVATE_KEY`, `TOTP_ENCRYPTION_KEY` and `PAYMENT_WEBHOOK_SECRET` values. Swagger UI: `http://localhost:8080/swagger-ui.html`.
 
 ### 3. Terminal 3 — Frontend
 ```powershell
@@ -444,7 +444,7 @@ Stop the same way as above: `Ctrl+C` in the three windows, then `docker compose 
 
 ### Alternative: whole stack in containers + Observability (Prometheus & Grafana)
 ```bash
-cp .env.example .env   # then set JWT_SECRET, TOTP_ENCRYPTION_KEY, and PAYMENT_WEBHOOK_SECRET
+cp .env.example .env   # then set JWT_PRIVATE_KEY, TOTP_ENCRYPTION_KEY, and PAYMENT_WEBHOOK_SECRET
 docker compose --profile app up -d --build
 docker compose --profile observability up -d   # Prometheus :9091, Grafana :3006 (admin/admin)
 ```
@@ -465,7 +465,7 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 ### Configuration
 | Env var | Default | Notes |
 |---|---|---|
-| `JWT_SECRET` | none (required) | >= 32 bytes, the same for the backend and the notification service; the `dev` profile supplies a dev-only value |
+| `JWT_PRIVATE_KEY` | none (required) | RSA key (PKCS#8, base64) that signs access tokens; only the backend has it. `.env.example` shows how to make one. To rotate it, set a new one and restart: signed-in browsers renew by themselves. The `dev` profile makes a new key at every start |
 | `TOTP_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes; encrypts stored 2FA secrets. Keep it stable |
 | `PII_ENCRYPTION_KEY` | derived from `TOTP_ENCRYPTION_KEY` | base64 of >= 32 bytes; encrypts stored phone and account numbers. Never change it once data exists |
 | `PAYMENT_WEBHOOK_SECRET` | none (required) | >= 32 bytes; HMAC-SHA256 secret for payment gateway webhooks (`dev` supplies a dev-only value) |

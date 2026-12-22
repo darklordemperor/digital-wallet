@@ -31,7 +31,6 @@
 		<!-- Keep the embedded Tomcat modules aligned above the CVE-2026-118028 fix. -->
 		<tomcat.version>11.0.30</tomcat.version>
 		<springdoc.version>3.3.0</springdoc.version>
-		<jjwt.version>0.13.0</jjwt.version>
 		<spotless.version>3.12.0</spotless.version>
 		<checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
 		<jacoco.version>0.8.16</jacoco.version>
@@ -86,7 +85,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-security</artifactId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -101,23 +100,6 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
 			<version>${springdoc.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>io.jsonwebtoken</groupId>
-			<artifactId>jjwt-api</artifactId>
-			<version>${jjwt.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>io.jsonwebtoken</groupId>
-			<artifactId>jjwt-impl</artifactId>
-			<version>${jjwt.version}</version>
-			<scope>runtime</scope>
-		</dependency>
-		<dependency>
-			<groupId>io.jsonwebtoken</groupId>
-			<artifactId>jjwt-jackson</artifactId>
-			<version>${jjwt.version}</version>
-			<scope>runtime</scope>
 		</dependency>
 
 		<dependency>

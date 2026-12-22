@@ -7,8 +7,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -16,13 +27,14 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -31,6 +43,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -59,8 +73,21 @@ class NotificationServiceIntegrationTest {
     @Autowired
     private StringRedisTemplate redis;
 
-    @Value("${notification.jwt-secret}")
-    private String jwtSecret;
+    private static final RSAKey WALLET_KEY = newKey();
+    private static final AtomicReference<List<RSAKey>> PUBLISHED = new AtomicReference<>(List.of(WALLET_KEY));
+    private static final HttpServer WALLET = startWallet();
+
+    @DynamicPropertySource
+    static void wallet(DynamicPropertyRegistry registry) {
+        registry.add(
+                "notification.jwks-uri",
+                () -> "http://localhost:" + WALLET.getAddress().getPort() + "/jwks");
+    }
+
+    @AfterAll
+    static void stopWallet() {
+        WALLET.stop(0);
+    }
 
     @Test
     void transferShouldReachTheInboxAndTheOpenStreamOnceEvenWhenDeliveredTwice() throws Exception {
@@ -161,12 +188,25 @@ class NotificationServiceIntegrationTest {
         mockMvc.perform(get("/api/v1/mailbox"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-        expectStatus(token(user, "USER", future, "another-secret-key-that-is-at-least-32-bytes-long"), 401);
-        expectStatus(token(user, "USER", Instant.now().minusSeconds(60), jwtSecret), 401);
+        expectStatus(token(user, "USER", future, newKey()), 401);
+        expectStatus(token(user, "USER", Instant.now().minusSeconds(120), WALLET_KEY), 401);
+        expectStatus(token(user, null, future, WALLET_KEY), 401);
         expectStatus("not-a-token", 401);
-        expectStatus(token(user, "ADMIN", future, jwtSecret), 403);
-        expectStatus(token(user, "USER", future, jwtSecret), 200);
+        expectStatus(token(user, "ADMIN", future, WALLET_KEY), 403);
+        expectStatus(token(user, "USER", future, WALLET_KEY), 200);
         mockMvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+    }
+
+    @Test
+    void newKeyOfTheWalletShouldWorkWithoutARestart() throws Exception {
+        RSAKey next = newKey();
+        PUBLISHED.set(List.of(next, WALLET_KEY));
+        String token =
+                "Bearer " + token(UUID.randomUUID(), "USER", Instant.now().plusSeconds(60), next);
+        // Right after another unknown key it takes up to five seconds.
+        waitUntil(() -> mailboxStatus(token) == 200);
+        // Tokens signed with the old key still work while the wallet publishes it.
+        expectStatus(token(UUID.randomUUID(), "USER", Instant.now().plusSeconds(60), WALLET_KEY), 200);
     }
 
     @Test
@@ -205,6 +245,17 @@ class NotificationServiceIntegrationTest {
         mockMvc.perform(get("/api/v1/notifications/stream")
                         .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                 .andExpect(status().isOk());
+    }
+
+    private int mailboxStatus(String authorization) {
+        try {
+            return mockMvc.perform(get("/api/v1/mailbox").header(HttpHeaders.AUTHORIZATION, authorization))
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     private void expectStatus(String token, int expected) throws Exception {
@@ -267,16 +318,51 @@ class NotificationServiceIntegrationTest {
     }
 
     private String bearer(UUID user) {
-        return "Bearer " + token(user, "USER", Instant.now().plusSeconds(60), jwtSecret);
+        return "Bearer " + token(user, "USER", Instant.now().plusSeconds(60), WALLET_KEY);
     }
 
-    private static String token(UUID user, String role, Instant expiresAt, String secret) {
-        return Jwts.builder()
-                .subject(user.toString())
-                .claim("email", "user@example.com")
-                .claim("role", role)
-                .expiration(Date.from(expiresAt))
-                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
-                .compact();
+    private static String token(UUID user, String role, Instant expiresAt, RSAKey key) {
+        try {
+            SignedJWT jwt = new SignedJWT(
+                    new JWSHeader.Builder(JWSAlgorithm.RS256)
+                            .keyID(key.getKeyID())
+                            .build(),
+                    new JWTClaimsSet.Builder()
+                            .subject(user.toString())
+                            .claim("email", "user@example.com")
+                            .claim("role", role)
+                            .expirationTime(Date.from(expiresAt))
+                            .build());
+            jwt.sign(new RSASSASigner(key));
+            return jwt.serialize();
+        } catch (JOSEException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private static RSAKey newKey() {
+        try {
+            return new RSAKeyGenerator(2048).keyIDFromThumbprint(true).generate();
+        } catch (JOSEException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    /** The one address of the wallet this service calls. */
+    private static HttpServer startWallet() {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+            server.createContext("/jwks", exchange -> {
+                byte[] body =
+                        new JWKSet(List.copyOf(PUBLISHED.get())).toString(true).getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+                exchange.close();
+            });
+            server.start();
+            return server;
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 }

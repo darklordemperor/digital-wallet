@@ -1,5 +1,4 @@
 notification:
-  jwt-secret: test-only-jwt-secret-key-that-is-at-least-32-bytes
   redis:
     enabled: true
   mock-email:

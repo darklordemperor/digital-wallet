@@ -56,7 +56,7 @@ services:
       retries: 10
 
   # Full stack in containers: docker compose --profile app up -d --build
-  # Requires JWT_SECRET (>= 32 bytes) and TOTP_ENCRYPTION_KEY (base64 of 32 bytes) in the environment or .env;
+  # Requires JWT_PRIVATE_KEY (RSA, PKCS#8, base64) and TOTP_ENCRYPTION_KEY (base64 of 32 bytes) in the environment or .env;
   # the backend refuses to start without them.
   backend:
     profiles: ["app"]
@@ -67,7 +67,7 @@ services:
       DB_USERNAME: wallet
       DB_PASSWORD: wallet
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
       PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
@@ -106,8 +106,8 @@ services:
       DB_USERNAME: wallet
       DB_PASSWORD: wallet
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      # Checks the access tokens that the backend signs.
-      JWT_SECRET: ${JWT_SECRET:-}
+      # Public keys for the access tokens that the backend signs.
+      JWKS_URI: http://backend:8080/.well-known/jwks.json
       # Request budgets shared by all instances.
       REDIS_ENABLED: "true"
       REDIS_HOST: redis

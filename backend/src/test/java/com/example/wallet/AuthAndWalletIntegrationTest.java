@@ -168,6 +168,16 @@ class AuthAndWalletIntegrationTest {
     }
 
     @Test
+    void otherServicesShouldGetThePublicKeyOnly() throws Exception {
+        mockMvc.perform(get("/.well-known/jwks.json"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keys.length()").value(1))
+                .andExpect(jsonPath("$.keys[0].kty").value("RSA"))
+                .andExpect(jsonPath("$.keys[0].n").isNotEmpty())
+                .andExpect(jsonPath("$.keys[0].d").doesNotExist());
+    }
+
+    @Test
     void walletMeWithoutTokenShouldReturnUnauthorizedProblemDetail() throws Exception {
         mockMvc.perform(get("/api/v1/wallets/me"))
                 .andExpect(status().isUnauthorized())

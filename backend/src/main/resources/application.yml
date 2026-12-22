@@ -185,8 +185,10 @@ wallet:
     # No default: HMAC-SHA256 signing secret (>= 32 bytes) for card top-up webhooks. The dev profile supplies one.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
   security:
-    # No default: the app refuses to start without JWT_SECRET (>= 32 bytes). The dev profile supplies one.
-    jwt-secret: ${JWT_SECRET:}
+    # No default: the app refuses to start without JWT_PRIVATE_KEY (RSA, PKCS#8, base64). It signs the access tokens;
+    # other services check them with the public key from /.well-known/jwks.json. To rotate, set a new key and restart:
+    # browsers renew their tokens by themselves.
+    jwt-private-key: ${JWT_PRIVATE_KEY:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
     # Browsers send Secure cookies over HTTPS only, except that Chrome and Firefox also allow http://localhost.

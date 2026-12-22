@@ -93,8 +93,8 @@ management:
           include: readinessState,db
 
 notification:
-  # No default: the same JWT_SECRET as the wallet, which signs the access tokens. The dev profile has the wallet's one.
-  jwt-secret: ${JWT_SECRET:}
+  # Public keys of the wallet, which signs the access tokens.
+  jwks-uri: ${JWKS_URI:http://localhost:8080/.well-known/jwks.json}
   redis:
     # Needed with more than one instance: shares the request budgets. Off: each instance counts for itself.
     enabled: ${REDIS_ENABLED:false}

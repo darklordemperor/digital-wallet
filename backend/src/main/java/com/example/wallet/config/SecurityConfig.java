@@ -76,6 +76,7 @@ public class SecurityConfig {
                     auth.requestMatchers(
                                     "/api/v1/auth/**",
                                     "/api/v1/webhooks/payment-gateway",
+                                    "/.well-known/jwks.json",
                                     "/actuator/health",
                                     "/actuator/health/**",
                                     "/actuator/info",

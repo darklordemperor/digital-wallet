@@ -6,7 +6,6 @@ import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -16,9 +15,10 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import javax.crypto.SecretKey;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -26,14 +26,13 @@ public class JwtTokenService implements TokenService {
 
     private static final int REFRESH_TOKEN_BYTES = 32;
 
-    private final SecretKey signingKey;
+    private final JwtSigningKey signingKey;
     private final JwtProperties properties;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public JwtTokenService(JwtProperties properties, Clock clock) {
-        byte[] secretBytes = properties.jwtSecret().getBytes(StandardCharsets.UTF_8);
-        this.signingKey = Keys.hmacShaKeyFor(secretBytes);
+        this.signingKey = JwtSigningKey.from(properties);
         this.properties = properties;
         this.clock = clock;
     }
@@ -43,13 +42,21 @@ public class JwtTokenService implements TokenService {
         Instant now = Instant.now(clock);
         Instant expiresAt = now.plusSeconds(properties.accessTokenTtlSeconds());
         return Jwts.builder()
+                .header()
+                .keyId(signingKey.id())
+                .and()
                 .subject(user.id().toString())
                 .claim("email", user.email())
                 .claim("role", user.role())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiresAt))
-                .signWith(signingKey)
+                .signWith(signingKey.privateKey(), Jwts.SIG.RS256)
                 .compact();
+    }
+
+    @Override
+    public Map<String, Object> publicKeySet() {
+        return Map.of("keys", List.of(signingKey.publicJwk()));
     }
 
     @Override
@@ -84,7 +91,7 @@ public class JwtTokenService implements TokenService {
     public Optional<AuthenticatedUser> parseAccessToken(String token) {
         try {
             Claims claims = Jwts.parser()
-                    .verifyWith(signingKey)
+                    .verifyWith(signingKey.publicKey())
                     .clock(() -> Date.from(Instant.now(clock)))
                     .build()
                     .parseSignedClaims(token)

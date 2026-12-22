@@ -1,7 +1,7 @@
 # Loaded in addition to src/main/resources/application.yml (classpath:/config/ has higher precedence).
 wallet:
   security:
-    jwt-secret: test-only-jwt-secret-key-that-is-at-least-32-bytes
+    generate-jwt-key: true
   mfa:
     encryption-key: QvR0TT4Axxzv9tsDt3vlEqxNgjRWB5uyh1d8+oqrgUw=
   payment-gateway:

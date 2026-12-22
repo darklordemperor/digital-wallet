@@ -240,7 +240,10 @@ if (-not $SkipE2E) {
     $envFile = Join-Path $repoRoot '.env'
     $generated = @()
     if (-not (Test-Path $envFile)) {
-        if (-not $env:JWT_SECRET) { $env:JWT_SECRET = New-RandomBase64 48; $generated += 'JWT_SECRET' }
+        if (-not $env:JWT_PRIVATE_KEY) {
+            $env:JWT_PRIVATE_KEY = [Convert]::ToBase64String((New-Object Security.Cryptography.RSACng 2048).Key.Export([Security.Cryptography.CngKeyBlobFormat]::Pkcs8PrivateBlob))
+            $generated += 'JWT_PRIVATE_KEY'
+        }
         if (-not $env:TOTP_ENCRYPTION_KEY) { $env:TOTP_ENCRYPTION_KEY = New-RandomBase64 32; $generated += 'TOTP_ENCRYPTION_KEY' }
         if (-not $env:PAYMENT_WEBHOOK_SECRET) { $env:PAYMENT_WEBHOOK_SECRET = New-RandomBase64 48; $generated += 'PAYMENT_WEBHOOK_SECRET' }
     }
