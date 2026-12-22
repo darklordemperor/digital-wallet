@@ -451,4 +451,4 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 
 **Checks (step 7, `audit.api`, `identity.api`, `notification.api`):** backend verify passed, 250 tests (10 new boundary tests). PIT unchanged at 176 of 200 (88%).
 
-**Checks (step 7, last `api` packages):** backend verify passed, 271 tests (21 new boundary tests: the rules now cover every module except `shared`). PIT unchanged at 176 of 200 (88%). Frontend, Playwright, Docker image build and k6 were not run for steps 4-7.
+**Checks (step 7, last `api` packages):** backend verify passed, 271 tests (21 new boundary tests: the rules now cover every module except `shared`). PIT unchanged at 176 of 200 (88%). Both Docker images build, and Playwright passed 14 of 14 (admin screen included) against the full stack on an empty database with seed data. Frontend unit tests and k6 were not run for steps 4-7; the frontend did not change.
