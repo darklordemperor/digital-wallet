@@ -46,6 +46,11 @@
 			<artifactId>micrometer-registry-prometheus</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<!-- Spring Cache abstraction (monthly summaries; Redis or in-memory store, see CacheConfig). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
 		<!-- Distributed tracing: Micrometer Tracing (OTel bridge) + OTLP exporter. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

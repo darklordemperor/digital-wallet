@@ -5,6 +5,7 @@ import com.example.wallet.application.usecase.AuditChainUseCase;
 import com.example.wallet.application.usecase.CardTopupUseCase;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.application.usecase.DailyLimitUseCase;
+import com.example.wallet.application.usecase.MonthlySummaryCache;
 import com.example.wallet.application.usecase.ReconcileLedgerUseCase;
 import com.example.wallet.application.usecase.ReverseTransferUseCase;
 import com.example.wallet.application.usecase.RiskAlertUseCase;
@@ -39,6 +40,7 @@ import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -67,6 +69,7 @@ public class AdminController {
     private final CardTopupUseCase cardTopupUseCase;
     private final RiskAlertUseCase riskAlertUseCase;
     private final AuditChainUseCase auditChainUseCase;
+    private final MonthlySummaryCache monthlySummaryCache;
 
     public AdminController(
             AdminQueryUseCase adminQueryUseCase,
@@ -76,7 +79,8 @@ public class AdminController {
             ReverseTransferUseCase reverseTransferUseCase,
             CardTopupUseCase cardTopupUseCase,
             RiskAlertUseCase riskAlertUseCase,
-            AuditChainUseCase auditChainUseCase) {
+            AuditChainUseCase auditChainUseCase,
+            MonthlySummaryCache monthlySummaryCache) {
         this.reverseTransferUseCase = reverseTransferUseCase;
         this.reconcileLedgerUseCase = reconcileLedgerUseCase;
         this.adminQueryUseCase = adminQueryUseCase;
@@ -85,6 +89,14 @@ public class AdminController {
         this.cardTopupUseCase = cardTopupUseCase;
         this.riskAlertUseCase = riskAlertUseCase;
         this.auditChainUseCase = auditChainUseCase;
+        this.monthlySummaryCache = monthlySummaryCache;
+    }
+
+    @DeleteMapping("/caches/monthly-summary")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Drop all cached monthly summaries (e.g. after a database restore)")
+    public void evictMonthlySummaries() {
+        monthlySummaryCache.evictAll();
     }
 
     @PostMapping("/transfers/{transferId}/reversal")

@@ -46,7 +46,9 @@ services:
     image: redis:8-alpine
     container_name: digital-wallet-redis
     ports:
-      - "6379:6379"
+      # Host port is only for a host-run backend with RATE_LIMIT_STORE=redis (then set REDIS_PORT to match).
+      # Override with REDIS_HOST_PORT when 6379 is taken by another local stack.
+      - "${REDIS_HOST_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -72,6 +74,8 @@ services:
       RATE_LIMIT_STORE: redis
       REDIS_HOST: redis
       REDIS_HEALTH_ENABLED: "true"
+      # Monthly summary report cache shared through Redis (falls back to the database if Redis fails).
+      CACHE_STORE: redis
     # Port 8080 is not published: /actuator/prometheus is unauthenticated. Reach the API through the frontend.
     expose:
       - "8080"

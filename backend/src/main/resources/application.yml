@@ -129,6 +129,10 @@ wallet:
   reconciliation:
     enabled: ${RECONCILIATION_ENABLED:true}
     cron: "0 */15 * * * *"
+  cache:
+    # Report cache (monthly summaries): memory = per instance, redis = shared (needs spring.data.redis.*).
+    store: ${CACHE_STORE:memory}
+    ttl: ${CACHE_TTL:PT6H}
   audit-chain:
     enabled: ${AUDIT_CHAIN_ENABLED:true}
     seal-interval: ${AUDIT_CHAIN_SEAL_INTERVAL:PT10S}
