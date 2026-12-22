@@ -232,7 +232,7 @@ Repository root: `C:\projects\digital-wallet`
   - Backend: Spotless + Checkstyle 0 violations; `verify` **169 tests, 0 failures** (ArchUnit, Testcontainers PG 18 + Kafka + Redis, OpenAPI snapshot, JaCoCo); PIT **90 %** (168/186, threshold 85 %).
   - Frontend: lint, format:check, `api:check`, unit tests **94 passed (24 files)**, production build.
   - E2E on `docker compose --profile app` (:8088): Playwright **10 passed, 1 skipped** (admin a11y needs `E2E_ADMIN_*`; passes against the dev stack).
-- A previous run failed once because the `apache/kafka-native:latest` Testcontainer exited on start (61 context errors, no code change needed; re-run green). Pinning that image tag is worth doing.
+- A previous run failed once because the `apache/kafka-native:latest` Testcontainer exited on start (61 context errors, no code change needed; re-run green). Pinning that image tag is worth doing. **Fixed 2026-12-22:** it segfaulted again in CI, so tests now use the JVM image `apache/kafka:3.9.2` (3.9.0, used in `docker-compose.yml`, rejects the Testcontainers listener).
 - Step 12 k6 numbers still apply (`k6/RESULTS.md`); not re-run after Step 13.
 
 ## Remaining Build Order

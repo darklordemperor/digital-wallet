@@ -91,7 +91,7 @@ class ChaosIntegrationTest {
         @Bean
         @ServiceConnection
         KafkaContainer kafkaContainer() {
-            return new KafkaContainer(DockerImageName.parse("apache/kafka-native:latest"));
+            return new KafkaContainer(DockerImageName.parse("apache/kafka:3.9.2"));
         }
     }
 

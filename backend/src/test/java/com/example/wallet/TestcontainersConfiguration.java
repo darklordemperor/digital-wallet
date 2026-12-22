@@ -13,7 +13,9 @@ class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     KafkaContainer kafkaContainer() {
-        return new KafkaContainer(DockerImageName.parse("apache/kafka-native:latest"));
+        // JVM image: the native one sometimes segfaults on start, which failed CI runs. 3.9.0 (docker-compose.yml)
+        // rejects the listener address that Testcontainers sets.
+        return new KafkaContainer(DockerImageName.parse("apache/kafka:3.9.2"));
     }
 
     @Bean
