@@ -1,15 +1,15 @@
 package com.example.wallet.identity.application.usecase;
 
-import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.model.Wallet;
 import com.example.wallet.identity.application.port.out.PasswordHasher;
 import com.example.wallet.identity.application.port.out.RefreshTokenRepository;
 import com.example.wallet.identity.application.port.out.TokenService;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.exception.EmailAlreadyExistsException;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.domain.model.Wallet;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;

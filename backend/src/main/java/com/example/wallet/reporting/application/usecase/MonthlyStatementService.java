@@ -1,12 +1,12 @@
 package com.example.wallet.reporting.application.usecase;
 
-import com.example.wallet.application.port.out.LedgerEntryRepository;
-import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.GetTransactionHistoryUseCase;
-import com.example.wallet.domain.model.TransactionItem;
-import com.example.wallet.domain.model.Wallet;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.application.usecase.GetTransactionHistoryUseCase;
+import com.example.wallet.ledger.domain.model.TransactionItem;
+import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.notification.application.port.out.NotificationRepository;
 import com.example.wallet.reporting.application.port.out.MonthlyStatementRepository;
 import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;

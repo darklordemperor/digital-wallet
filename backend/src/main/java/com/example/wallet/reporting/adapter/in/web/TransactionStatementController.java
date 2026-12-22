@@ -1,7 +1,7 @@
 package com.example.wallet.reporting.adapter.in.web;
 
-import com.example.wallet.application.usecase.GetTransactionHistoryUseCase;
-import com.example.wallet.domain.model.TransactionItem;
+import com.example.wallet.ledger.application.usecase.GetTransactionHistoryUseCase;
+import com.example.wallet.ledger.domain.model.TransactionItem;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;

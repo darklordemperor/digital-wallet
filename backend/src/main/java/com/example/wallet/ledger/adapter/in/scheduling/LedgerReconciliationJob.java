@@ -1,6 +1,6 @@
-package com.example.wallet.adapter.in.scheduling;
+package com.example.wallet.ledger.adapter.in.scheduling;
 
-import com.example.wallet.application.usecase.ReconcileLedgerUseCase;
+import com.example.wallet.ledger.application.usecase.ReconcileLedgerUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

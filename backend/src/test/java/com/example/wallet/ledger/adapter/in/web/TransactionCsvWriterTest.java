@@ -1,8 +1,8 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.ledger.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.domain.model.TransactionItem;
+import com.example.wallet.ledger.domain.model.TransactionItem;
 import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.time.Instant;

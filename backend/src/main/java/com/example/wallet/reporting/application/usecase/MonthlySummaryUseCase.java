@@ -1,6 +1,6 @@
 package com.example.wallet.reporting.application.usecase;
 
-import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
 import com.example.wallet.reporting.domain.model.MonthlySummary;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;

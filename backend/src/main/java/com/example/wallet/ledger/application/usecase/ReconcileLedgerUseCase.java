@@ -1,7 +1,7 @@
-package com.example.wallet.application.usecase;
+package com.example.wallet.ledger.application.usecase;
 
-import com.example.wallet.application.port.out.ReconciliationRepository;
-import com.example.wallet.domain.model.ReconciliationReport;
+import com.example.wallet.ledger.application.port.out.ReconciliationRepository;
+import com.example.wallet.ledger.domain.model.ReconciliationReport;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
 import java.math.BigDecimal;
 import java.time.Clock;

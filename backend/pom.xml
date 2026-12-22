@@ -343,6 +343,7 @@
 								<param>com.example.wallet.identity.*</param>
 								<param>com.example.wallet.recipient.*</param>
 								<param>com.example.wallet.payment.*</param>
+								<param>com.example.wallet.ledger.*</param>
 							</targetTests>
 							<!--
 								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence

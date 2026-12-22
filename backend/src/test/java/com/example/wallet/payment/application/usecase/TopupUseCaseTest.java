@@ -9,13 +9,13 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.application.port.out.LedgerEntryRepository;
-import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.exception.WalletFrozenException;
-import com.example.wallet.domain.model.LedgerEntry;
-import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.domain.exception.WalletFrozenException;
+import com.example.wallet.ledger.domain.model.LedgerEntry;
+import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.payment.application.port.out.TopupRepository;
 import com.example.wallet.payment.domain.model.Topup;
 import com.example.wallet.shared.application.port.out.WalletMetrics;

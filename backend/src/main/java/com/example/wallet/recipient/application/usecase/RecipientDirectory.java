@@ -1,10 +1,10 @@
 package com.example.wallet.recipient.application.usecase;
 
-import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.domain.model.Wallet;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.identity.domain.model.UserProfile;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.recipient.application.port.out.BankCatalog;
 import com.example.wallet.recipient.application.port.out.PaymentAliasRepository;
 import com.example.wallet.recipient.domain.exception.InvalidRecipientException;

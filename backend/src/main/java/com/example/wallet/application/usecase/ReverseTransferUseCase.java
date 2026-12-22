@@ -1,16 +1,16 @@
 package com.example.wallet.application.usecase;
 
-import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.TransferRepository;
 import com.example.wallet.application.port.out.TransferReversalRepository;
-import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.domain.exception.TransferAlreadyReversedException;
 import com.example.wallet.domain.exception.TransferReversalException;
 import com.example.wallet.domain.model.Transfer;
 import com.example.wallet.domain.model.TransferReversal;
-import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.notification.application.port.out.NotificationRepository;
 import com.example.wallet.shared.application.observability.TrackExecutionTime;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;

@@ -1,9 +1,9 @@
-package com.example.wallet.application.usecase;
+package com.example.wallet.ledger.application.usecase;
 
-import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.util.Locale;

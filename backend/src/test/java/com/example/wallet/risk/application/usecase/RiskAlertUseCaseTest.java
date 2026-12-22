@@ -11,10 +11,10 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
 import com.example.wallet.risk.domain.model.RiskAlert;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;

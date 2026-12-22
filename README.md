@@ -23,6 +23,7 @@ digital-wallet/
 ├── backend/src/main/java/com/example/wallet/
 │   ├── shared/          # module: outbox, events, metrics and common types
 │   ├── audit/           # module: audit log and hash chain
+│   ├── ledger/          # module: wallets, balances, ledger entries, history, reconciliation
 │   ├── identity/        # module: users, login, tokens, 2FA and step-up
 │   ├── notification/    # module: inbox, live SSE and mock email
 │   ├── recipient/       # module: recipient lookup, saved recipients, aliases, banks
@@ -120,8 +121,8 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 | `adapter.in.web` | Validate the HTTP request and pass the authenticated identity to the use case. | [TransferController](backend/src/main/java/com/example/wallet/adapter/in/web/TransferController.java) |
 | `application.usecase` | Coordinate business rules and transaction boundaries. Controllers call concrete use cases directly. | [TransferUseCase](backend/src/main/java/com/example/wallet/application/usecase/TransferUseCase.java) |
 | `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/domain/exception/) |
-| `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/application/port/out/WalletRepository.java) |
-| `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/adapter/out/persistence/JdbcWalletRepository.java) |
+| `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/ledger/application/port/out/WalletRepository.java) |
+| `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/ledger/adapter/out/persistence/JdbcWalletRepository.java) |
 | `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) |
 | `adapter.in.kafka` | Process notifications, daily summaries and risk alerts in separate consumer groups. | [RiskAlertConsumer](backend/src/main/java/com/example/wallet/risk/adapter/in/kafka/RiskAlertConsumer.java) |
 | `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/reporting/adapter/in/batch/MonthlyStatementJobConfig.java) |

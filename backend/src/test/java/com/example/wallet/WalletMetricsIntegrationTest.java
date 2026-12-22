@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.wallet.application.usecase.TransferUseCase;
-import com.example.wallet.domain.exception.InsufficientBalanceException;
 import com.example.wallet.identity.application.usecase.RegisterUseCase;
+import com.example.wallet.ledger.domain.exception.InsufficientBalanceException;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;

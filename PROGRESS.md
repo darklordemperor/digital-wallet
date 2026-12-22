@@ -412,18 +412,20 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 | 3 | `notification` (pilot) | Done |
 | 4 | `risk`, `scheduling`, `reporting` | Done |
 | 5 | `identity`, `recipient`, `payment` | Done |
-| 6 | `ledger` and `transfer` | Open |
+| 6 | `ledger` | Done |
+| 6 | `transfer` (with favorites and the daily limit) | Open |
 | 7 | `admin`, then allow access only through each module's `api` package | Open |
 
 **Notes for the next steps**
-- `identity` still uses the legacy `Wallet` and `WalletRepository`: registering creates the wallet in the same transaction, and login returns its id. Remove the entry in step 6. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
+- `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
 - `/api/v1/me/aliases` left `AccountController` for `PaymentAliasController` in `recipient`. The URL and API contract are unchanged.
-- `recipient` still uses the legacy `Wallet` and `WalletRepository`. Remove the entry in step 6. Favorites (`FavoritesUseCase` and its classes) stay legacy and move with `transfer`: a favorite is copied from a sent transfer, so in `recipient` it would create a cycle with `transfer`.
-- `GetMyWalletUseCase` returns a `User` and a `Wallet`. `ledger` is below `identity`, so in step 6 that endpoint must not move into `ledger` as it is.
-- `risk` still uses the legacy `WalletRepository` (daily limit) and `ChangeWalletStatusUseCase` (freeze). Remove the entry in step 6. Its SQL also reads `users` and `transfers`, which ArchUnit cannot see. The admin endpoints for alerts stay in `AdminController` until step 7.
-- `payment` holds every top-up (plain, card and webhook). It credits money through the legacy `Wallet`, `WalletRepository`, `LedgerEntry`, `LedgerEntryRepository` and `WalletFrozenException`, in one transaction. Remove those entries in step 6. The admin webhook endpoints stay in `AdminController` until step 7.
+- Favorites (`FavoritesUseCase` and its classes) stay legacy and move with `transfer`: a favorite is copied from a sent transfer, so in `recipient` it would create a cycle with `transfer`.
+- `GET /api/v1/wallets/me` joins a user and a wallet, so it lives in `identity`. `GET /api/v1/wallets/me/daily-limit` needs the day's transfers, so `DailyLimitController` and the limit classes stay legacy and move with `transfer`. The URLs and API contract are unchanged.
+- `ledger` SQL still reads tables of higher modules, read-only: history joins `users` and `transfers`; reconciliation reads `transfers`, `transfer_reversals` and `topups`. ArchUnit cannot see this.
+- `risk` uses `ledger` for the daily limit override and to freeze a wallet. Its SQL also reads `users` and `transfers`, which ArchUnit cannot see. The admin endpoints for alerts stay in `AdminController` until step 7.
+- `payment` holds every top-up (plain, card and webhook) and credits money through `ledger` in one transaction. The admin webhook endpoints stay in `AdminController` until step 7.
 - `scheduling` still calls the legacy `TransferUseCase` directly. Remove the entry in step 6. `RequestIdFilter` moved to `shared.config` because controllers of several modules read its MDC key.
-- `reporting` still uses `Wallet`, `WalletRepository`, `TransactionItem`, `LedgerEntryRepository` and `GetTransactionHistoryUseCase`. Remove those entries in step 6. `GET /api/v1/transactions/statement.pdf` now lives in `reporting` (`TransactionStatementController`), so `ledger` will not depend on `reporting`; the URL and API contract are unchanged. `ReconciliationReport` stays for `ledger`.
+- `GET /api/v1/transactions/statement.pdf` now lives in `reporting` (`TransactionStatementController`), so `ledger` will not depend on `reporting`; the URL and API contract are unchanged.
 - Moving `MonthlySummary` makes entries already in the Redis report cache unreadable. The app then logs a warning, reads the database and replaces the entry (tested in `MonthlySummaryCacheIntegrationTest`).
 - `PurgeExpiredDataUseCase` deletes rows of three modules (transfer OTP, MFA, mock email). Split it when those modules move.
 - `AdminController`, `GlobalExceptionHandler` and `SecurityConfig` still see everything. ArchUnit cannot see SQL joins across modules (admin queries, ledger history, receipts).
@@ -434,3 +436,5 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 **Checks (step 4):** backend verify passed, 214 tests (2 new boundary tests per module and 1 for old cache entries). PIT killed 168 of 186 (90%), unchanged.
 
 **Checks (step 5):** backend verify passed, 220 tests (2 new boundary tests per module). PIT killed 168 of 186 (90%), unchanged.
+
+**Checks (step 6, `ledger`):** backend verify passed, 222 tests (2 new boundary tests). PIT killed 168 of 186 (90%), unchanged.

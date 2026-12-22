@@ -8,15 +8,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.application.port.out.LedgerEntryRepository;
-import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
-import com.example.wallet.application.usecase.GetTransactionHistoryUseCase;
 import com.example.wallet.application.usecase.TransferUseCase;
-import com.example.wallet.domain.exception.WalletFrozenException;
-import com.example.wallet.domain.model.LedgerEntry;
-import com.example.wallet.domain.model.TransactionItem;
-import com.example.wallet.domain.model.Wallet;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -38,42 +30,22 @@ class ModuleArchitectureTest {
     private static final Map<String, List<String>> ALLOWED_DEPENDENCIES = Map.of(
             "shared", List.of(),
             "audit", List.of("shared"),
-            "identity", List.of("shared", "audit"),
+            "ledger", List.of("shared", "audit"),
+            "identity", List.of("shared", "audit", "ledger"),
             "notification", List.of("shared", "audit", "identity"),
-            "recipient", List.of("shared", "audit", "identity"),
-            "payment", List.of("shared", "audit", "identity", "notification"),
-            "risk", List.of("shared", "audit"),
+            "recipient", List.of("shared", "audit", "ledger", "identity"),
+            "payment", List.of("shared", "audit", "ledger", "identity", "notification"),
+            "risk", List.of("shared", "audit", "ledger"),
             "scheduling", List.of("shared", "audit", "identity", "recipient"),
-            "reporting", List.of("shared", "audit", "identity", "notification"));
+            "reporting", List.of("shared", "audit", "ledger", "identity", "notification"));
 
     private static final String[] LEGACY_PACKAGES = {
         ROOT + "domain..", ROOT + "application..", ROOT + "adapter..", ROOT + "config.."
     };
 
-    /** Legacy classes a module may still use, until the ledger and transfer modules exist. */
-    private static final Map<String, Set<Class<?>>> TEMPORARY_LEGACY_DEPENDENCIES = Map.of(
-            "identity",
-            Set.of(Wallet.class, WalletRepository.class),
-            "recipient",
-            Set.of(Wallet.class, WalletRepository.class),
-            "payment",
-            Set.of(
-                    Wallet.class,
-                    WalletRepository.class,
-                    WalletFrozenException.class,
-                    LedgerEntry.class,
-                    LedgerEntryRepository.class),
-            "risk",
-            Set.of(WalletRepository.class, ChangeWalletStatusUseCase.class),
-            "scheduling",
-            Set.of(TransferUseCase.class),
-            "reporting",
-            Set.of(
-                    Wallet.class,
-                    WalletRepository.class,
-                    TransactionItem.class,
-                    LedgerEntryRepository.class,
-                    GetTransactionHistoryUseCase.class));
+    /** Legacy classes a module may still use, until the transfer module exists. */
+    private static final Map<String, Set<Class<?>>> TEMPORARY_LEGACY_DEPENDENCIES =
+            Map.of("scheduling", Set.of(TransferUseCase.class));
 
     private static JavaClasses importedClasses;
 

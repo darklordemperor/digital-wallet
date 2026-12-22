@@ -1,15 +1,15 @@
 package com.example.wallet.payment.application.usecase;
 
-import com.example.wallet.application.port.out.LedgerEntryRepository;
-import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.exception.WalletFrozenException;
-import com.example.wallet.domain.model.Wallet;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.exception.InvalidCredentialsException;
 import com.example.wallet.identity.domain.exception.MfaException;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.domain.exception.WalletFrozenException;
+import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.notification.application.port.out.EmailSender;
 import com.example.wallet.payment.application.port.out.CardTopupIntentRepository;
 import com.example.wallet.payment.application.port.out.SavedCardRepository;

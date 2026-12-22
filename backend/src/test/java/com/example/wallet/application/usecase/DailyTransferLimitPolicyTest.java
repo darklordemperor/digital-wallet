@@ -9,9 +9,9 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 import com.example.wallet.application.port.out.TransferRepository;
-import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.domain.exception.DailyTransferLimitExceededException;
 import com.example.wallet.domain.model.DailyLimitStatus;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
 import com.example.wallet.shared.domain.exception.DomainException;
 import java.math.BigDecimal;
 import java.time.Clock;

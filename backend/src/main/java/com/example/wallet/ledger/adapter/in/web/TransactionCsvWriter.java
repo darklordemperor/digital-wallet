@@ -1,6 +1,6 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.ledger.adapter.in.web;
 
-import com.example.wallet.domain.model.TransactionItem;
+import com.example.wallet.ledger.domain.model.TransactionItem;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
