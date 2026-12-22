@@ -26,6 +26,19 @@ jobs:
         working-directory: backend
         run: ./mvnw verify
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Test frontend and generate LCOV report
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test:coverage
+
       - name: SonarQube Cloud Scan
         uses: SonarSource/sonarqube-scan-action@v5
         env:
