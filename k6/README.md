@@ -4,7 +4,9 @@ This suite stress-tests the Digital Wallet money engine under concurrent load:
 
 1. **Opposite-direction transfers (`alice` ↔ `bob`)** — verifies `SELECT ... FROM wallets WHERE id IN (:id1, :id2) ORDER BY id ASC FOR UPDATE` prevents PostgreSQL deadlocks.
 2. **Idempotency replay** — sends duplicate `Idempotency-Key` requests and verifies identical `transferId` responses with zero double-debits.
-3. **Post-load ledger reconciliation** — calls `POST /api/v1/admin/reconciliation` in `teardown()` and fails the run if `mismatchCount > 0`.
+3. **Post-load ledger reconciliation** — calls `POST /api/v1/admin/reconciliation` in `teardown()` and fails the run if `mismatchCount > 0` or any transfer / reversal double-entry pair is unbalanced.
+
+Demo password defaults to the seeder's `DemoPass123!` (override with `-e DEMO_PASSWORD=...`). Latest numbers: [RESULTS.md](./RESULTS.md).
 
 ## Prerequisites
 

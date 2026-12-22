@@ -3,7 +3,8 @@ import { check, fail } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
-const DEMO_PASSWORD = __ENV.DEMO_PASSWORD || 'Password123!';
+// Matches DevDataSeeder.DEMO_PASSWORD.
+const DEMO_PASSWORD = __ENV.DEMO_PASSWORD || 'DemoPass123!';
 
 const transferDuration = new Trend('wallet_transfer_duration_ms');
 const deadlockErrors = new Counter('wallet_deadlock_errors');
@@ -192,6 +193,12 @@ export function teardown(data) {
   const passed = check(recon, {
     'reconciliation returned 200': (r) => r.status === 200,
     'zero ledger mismatches after load': (r) => r.status === 200 && r.json('mismatchCount') === 0,
+    // Transfer pairs and reversal pairs must stay balanced under concurrency (system-wide double entry).
+    'double-entry pairs balanced after load': (r) =>
+      r.status === 200 &&
+      (r.json('invariants') || [])
+        .filter((c) => c.name === 'TRANSFER_PAIRS' || c.name === 'REVERSAL_PAIRS')
+        .every((c) => c.violations === 0),
   });
   if (!passed) {
     fail(`Ledger reconciliation failed after load test: ${recon.status} ${recon.body}`);
