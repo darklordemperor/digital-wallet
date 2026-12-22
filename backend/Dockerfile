@@ -18,6 +18,8 @@ RUN ./mvnw -B -q package -DskipTests \
 # ---- Runtime stage ----
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+# Pick up Alpine security fixes released after the base image was built (Trivy gate in verify-all -Security).
+RUN apk upgrade --no-cache
 RUN addgroup -S wallet && adduser -S wallet -G wallet
 
 # Layered copy: dependencies change rarely, application classes often.
@@ -30,5 +32,5 @@ USER wallet
 EXPOSE 8080
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 HEALTHCHECK --interval=10s --timeout=5s --start-period=40s --retries=6 \
-    CMD wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
+    CMD wget -qO- http://localhost:8080/actuator/health/readiness | grep -q '"status":"UP"' || exit 1
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

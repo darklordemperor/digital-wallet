@@ -1,0 +1,3 @@
+# Trivy findings accepted on purpose. One CVE / rule id per line, each with a reason and a review date.
+# Example:
+# CVE-2099-00000  # not reachable: the vulnerable parser is never used; review 2027-03-01
