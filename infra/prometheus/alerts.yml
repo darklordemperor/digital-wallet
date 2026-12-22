@@ -1,0 +1,127 @@
+# Alert rules for the digital wallet backend. Loaded by prometheus.yml (rule_files).
+# Validate (also run by scripts/verify-all.ps1):
+#   docker run --rm -v ${PWD}/infra/prometheus:/etc/prometheus --entrypoint promtool prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
+# Firing alerts show up in Prometheus (/alerts), in Grafana Explore (ALERTS series) and on the dashboard "Firing alerts" panel.
+groups:
+  - name: wallet-money-correctness
+    rules:
+      - alert: LedgerReconciliationMismatch
+        expr: wallet_reconciliation_mismatch_count > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} wallet(s) differ from their ledger"
+          description: "The last reconciliation found wallets whose balance != credits - debits. Investigate before any repair; the job never fixes data."
+
+      - alert: LedgerInvariantViolation
+        expr: wallet_ledger_invariant_violations > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} double-entry invariant violation(s)"
+          description: "A system-wide double-entry check failed (unbalanced transfer pairs or total balance != ledger net). See the ERROR log of LedgerReconciliationJob."
+
+      - alert: AuditChainBroken
+        expr: wallet_audit_chain_broken == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Audit log hash chain failed verification"
+          description: "A sealed audit row was edited or deleted (or the chain key changed). See the ERROR log of AuditChainUseCase for the first broken chain_seq; POST /api/v1/admin/audit-chain/verify re-checks."
+
+      - alert: AuditChainSealingStalled
+        expr: wallet_audit_chain_unsealed > 1000
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} audit rows are not linked into the hash chain"
+          description: "AuditChainJob is not keeping up or is failing; unsealed rows are not tamper-evident yet."
+
+      - alert: LedgerReconciliationStale
+        # -1 means the job has not run since startup; otherwise it should run every 15 minutes.
+        expr: wallet_reconciliation_mismatch_count >= 0 and (time() - wallet_reconciliation_last_run_seconds) > 3600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ledger reconciliation has not completed for over 1 hour"
+          description: "Last successful run was {{ $value | humanizeDuration }} ago."
+
+  - name: wallet-messaging
+    rules:
+      - alert: OutboxPublisherLagging
+        expr: wallet_outbox_oldest_pending_age_seconds > 60
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Outbox publisher lag {{ $value | humanizeDuration }}"
+          description: "The oldest unpublished outbox event is older than 60s. Check Kafka health and OutboxEventPublisher logs."
+
+      - alert: OutboxBacklogGrowing
+        expr: wallet_outbox_pending > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} outbox events waiting to be published"
+
+      - alert: KafkaDeadLetterRecords
+        expr: sum by (topic) (increase(wallet_kafka_dlt_records_total[10m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Records sent to dead-letter topic {{ $labels.topic }}"
+          description: "{{ $value }} record(s) in the last 10 minutes could not be processed after retries."
+
+  - name: wallet-platform
+    rules:
+      - alert: WalletBackendDown
+        # Two scrape targets exist (docker and host); alert only when neither is up.
+        expr: absent(up{job="digital-wallet-backend"} == 1)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No digital-wallet backend instance is being scraped successfully"
+
+      - alert: RateLimitStoreErrors
+        expr: sum(increase(wallet_ratelimit_store_errors_total[5m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis rate-limit store errors (answered by per-instance in-memory buckets)"
+
+      - alert: RateLimitCircuitOpen
+        # 1 = open: Redis is not called; each instance limits with its own buckets, so the shared budget is
+        # effectively multiplied by the number of instances until Redis is back.
+        expr: max(wallet_ratelimit_circuit_state) == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis rate-limit circuit open for over 2 minutes (degraded, per-instance limits)"
+
+      - alert: HighServerErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 1e-9) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of HTTP requests return 5xx"
+
+      - alert: HighP95Latency
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 HTTP latency above 1s"

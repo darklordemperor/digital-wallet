@@ -1,0 +1,92 @@
+groups:
+  - name: wallet-postgres
+    rules:
+      - alert: PostgreSQLDown
+        expr: up{job="wallet-postgres"} == 0 or pg_up == 0 or absent(pg_up)
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: PostgreSQL or its exporter is unavailable
+      - alert: PostgreSQLDeadlockDetected
+        expr: increase(pg_stat_database_deadlocks{datname="wallet"}[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: A wallet transaction deadlocked
+      - alert: PostgreSQLHighConnections
+        expr: sum(pg_stat_database_numbackends) / max(pg_settings_max_connections) > 0.8
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: PostgreSQL connections exceed 80%
+      - alert: PostgreSQLLongTransaction
+        expr: wallet_db_transaction_seconds > 30
+        labels: {severity: warning}
+        annotations:
+          summary: A wallet transaction has been open for over 30 seconds
+      - alert: PostgreSQLLockWaiting
+        expr: wallet_db_lock_seconds > 5
+        labels: {severity: warning}
+        annotations:
+          summary: A wallet session has waited over five seconds for a lock
+      - alert: HikariPoolExhaustion
+        expr: hikaricp_connections_pending > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Requests are waiting for a database connection
+  - name: wallet-kafka
+    rules:
+      - alert: KafkaBrokerDown
+        expr: up{job="wallet-kafka"} == 0 or kafka_brokers < 1 or absent(kafka_brokers)
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: Kafka broker or exporter unavailable
+      - alert: KafkaConsumerLagHigh
+        expr: kafka_consumergroup_lag_sum > 100
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Consumer lag exceeds 100 records
+      - alert: KafkaConsumerMissing
+        expr: (kafka_consumergroup_members{consumergroup=~"wallet-(notification|risk|summary)-group"} == 0 or absent(kafka_consumergroup_members{consumergroup="wallet-notification-group"}) or absent(kafka_consumergroup_members{consumergroup="wallet-summary-group"})) and on() (max(kafka_brokers) > 0) and on() (max(up{job="digital-wallet-backend"}) == 1)
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: A wallet consumer group has no active members
+      - alert: KafkaConsumerLagIncreasing
+        expr: deriv(kafka_consumergroup_lag_sum[2m]) > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: Consumer lag continues to grow
+  - name: wallet-redis
+    rules:
+      - alert: RedisDown
+        expr: up{job="wallet-redis"} == 0 or redis_up == 0 or absent(redis_up)
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: Redis or its exporter is unavailable
+      - alert: RedisHighMemoryUsage
+        expr: redis_memory_used_bytes / (redis_memory_max_bytes > 0) > 0.8
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Redis exceeds 80% of configured maxmemory
+      - alert: RedisEvictionsDetected
+        expr: increase(redis_evicted_keys_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: Redis evicted keys in the last five minutes
+      - alert: RedisRejectedConnections
+        expr: increase(redis_rejected_connections_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: Redis rejected connections
+      - alert: RedisBlockedClients
+        expr: redis_blocked_clients > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Redis clients remain blocked

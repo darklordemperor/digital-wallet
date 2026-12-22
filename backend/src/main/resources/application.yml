@@ -90,6 +90,11 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+  metrics:
+    distribution:
+      # Histogram buckets for http.server.requests so the Grafana p95 panel and HighP95Latency alert work.
+      percentiles-histogram:
+        http.server.requests: true
   endpoint:
     health:
       show-details: never
