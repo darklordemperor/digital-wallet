@@ -375,3 +375,27 @@ The [commit plan](COMMIT_PLAN.md) inventories the 467 original changes from `67b
 | Container images | Frontend passed. **Backend failed** the Trivy image gate on `tomcat-embed-core:11.0.27` ([CVE-2026-118028](https://tomcat.apache.org/security-11.html)). Trivy lists 11.0.29 as the fixed 11.x release. No suppression was added. Assess the dependency upgrade and rescan before merging. |
 
 The local image result is a package finding. It does not establish whether the application's runtime configuration uses the affected RewriteValve feature. The GitHub-hosted workflows, SonarQube Cloud, OWASP Dependency-Check and ZAP were not run as part of this review. See [backend](.github/workflows/backend-ci.yml), [frontend](.github/workflows/frontend-ci.yml), [E2E](.github/workflows/e2e.yml), [security](.github/workflows/security.yml) and [Sonar](.github/workflows/sonar.yml) for the configured jobs and triggers.
+
+## Security findings and SonarQube gate (2026-12-22)
+
+Follow-up to the review above, on `codex/observability-stack`. It supersedes the failed backend image row.
+
+**Changes**
+- Tomcat 11.0.30 (CVE-2026-118028) and typescript-eslint 8.77.0 (clears the seven moderate npm findings).
+- nginx sends one set of security headers on every route, with a per-request CSP style nonce instead of `unsafe-inline`.
+- Idempotency keys use Web Crypto only. The `Math.random()` fallback is gone.
+- `CacheConfig` uses `immediateWrites()`. Spring Data Redis wrote in the background, so a read after a refresh could be stale and failed writes skipped `errorHandler()`. This had made `MonthlySummaryCacheIntegrationTest` flaky.
+- `AuditChainRow` and `MonthlyStatement` compare array content, and their `toString()` leaves out metadata, amounts and PDF bytes.
+- TOTP stays on HMAC-SHA1 (RFC 6238). `java:S4790` is suppressed on `Totp.code` only.
+- Sonar now imports Angular LCOV (`npm run test:coverage`, new dev dependency `@vitest/coverage-v8`). Before this, all Angular code counted as uncovered.
+
+| Local check | Result |
+| --- | --- |
+| Backend | Spotless, Checkstyle and verify passed, 199 tests. PIT killed 169 of 187 (90%, minimum 85%). |
+| Frontend | `npm ci`, lint, format, API check, 218 tests and build passed. npm audit: 0 findings. |
+| Browser | Playwright 14 of 14 on an isolated stack, admin accessibility included. |
+| SonarQube (local Community, compared with `main` `9738efe`) | Gate passed: new coverage 82.0%, 0 new issues, 0.09% duplication. |
+| OWASP Dependency-Check | Passed (CVSS 7 limit). One medium match, CVE-2026-54285, is for opentelemetry-js, not the Java jar. |
+| Trivy, actionlint, ZAP | Repository and both images passed. ZAP: 0 failures, 1 warning (10049, `no-store` pages). |
+
+**Open:** `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` are not set on GitHub, so `sonar.yml` is skipped there. SonarQube Cloud has not analysed this branch.
