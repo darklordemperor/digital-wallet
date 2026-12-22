@@ -34,15 +34,16 @@ public class SseNotificationHub {
         return emitter;
     }
 
-    public void sendToUser(UUID userId, String eventName, Object payload) {
+    public void sendToUser(UUID userId, String eventName, String json) {
         CopyOnWriteArrayList<SseEmitter> emitters = emittersByUser.get(userId);
         if (emitters == null || emitters.isEmpty()) {
             return;
         }
         for (SseEmitter emitter : emitters) {
             try {
-                emitter.send(SseEmitter.event().name(eventName).data(payload));
-            } catch (IOException ex) {
+                emitter.send(SseEmitter.event().name(eventName).data(json));
+            } catch (IOException | IllegalStateException ex) {
+                // The page was closed, maybe at this very moment.
                 removeEmitter(userId, emitter);
             }
         }

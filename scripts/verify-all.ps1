@@ -249,6 +249,7 @@ if (-not $SkipE2E) {
         if (-not $env:PAYMENT_WEBHOOK_SECRET) { $env:PAYMENT_WEBHOOK_SECRET = New-RandomBase64 48; $generated += 'PAYMENT_WEBHOOK_SECRET' }
     }
     # The suite registers many users from one IP; rate limiting itself is covered by RateLimitIntegrationTest.
+    if (-not $env:NOTIFICATION_REPLICAS) { $env:NOTIFICATION_REPLICAS = '2'; $generated += 'NOTIFICATION_REPLICAS' }
     if (-not $env:RATE_LIMIT_AUTH_PER_MINUTE) { $env:RATE_LIMIT_AUTH_PER_MINUTE = '200'; $generated += 'RATE_LIMIT_AUTH_PER_MINUTE' }
     if (-not $env:RATE_LIMIT_REFRESH_PER_MINUTE) { $env:RATE_LIMIT_REFRESH_PER_MINUTE = '600'; $generated += 'RATE_LIMIT_REFRESH_PER_MINUTE' }
     if ($generated.Count -gt 0) {

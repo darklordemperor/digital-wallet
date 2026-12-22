@@ -23,12 +23,20 @@ scrape_configs:
   - job_name: digital-wallet-notification
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["notification:8090"]
-        labels:
-          environment: docker
       - targets: ["host.docker.internal:8090"]
         labels:
           environment: local-dev
+    # One target per running instance.
+    dns_sd_configs:
+      - names: ["notification"]
+        type: A
+        port: 8090
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: [__meta_dns_name]
+        regex: notification
+        target_label: environment
+        replacement: docker
   - job_name: digital-wallet-loki
     static_configs:
       - targets: ["loki:3100"]

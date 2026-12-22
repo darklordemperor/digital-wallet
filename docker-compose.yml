@@ -103,7 +103,10 @@ services:
   notification:
     profiles: ["app"]
     build: ./notification-service
-    container_name: digital-wallet-notification
+    # No container_name: there can be several. Kafka shares its three partitions between them, so more than three
+    # do not help. Another number without a restart: docker compose --profile app up -d --scale notification=3
+    deploy:
+      replicas: ${NOTIFICATION_REPLICAS:-1}
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/wallet
       DB_USERNAME: wallet
@@ -112,7 +115,7 @@ services:
       # Public keys for the access tokens that the backend signs.
       JWKS_URI: http://backend:8080/.well-known/jwks.json
       MESSAGE_ENCRYPTION_KEY: ${MESSAGE_ENCRYPTION_KEY:-}
-      # Request budgets shared by all instances.
+      # Request budgets and live updates shared by all instances.
       REDIS_ENABLED: "true"
       REDIS_HOST: redis
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}

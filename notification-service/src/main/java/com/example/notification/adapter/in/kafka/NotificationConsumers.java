@@ -1,6 +1,6 @@
 package com.example.notification.adapter.in.kafka;
 
-import com.example.notification.adapter.in.web.SseNotificationHub;
+import com.example.notification.adapter.in.web.LiveUpdates.LiveUpdate;
 import com.example.notification.application.NotificationsUseCase;
 import com.example.notification.application.port.MockMailboxRepository;
 import com.example.notification.application.port.ProcessedEventRepository;
@@ -14,6 +14,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +36,7 @@ public class NotificationConsumers {
     private final ProcessedEventRepository processedEventRepository;
     private final NotificationsUseCase notificationsUseCase;
     private final MockMailboxRepository mailbox;
-    private final SseNotificationHub notificationHub;
+    private final ApplicationEventPublisher events;
     private final EmailCipher emailCipher;
     private final ObjectMapper objectMapper;
 
@@ -43,13 +44,13 @@ public class NotificationConsumers {
             ProcessedEventRepository processedEventRepository,
             NotificationsUseCase notificationsUseCase,
             MockMailboxRepository mailbox,
-            SseNotificationHub notificationHub,
+            ApplicationEventPublisher events,
             EmailCipher emailCipher,
             ObjectMapper objectMapper) {
         this.processedEventRepository = processedEventRepository;
         this.notificationsUseCase = notificationsUseCase;
         this.mailbox = mailbox;
-        this.notificationHub = notificationHub;
+        this.events = events;
         this.emailCipher = emailCipher;
         this.objectMapper = objectMapper;
     }
@@ -67,8 +68,8 @@ public class NotificationConsumers {
         notificationsUseCase
                 .transferReceived(
                         event.toUserId(), event.senderName(), event.transferId(), event.amount(), event.currency())
-                .ifPresent(n -> notificationHub.sendToUser(
-                        event.toUserId(), "transfer-received", LiveNotification.from(n, event)));
+                .ifPresent(n -> events.publishEvent(
+                        new LiveUpdate(event.toUserId(), "transfer-received", LiveNotification.from(n, event))));
     }
 
     @KafkaListener(topics = KafkaConfig.NOTIFICATION_REQUESTED_TOPIC, groupId = CONSUMER_GROUP)
