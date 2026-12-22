@@ -1,4 +1,4 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.recipient.domain.model;
 
 /** What a sender may see about a recipient before confirming: masked name, masked address, and optional avatar. */
 public record RecipientPreview(

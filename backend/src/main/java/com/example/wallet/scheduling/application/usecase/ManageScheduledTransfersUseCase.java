@@ -1,12 +1,12 @@
 package com.example.wallet.scheduling.application.usecase;
 
-import com.example.wallet.application.usecase.RecipientDirectory;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
-import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.identity.application.usecase.StepUpPolicy;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.recipient.application.usecase.RecipientDirectory;
+import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.scheduling.application.port.out.ScheduledTransferRepository;
 import com.example.wallet.scheduling.domain.exception.ScheduledTransferStateException;
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer;

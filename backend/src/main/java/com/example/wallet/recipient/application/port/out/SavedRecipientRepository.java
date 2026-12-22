@@ -1,7 +1,7 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.recipient.application.port.out;
 
-import com.example.wallet.domain.model.RecipientRef;
-import com.example.wallet.domain.model.SavedRecipient;
+import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.domain.model.SavedRecipient;
 import java.util.List;
 import java.util.UUID;
 

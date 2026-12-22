@@ -2,11 +2,12 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.FavoriteTransferRepository;
 import com.example.wallet.application.port.out.TransferReceiptRepository;
-import com.example.wallet.domain.exception.InvalidRecipientException;
-import com.example.wallet.domain.exception.RecipientLimitException;
 import com.example.wallet.domain.model.FavoriteTransfer;
-import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.domain.model.TransferReceiptRow;
+import com.example.wallet.recipient.application.usecase.RecipientDirectory;
+import com.example.wallet.recipient.domain.exception.InvalidRecipientException;
+import com.example.wallet.recipient.domain.exception.RecipientLimitException;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
 import java.util.List;

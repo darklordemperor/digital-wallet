@@ -1,6 +1,6 @@
 package com.example.wallet.scheduling.adapter.out.persistence;
 
-import com.example.wallet.domain.model.RecipientRef;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.scheduling.application.port.out.ScheduledTransferRepository;
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
 import java.math.BigDecimal;

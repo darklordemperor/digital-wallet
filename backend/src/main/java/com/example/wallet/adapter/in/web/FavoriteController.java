@@ -2,7 +2,7 @@ package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.FavoritesUseCase;
 import com.example.wallet.domain.model.FavoriteTransfer;
-import com.example.wallet.domain.model.RecipientRef;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

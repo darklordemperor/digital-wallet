@@ -1,7 +1,7 @@
 package com.example.wallet.application.port.out;
 
 import com.example.wallet.domain.model.FavoriteTransfer;
-import com.example.wallet.domain.model.RecipientRef;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

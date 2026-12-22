@@ -1,12 +1,12 @@
-package com.example.wallet.application.usecase;
+package com.example.wallet.recipient.application.usecase;
 
-import com.example.wallet.application.port.out.SavedRecipientRepository;
-import com.example.wallet.domain.exception.InvalidRecipientException;
-import com.example.wallet.domain.exception.RecipientLimitException;
-import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
-import com.example.wallet.domain.model.RecipientPreview;
-import com.example.wallet.domain.model.RecipientRef;
-import com.example.wallet.domain.model.SavedRecipient;
+import com.example.wallet.recipient.application.port.out.SavedRecipientRepository;
+import com.example.wallet.recipient.domain.exception.InvalidRecipientException;
+import com.example.wallet.recipient.domain.exception.RecipientLimitException;
+import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
+import com.example.wallet.recipient.domain.model.RecipientPreview;
+import com.example.wallet.recipient.domain.model.RecipientRef;
+import com.example.wallet.recipient.domain.model.SavedRecipient;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.util.List;

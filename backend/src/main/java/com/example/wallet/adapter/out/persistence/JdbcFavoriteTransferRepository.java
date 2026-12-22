@@ -2,7 +2,7 @@ package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.FavoriteTransferRepository;
 import com.example.wallet.domain.model.FavoriteTransfer;
-import com.example.wallet.domain.model.RecipientRef;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

@@ -1,9 +1,9 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.recipient.adapter.in.web;
 
-import com.example.wallet.application.usecase.ManagePaymentAliasesUseCase;
-import com.example.wallet.application.usecase.RecipientsUseCase;
-import com.example.wallet.domain.model.PaymentAlias;
-import com.example.wallet.domain.model.RecipientRef;
+import com.example.wallet.recipient.application.usecase.ManagePaymentAliasesUseCase;
+import com.example.wallet.recipient.application.usecase.RecipientsUseCase;
+import com.example.wallet.recipient.domain.model.PaymentAlias;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;

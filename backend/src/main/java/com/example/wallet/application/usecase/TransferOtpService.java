@@ -1,9 +1,7 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.TransferOtpRepository;
-import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
 import com.example.wallet.domain.exception.TransferOtpException;
-import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.domain.model.TransferOtpChallenge;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.application.usecase.MfaVerifier;
@@ -11,6 +9,10 @@ import com.example.wallet.identity.application.usecase.StepUpPolicy;
 import com.example.wallet.identity.domain.exception.MfaException;
 import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.notification.application.port.out.EmailSender;
+import com.example.wallet.recipient.application.usecase.RecipientDirectory;
+import com.example.wallet.recipient.application.usecase.ResolvedRecipient;
+import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.math.BigDecimal;

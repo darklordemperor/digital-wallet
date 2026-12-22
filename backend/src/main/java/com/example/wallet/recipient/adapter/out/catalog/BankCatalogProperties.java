@@ -1,7 +1,7 @@
-package com.example.wallet.config;
+package com.example.wallet.recipient.adapter.out.catalog;
 
-import com.example.wallet.application.port.out.BankCatalog;
-import com.example.wallet.domain.model.Bank;
+import com.example.wallet.recipient.application.port.out.BankCatalog;
+import com.example.wallet.recipient.domain.model.Bank;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

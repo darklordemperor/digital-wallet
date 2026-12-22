@@ -25,6 +25,7 @@ digital-wallet/
 │   ├── audit/           # module: audit log and hash chain
 │   ├── identity/        # module: users, login, tokens, 2FA and step-up
 │   ├── notification/    # module: inbox, live SSE and mock email
+│   ├── recipient/       # module: recipient lookup, saved recipients, aliases, banks
 │   ├── risk/            # module: fraud and velocity alerts
 │   ├── scheduling/      # module: one-time and recurring transfers
 │   ├── reporting/       # module: summaries and monthly statements

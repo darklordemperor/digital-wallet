@@ -1,4 +1,4 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.recipient.domain.model;
 
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import java.util.Objects;

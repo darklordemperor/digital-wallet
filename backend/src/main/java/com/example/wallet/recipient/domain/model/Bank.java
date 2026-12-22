@@ -1,4 +1,4 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.recipient.domain.model;
 
 import java.util.List;
 

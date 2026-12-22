@@ -1,9 +1,9 @@
-package com.example.wallet.adapter.out.persistence;
+package com.example.wallet.recipient.adapter.out.persistence;
 
-import com.example.wallet.application.port.out.PaymentAliasRepository;
-import com.example.wallet.domain.exception.AliasAlreadyLinkedException;
-import com.example.wallet.domain.model.PaymentAlias;
-import com.example.wallet.domain.model.RecipientRef;
+import com.example.wallet.recipient.application.port.out.PaymentAliasRepository;
+import com.example.wallet.recipient.domain.exception.AliasAlreadyLinkedException;
+import com.example.wallet.recipient.domain.model.PaymentAlias;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;

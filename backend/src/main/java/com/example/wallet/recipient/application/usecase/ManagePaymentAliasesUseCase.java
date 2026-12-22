@@ -1,14 +1,14 @@
-package com.example.wallet.application.usecase;
+package com.example.wallet.recipient.application.usecase;
 
-import com.example.wallet.application.port.out.PaymentAliasRepository;
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.exception.InvalidRecipientException;
-import com.example.wallet.domain.exception.RecipientLimitException;
-import com.example.wallet.domain.model.PaymentAlias;
-import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.recipient.application.port.out.PaymentAliasRepository;
+import com.example.wallet.recipient.domain.exception.InvalidRecipientException;
+import com.example.wallet.recipient.domain.exception.RecipientLimitException;
+import com.example.wallet.recipient.domain.model.PaymentAlias;
+import com.example.wallet.recipient.domain.model.RecipientRef;
 import com.example.wallet.shared.application.usecase.JsonText;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.util.List;
