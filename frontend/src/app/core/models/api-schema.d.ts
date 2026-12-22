@@ -368,7 +368,7 @@ export interface paths {
             cookie?: never;
         };
         /** List supported banks with their account-number lengths */
-        get: operations["list_5"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -441,23 +441,6 @@ export interface paths {
         post?: never;
         /** Remove a favorite */
         delete: operations["delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/mailbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Latest simulated emails for me, newest first (max 50) */
-        get: operations["list_4"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -595,91 +578,6 @@ export interface paths {
         /** Update the signed-in user's name, nickname, and profile image */
         put: operations["updateProfile"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Most recent notifications, newest first (max 50) */
-        get: operations["list_3"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/read-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark every notification as read */
-        post: operations["markAllRead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Subscribe to live transfer notifications for the authenticated user */
-        get: operations["stream"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/unread-count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Number of unread notifications */
-        get: operations["unreadCount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/{id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark one notification as read (idempotent) */
-        post: operations["markRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1342,19 +1240,6 @@ export interface components {
             email: string;
             password: string;
         };
-        MailResponse: {
-            body?: string;
-            /** Format: uuid */
-            id?: string;
-            /** Format: date-time */
-            sentAt?: string;
-            subject?: string;
-            to?: string;
-        };
-        MarkAllReadResponse: {
-            /** Format: int32 */
-            updated?: number;
-        };
         MfaCodeRequest: {
             code: string;
         };
@@ -1383,18 +1268,6 @@ export interface components {
             totalOut?: number;
             /** Format: uuid */
             walletId?: string;
-        };
-        NotificationResponse: {
-            body?: string;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: uuid */
-            id?: string;
-            read?: boolean;
-            /** Format: uuid */
-            referenceId?: string;
-            title?: string;
-            type?: string;
         };
         OtpRequest: {
             /** Format: uuid */
@@ -1472,7 +1345,7 @@ export interface components {
              * @example VALIDATION_ERROR
              * @enum {string}
              */
-            code: "VALIDATION_ERROR" | "MISSING_HEADER" | "MISSING_PARAMETER" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "INVALID_MFA_CHALLENGE" | "FORBIDDEN" | "MFA_REQUIRED" | "MFA_INVALID" | "INVALID_MFA_CODE" | "OTP_REQUIRED" | "OTP_INVALID" | "OTP_EXPIRED" | "NOT_FOUND" | "USER_NOT_FOUND" | "WALLET_NOT_FOUND" | "STATEMENT_NOT_FOUND" | "RECIPIENT_NOT_FOUND" | "TRANSFER_NOT_FOUND" | "ALIAS_NOT_FOUND" | "SAVED_RECIPIENT_NOT_FOUND" | "FAVORITE_NOT_FOUND" | "NOTIFICATION_NOT_FOUND" | "SCHEDULED_TRANSFER_NOT_FOUND" | "CARD_NOT_FOUND" | "TOPUP_INTENT_NOT_FOUND" | "WEBHOOK_NOT_FOUND" | "RISK_ALERT_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "CONFLICT" | "EMAIL_ALREADY_EXISTS" | "IDEMPOTENCY_KEY_CONFLICT" | "ALIAS_ALREADY_LINKED" | "TRANSFER_ALREADY_REVERSED" | "INSUFFICIENT_BALANCE" | "SELF_TRANSFER_NOT_ALLOWED" | "WALLET_FROZEN" | "DAILY_LIMIT_EXCEEDED" | "INVALID_RECIPIENT" | "CURRENT_PASSWORD_INCORRECT" | "PASSWORD_UNCHANGED" | "MFA_ALREADY_ENABLED" | "MFA_NOT_ENABLED" | "MFA_SETUP_REQUIRED" | "ALIAS_LIMIT_REACHED" | "SAVED_RECIPIENT_LIMIT_REACHED" | "FAVORITE_LIMIT_REACHED" | "SCHEDULE_LIMIT_REACHED" | "SCHEDULE_INVALID_STATE" | "SCHEDULE_NOT_CANCELLABLE" | "SCHEDULE_EXPIRED" | "REVERSAL_INSUFFICIENT_BALANCE" | "ACCOUNT_LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "DATABASE_BUSY";
+            code: "VALIDATION_ERROR" | "MISSING_HEADER" | "MISSING_PARAMETER" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "INVALID_MFA_CHALLENGE" | "FORBIDDEN" | "MFA_REQUIRED" | "MFA_INVALID" | "INVALID_MFA_CODE" | "OTP_REQUIRED" | "OTP_INVALID" | "OTP_EXPIRED" | "NOT_FOUND" | "USER_NOT_FOUND" | "WALLET_NOT_FOUND" | "STATEMENT_NOT_FOUND" | "RECIPIENT_NOT_FOUND" | "TRANSFER_NOT_FOUND" | "ALIAS_NOT_FOUND" | "SAVED_RECIPIENT_NOT_FOUND" | "FAVORITE_NOT_FOUND" | "SCHEDULED_TRANSFER_NOT_FOUND" | "CARD_NOT_FOUND" | "TOPUP_INTENT_NOT_FOUND" | "WEBHOOK_NOT_FOUND" | "RISK_ALERT_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "CONFLICT" | "EMAIL_ALREADY_EXISTS" | "IDEMPOTENCY_KEY_CONFLICT" | "ALIAS_ALREADY_LINKED" | "TRANSFER_ALREADY_REVERSED" | "INSUFFICIENT_BALANCE" | "SELF_TRANSFER_NOT_ALLOWED" | "WALLET_FROZEN" | "DAILY_LIMIT_EXCEEDED" | "INVALID_RECIPIENT" | "CURRENT_PASSWORD_INCORRECT" | "PASSWORD_UNCHANGED" | "MFA_ALREADY_ENABLED" | "MFA_NOT_ENABLED" | "MFA_SETUP_REQUIRED" | "ALIAS_LIMIT_REACHED" | "SAVED_RECIPIENT_LIMIT_REACHED" | "FAVORITE_LIMIT_REACHED" | "SCHEDULE_LIMIT_REACHED" | "SCHEDULE_INVALID_STATE" | "SCHEDULE_NOT_CANCELLABLE" | "SCHEDULE_EXPIRED" | "REVERSAL_INSUFFICIENT_BALANCE" | "ACCOUNT_LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "DATABASE_BUSY";
             /** @description Human-readable explanation */
             detail?: string;
             /** @description Field -> message, for VALIDATION_ERROR on request bodies */
@@ -1648,10 +1521,6 @@ export interface components {
             otpauthUri?: string;
             secret?: string;
         };
-        SseEmitter: {
-            /** Format: int64 */
-            timeout?: number;
-        };
         StatementJobResponse: {
             /** Format: date-time */
             endTime?: string;
@@ -1750,10 +1619,6 @@ export interface components {
             toWalletId?: string;
             /** Format: uuid */
             transferId?: string;
-        };
-        UnreadCountResponse: {
-            /** Format: int64 */
-            unread?: number;
         };
         UpdateProfileRequest: {
             avatarUrl?: string;
@@ -3773,7 +3638,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4257,82 +4122,6 @@ export interface operations {
             };
             /** @description Business rule violated (balance, limit, frozen wallet, state) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Rate limited; see Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error; quote requestId */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Database unavailable or busy; retry after Retry-After */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    list_4: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MailResponse"][];
-                };
-            };
-            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not authenticated or credentials rejected */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5206,423 +4995,6 @@ export interface operations {
             };
             /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Conflict (duplicate, Idempotency-Key reuse, already reversed) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Business rule violated (balance, limit, frozen wallet, state) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Rate limited; see Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error; quote requestId */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Database unavailable or busy; retry after Retry-After */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    list_3: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["NotificationResponse"][];
-                };
-            };
-            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not authenticated or credentials rejected */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Rate limited; see Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error; quote requestId */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Database unavailable or busy; retry after Retry-After */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    markAllRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MarkAllReadResponse"];
-                };
-            };
-            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not authenticated or credentials rejected */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Conflict (duplicate, Idempotency-Key reuse, already reversed) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Business rule violated (balance, limit, frozen wallet, state) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Rate limited; see Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error; quote requestId */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Database unavailable or busy; retry after Retry-After */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    stream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["SseEmitter"];
-                };
-            };
-            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not authenticated or credentials rejected */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Rate limited; see Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error; quote requestId */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Database unavailable or busy; retry after Retry-After */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    unreadCount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UnreadCountResponse"];
-                };
-            };
-            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not authenticated or credentials rejected */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Rate limited; see Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error; quote requestId */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Database unavailable or busy; retry after Retry-After */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    markRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not authenticated or credentials rejected */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

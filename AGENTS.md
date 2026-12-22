@@ -11,7 +11,7 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
 ## Project Goal & Scope
 - Portfolio project with simulated money (`THB` only).
 - Primary focus: **money correctness under concurrency** using RESTful web services, `JdbcClient` (hand-written SQL, no JPA), PostgreSQL 18, Java 21, and Apache Kafka.
-- Out of scope: real money, bank integration, multiple currencies, microservices.
+- Out of scope: real money, bank integration, multiple currencies, more microservices than `notification-service` (which exists to learn what an extraction takes).
 
 ## Tech Stack (Pinned)
 - **Backend (`backend/`)**: Java 21, Maven Wrapper (`./mvnw` / `.\mvnw.cmd`), Spring Boot `4.2.0`, Spring `JdbcClient`, PostgreSQL 18 (`uuidv7()`, `TIMESTAMPTZ`, `NUMERIC(19,2)`, `JSONB`), Flyway, Spring Security (stateless JWT + rotated SHA-256 hashed refresh tokens), Jakarta Validation, Spring for Apache Kafka, `springdoc-openapi-starter-webmvc-ui:3.3.0` (enabled only in `dev` profile).
@@ -29,7 +29,7 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
 4. All domain exceptions extend `DomainException` (which extends `RuntimeException`) so Spring transactions roll back cleanly.
 5. Never log passwords, raw JWTs, or raw refresh tokens. Store phone and account numbers only through `PersonalDataCipher`: `encrypt` for the value, `index` for lookups and unique constraints. Hashes that cover such a number must be keyed too.
 6. All API errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
-7. The backend is a **modular monolith** (one Maven module, one deployment, one database). Each module is `com.example.wallet.<module>`; rules 1–6 apply inside it.
+7. The backend is a **modular monolith** (one Maven module, one deployment, one database; only `notification-service/` runs outside it, rule 8). Each module is `com.example.wallet.<module>`; rules 1–6 apply inside it.
    - Modules: `shared` (outbox, events, metrics port, `AuthenticatedUser`, `RequestIdFilter`), `audit`, `ledger`, `identity`, `notification`, `recipient`, `payment`, `transfer`, `risk`, `scheduling`, `reporting`, `admin`. `config` is the composition root (security, rate limits, error responses): it may use every module, and no module may use it.
    - A module may use only the modules listed for it in `ModuleArchitectureTest.ALLOWED_DEPENDENCIES`, with no cycles.
    - Every table has one owner, listed in `TableOwnershipTest.OWNED_TABLES`, and only the owner may read or write it. It is in the PostgreSQL schema with the module's name, and every query names that schema (`ledger.wallets`). The one exception is `JdbcAdminQueryRepository`, a read model for the back office lists. When a lower module needs data from a higher one, it declares an interface in its own `api` and the higher module implements it (`MovementSource`, `TransferNotes`, `WalletOwners`).
@@ -37,6 +37,11 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
    - Every module except `shared` may be used only through its `api` package: plain interfaces, records and exceptions, implemented inside the module. An `api` may use other `api` packages and `shared`, never internal types. Add to it only what another module needs. To move money, call `LedgerPosting`; it changes the balance and writes the ledger entries together. `config` may also use their adapters and exceptions for wiring, but not their `application` layer.
    - Put every new class in a module. When moving a class, update the PIT class names in `backend/pom.xml`.
    - Kafka consumers read the event id with `shared.adapter.in.kafka.EventIds`, never from another module's consumer.
+8. `notification-service/` is a separate Spring Boot application (port 8090) with the inbox, SSE and mock mailbox.
+   - The two sides talk only through Kafka events. No HTTP calls, no shared library, no SQL on each other's tables. The backend's `notification` module only writes the requests to the outbox.
+   - Every event has a JSON schema and an example in `docs/events/`. Change the schema first, keep it backward compatible, and keep the contract tests of both sides green (`KafkaEventContractTest`, `EventContractTest`).
+   - The service owns schema `notification` and its Flyway history. Never add a foreign key to or from it. On a new database start the backend first: its V20 creates the schema.
+   - `wallet.email.requested` can hold a one-time code: never log its payload.
 
 ## Frontend Architecture Rules (Enforced by the ESLint rule `architecture/boundaries`)
 Full guide: [docs/frontend-architecture.md](./docs/frontend-architecture.md). Pattern follows the AIS Flutter modules (Entity, Repository, UseCase, Either, Adapter, injection).
@@ -64,6 +69,6 @@ Full guide: [docs/frontend-architecture.md](./docs/frontend-architecture.md). Pa
 - **Schema changes**: Never modify an already-applied Flyway migration (`V1__init.sql`) once committed; add a new versioned migration (`V2__*.sql`, etc.).
 - **API contract stability**: Keep request/response JSON shapes aligned with `PROGRESS.md` and Swagger/OpenAPI annotations. If a contract changes, update backend DTOs, tests, frontend models, and `PROGRESS.md` together.
 - **Definition of Done before handoff**:
-  - Backend: `.\mvnw.cmd spotless:apply checkstyle:check verify` (Windows) or `./mvnw spotless:apply checkstyle:check verify` (Linux/macOS) must exit 0 with all ArchUnit and Testcontainers tests passing.
+  - Backend: `.\mvnw.cmd spotless:apply checkstyle:check verify` (Windows) or `./mvnw spotless:apply checkstyle:check verify` (Linux/macOS) must exit 0 with all ArchUnit and Testcontainers tests passing. Run the same command in `notification-service/` when it or `docs/events/` changes.
   - Frontend: `npm run lint` (includes `architecture/boundaries`), `npm run format:check`, `npm run api:check`, `npm test -- --watch=false`, and `npm run build` must exit 0; after changing i18n markers also `npm run i18n:th`.
   - Update `PROGRESS.md` with newly completed items and latest verification results.

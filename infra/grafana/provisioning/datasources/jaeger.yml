@@ -12,4 +12,4 @@ datasources:
         spanStartTimeShift: '-30s'
         spanEndTimeShift: '30s'
         customQuery: true
-        query: '{service=~"frontend|backend"} |= "$${__span.traceId}"'
+        query: '{service=~"frontend|backend|notification"} |= "$${__span.traceId}"'

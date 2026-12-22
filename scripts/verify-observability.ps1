@@ -22,11 +22,11 @@ function Read-WalletLogs([string]$Query) {
 }
 if ((Read-WalletGrafana 'datasources/uid/wallet-loki/health').status -ne 'OK') { throw 'Loki unavailable' }
 $targets = (Invoke-RestMethod "$Prometheus/api/v1/targets").data.activeTargets
-foreach ($job in 'digital-wallet-loki','digital-wallet-backend') {
+foreach ($job in 'digital-wallet-loki','digital-wallet-backend','digital-wallet-notification') {
     if (!($targets | Where-Object { $_.labels.job -eq $job -and $_.health -eq 'up' })) { throw "$job down" }
 }
 $services = (Read-WalletGrafana 'datasources/proxy/uid/wallet-loki/loki/api/v1/label/service/values').data
-foreach ($name in 'backend','frontend','postgres','redis','kafka') {
+foreach ($name in 'backend','notification','frontend','postgres','redis','kafka') {
     if ($name -notin $services) { throw "Missing logs for $name" }
 }
 $projects = (Read-WalletGrafana 'datasources/proxy/uid/wallet-loki/loki/api/v1/label/project/values').data
@@ -90,7 +90,7 @@ if ($TransferTrace) {
     if (@($spans | Where-Object name -eq 'wallet.transfer.completed process').Count -lt $ExpectedConsumers) {
         throw "Expected at least $ExpectedConsumers consumer spans"
     }
-    foreach ($service in 'frontend','backend') {
+    foreach ($service in 'frontend','backend','notification') {
         $query = '{service="' + $service + '"} |= "' + $TransferTrace + '"'
         if (!(Read-WalletLogs $query)) { throw "Missing trace in $service logs" }
     }

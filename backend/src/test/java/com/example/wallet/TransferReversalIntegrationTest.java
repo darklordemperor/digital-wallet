@@ -103,9 +103,15 @@ class TransferReversalIntegrationTest {
                 .andExpect(jsonPath("$.code").value("TRANSFER_ALREADY_REVERSED"));
         assertThat(balance(alice.walletId())).isEqualByComparingTo("500.00");
 
-        // Both sides got a notification and see the reversal in their history.
-        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-                .andExpect(jsonPath("$[0].title").value("Transfer reversed"));
+        // Both sides get a notification and see the reversal in their history.
+        assertThat(jdbcClient
+                        .sql("SELECT aggregate_id FROM shared.outbox_events WHERE event_type ="
+                                + " 'wallet.notification.requested' AND payload ->> 'title' = 'Transfer reversed'"
+                                + " AND aggregate_id IN (:users)")
+                        .param("users", java.util.List.of(alice.userId(), bob.userId()))
+                        .query(UUID.class)
+                        .list())
+                .containsExactlyInAnyOrder(alice.userId(), bob.userId());
         mockMvc.perform(get("/api/v1/transactions")
                         .param("type", "REVERSAL_OUT")
                         .header(HttpHeaders.AUTHORIZATION, bearer(bob)))

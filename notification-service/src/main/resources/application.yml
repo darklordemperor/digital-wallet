@@ -1,0 +1,91 @@
+spring:
+  application:
+    name: digital-wallet-notification
+  datasource:
+    # The wallet's database by default, but only the schema "notification". Any other PostgreSQL 18 works too.
+    url: ${DB_URL:jdbc:postgresql://localhost:5439/wallet}
+    username: ${DB_USERNAME:wallet}
+    password: ${DB_PASSWORD:wallet}
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 3000
+      validation-timeout: 1000
+      data-source-properties:
+        socketTimeout: 35
+      connection-init-sql: "SET statement_timeout = '30s'; SET lock_timeout = '5s'"
+  flyway:
+    # Its own history table, in its own schema. The wallet's Flyway history is in "public".
+    schemas: notification
+    # The schema already has the two tables when it comes from the wallet.
+    baseline-on-migrate: true
+    baseline-version: 0
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      # Continues the trace in the record's traceparent header, which began with the user's request to the wallet.
+      observation-enabled: true
+
+server:
+  port: ${SERVER_PORT:8090}
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+    export:
+      enabled: ${TRACING_EXPORT_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+notification:
+  # No default: the same JWT_SECRET as the wallet, which signs the access tokens. The dev profile has the wallet's one.
+  jwt-secret: ${JWT_SECRET:}
+  mock-email:
+    retention: ${MOCK_EMAIL_RETENTION:P30D}
+    cleanup-enabled: ${EXPIRED_DATA_CLEANUP_ENABLED:true}
+    cleanup-cron: "0 45 3 * * *"

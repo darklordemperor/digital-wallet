@@ -6,11 +6,13 @@ on:
     paths:
       - "backend/**"
       - "docs/openapi.json"
+      - "docs/events/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
       - "docs/openapi.json"
+      - "docs/events/**"
       - ".github/workflows/backend-ci.yml"
 
 jobs:

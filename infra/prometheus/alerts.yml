@@ -90,6 +90,15 @@ groups:
         annotations:
           summary: "No digital-wallet backend instance is being scraped successfully"
 
+      - alert: NotificationServiceDown
+        # Transfers go on without it; its events wait in Kafka.
+        expr: absent(up{job="digital-wallet-notification"} == 1)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No notification service instance is being scraped successfully"
+
       - alert: RateLimitStoreErrors
         expr: sum(increase(wallet_ratelimit_store_errors_total[5m])) > 0
         for: 0m

@@ -11,7 +11,8 @@ Portfolio full-stack project with simulated THB money, built to demonstrate **mo
 ---
 
 ## Tech Stack
-- **Backend (`backend/`)**: Java 21, Maven Wrapper (`mvnw`), Spring Boot `4.2.0`, Spring `JdbcClient` (no JPA), PostgreSQL 18 (`uuidv7()`, `TIMESTAMPTZ`, `NUMERIC(19,2)`, `JSONB`), Flyway (`V1`–`V20` migrations), Spring Security (stateless JWT + rotated SHA-256 hashed refresh tokens with reuse detection, `USER`/`ADMIN` role isolation, in-memory or Redis rate limiting), Jakarta Validation, Spring for Apache Kafka, Micrometer + Prometheus, springdoc-openapi Swagger UI (`dev` profile only).
+- **Backend (`backend/`)**: Java 21, Maven Wrapper (`mvnw`), Spring Boot `4.2.0`, Spring `JdbcClient` (no JPA), PostgreSQL 18 (`uuidv7()`, `TIMESTAMPTZ`, `NUMERIC(19,2)`, `JSONB`), Flyway (`V1`–`V21` migrations), Spring Security (stateless JWT + rotated SHA-256 hashed refresh tokens with reuse detection, `USER`/`ADMIN` role isolation, in-memory or Redis rate limiting), Jakarta Validation, Spring for Apache Kafka, Micrometer + Prometheus, springdoc-openapi Swagger UI (`dev` profile only).
+- **Notification service (`notification-service/`)**: a second Spring Boot application on the same stack. Inbox, live SSE and mock mailbox, fed only by Kafka events.
 - **Frontend (`frontend/`)**: Angular `22.3` (standalone components + Signals + NgRx Store, Effects and Entity), Tailwind CSS v4 (Light Fintech Sapphire -> Ocean Teal theme), responsive layout (desktop sidebar + mobile bottom navigation), `proxy.conf.json`, Vitest, Playwright E2E, `angular-eslint`, Prettier.
 - **Infrastructure & Quality**: Docker Compose (`postgres:18-alpine` + `apache/kafka:3.9.0` KRaft mode, optional `app` profile with backend + nginx frontend images), Testcontainers, ArchUnit, Spotless (`palantirJavaFormat`), Checkstyle, JaCoCo, PIT mutation testing, OpenAPI contract snapshot (`docs/openapi.json`) + generated TypeScript types, axe-core accessibility gate, Prometheus alert rules, k6 load test, GitHub Actions CI (path-filtered `backend/`, `frontend/`, SonarQube Cloud), Dependabot.
 
@@ -25,7 +26,7 @@ digital-wallet/
 │   ├── audit/           # module: audit log and hash chain
 │   ├── ledger/          # module: wallets, balances, ledger entries, history, reconciliation
 │   ├── identity/        # module: users, login, tokens, 2FA and step-up
-│   ├── notification/    # module: inbox, live SSE and mock email
+│   ├── notification/    # module: asks the notification service to deliver messages
 │   ├── recipient/       # module: recipient lookup, saved recipients, aliases, banks
 │   ├── transfer/        # module: transfers, OTP, reversals, receipts, daily limit, favorites
 │   ├── payment/         # module: top-ups, saved cards and payment webhooks
@@ -63,29 +64,30 @@ digital-wallet/
 
 ![Angular calls the Spring Boot monolith, which uses Redis for rate limits, PostgreSQL for transfers and Kafka for events. Grafana brings together metrics, logs and traces.](docs/architecture/system-overview.svg)
 
-**Follow a payment.** Angular submits a transfer over REST. Spring Boot checks the rate limit in Redis when configured, then commits the balance changes, ledger entries and outbox event together in PostgreSQL. The dashed arrows show what happens after commit. The publisher reads the outbox and sends the event to Kafka. Spring listeners update summaries, evaluate risk and deliver notifications to connected browsers over SSE.
+**Follow a payment.** Angular submits a transfer over REST. Spring Boot checks the rate limit in Redis when configured, then commits the balance changes, ledger entries and outbox event together in PostgreSQL. The dashed arrows show what happens after commit. The publisher reads the outbox and sends the event to Kafka. Listeners in the backend update summaries and evaluate risk. The separate notification service stores the notification and pushes it to connected browsers over SSE.
 
 **Follow a request in Grafana.** Start with a latency spike in Prometheus, find the matching backend logs in Loki and open the linked Jaeger trace. The [Compose observability profile](docker-compose.yml) includes these services and Alloy for log collection. Set `TRACING_EXPORT_ENABLED=true` to export spans. The [monitoring overlay](docker-compose.monitoring.yml) adds PostgreSQL, Kafka and Redis exporters. See the [logging setup](docs/observability/p0.md) and [trace and exporter guide](docs/observability/p1.md).
 
-The Angular SPA and Spring Boot API are separate applications. The backend is a **modular monolith**. One [Maven module](backend/pom.xml) starts from [DigitalWalletBackendApplication](backend/src/main/java/com/example/wallet/DigitalWalletBackendApplication.java). HTTP handlers, Kafka listeners, scheduled tasks and batch jobs share that deployment. Packages separate responsibilities, and PostgreSQL provides the transaction boundary for money movement.
+There are three applications: the Angular SPA, the Spring Boot backend and the [notification service](#notification-service). The backend is a **modular monolith**. One [Maven module](backend/pom.xml) starts from [DigitalWalletBackendApplication](backend/src/main/java/com/example/wallet/DigitalWalletBackendApplication.java). HTTP handlers, Kafka listeners, scheduled tasks and batch jobs share that deployment. Packages separate responsibilities, and PostgreSQL provides the transaction boundary for money movement.
 
 | Question | Start here |
 | --- | --- |
 | How do the PostgreSQL tables relate? | [Database ER diagram](#database-er-diagram) |
 | Where does a page get its data? | [Angular project structure](#angular-project-structure) |
 | What runs inside the backend? | [Spring Boot modular monolith](#spring-boot-modular-monolith) |
+| What runs outside it, and why? | [Notification service](#notification-service) |
 | How do the two applications implement Clean Architecture? | [Clean Architecture across a transfer](#clean-architecture-across-a-transfer) |
 | What happens after commit? | [Runtime dependencies](#runtime-dependencies) and [transfer sequence](#transfer-one-transaction-then-asynchronous-side-effects) |
 
 ### Database ER diagram
 
-[Open the full-size PostgreSQL diagram](docs/architecture/postgresql-erd.svg) to zoom in on individual keys. The diagram covers **32 tables and 37 foreign keys** created by [Flyway V1–V18](backend/src/main/resources/db/migration/) on PostgreSQL 18. It includes 26 application tables and six Spring Batch metadata tables. Flyway manages its own migration history separately.
+[Open the full-size PostgreSQL diagram](docs/architecture/postgresql-erd.svg) to zoom in on individual keys. The diagram covers **32 tables and 35 foreign keys** created by [Flyway V1–V21](backend/src/main/resources/db/migration/) on PostgreSQL 18. It includes 26 application tables and six Spring Batch metadata tables. Flyway manages its own migration history separately.
 
 [![PostgreSQL ER diagram showing user and wallet ownership, transfers, reversals, top-ups, ledger entries, event storage and Spring Batch metadata](docs/architecture/postgresql-erd.svg)](docs/architecture/postgresql-erd.svg)
 
 Read each arrow from the referenced parent to the child. The label names the child's foreign key. `0..1` means the parent can have at most one matching child, while `0..*` allows many. A trailing `?` means the child can omit that reference. The diagram focuses on keys. Open the SVG directly and hover over a table for its complete column list.
 
-Each module's tables are in a PostgreSQL schema with its name since `V20` (`identity.users`, `ledger.wallets`); Flyway and Spring Batch use `public`.
+Each module's tables are in a PostgreSQL schema with its name since `V20` (`identity.users`, `ledger.wallets`); Flyway and Spring Batch use `public`. The schema `notification` belongs to the notification service since `V21`; no foreign key crosses that line.
 
 | Follow this relationship | What PostgreSQL enforces |
 | --- | --- |
@@ -126,7 +128,7 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 | `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/ledger/application/port/out/WalletRepository.java) |
 | `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/ledger/adapter/out/persistence/JdbcWalletRepository.java) |
 | `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) |
-| `adapter.in.kafka` | Process notifications, daily summaries and risk alerts in separate consumer groups. | [RiskAlertConsumer](backend/src/main/java/com/example/wallet/risk/adapter/in/kafka/RiskAlertConsumer.java) |
+| `adapter.in.kafka` | Process daily summaries and risk alerts in separate consumer groups. | [RiskAlertConsumer](backend/src/main/java/com/example/wallet/risk/adapter/in/kafka/RiskAlertConsumer.java) |
 | `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/scheduling/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/reporting/adapter/in/batch/MonthlyStatementJobConfig.java) |
 
 [ArchitectureTest](backend/src/test/java/com/example/wallet/ArchitectureTest.java) checks that the domain stays independent of Spring and the outer layers, that the application avoids adapter and configuration dependencies, and that domain exceptions are unchecked. [Flyway migrations](backend/src/main/resources/db/migration/) record schema evolution, including the audit hash chain in V16, outbox trace context in V17 and batch metadata and monthly statements in V18.
@@ -159,9 +161,9 @@ flowchart LR
     subgraph Client
         UI["Angular 22 SPA<br/>(Signals, Tailwind)"]
     end
-    subgraph Backend["Spring Boot 4 backend (single module)"]
+    subgraph Backend["Spring Boot 4 backend (modular monolith)"]
         direction TB
-        WEB["adapter.in.web<br/>REST controllers + SSE"]
+        WEB["adapter.in.web<br/>REST controllers"]
         KIN["adapter.in.kafka<br/>consumers"]
         SCH["adapter.in.scheduling<br/>jobs"]
         UC["application.usecase<br/>(@Transactional)"]
@@ -177,10 +179,14 @@ flowchart LR
         JDBC -. implements .-> PORT
     end
     PG[("PostgreSQL 18<br/>wallets, ledger_entries,<br/>outbox_events, ...")]
-    K[["Kafka (KRaft)<br/>wallet.transfer.completed<br/>wallet.transfer.reversed<br/>+ .DLT"]]
+    K[["Kafka (KRaft)<br/>wallet.transfer.completed<br/>wallet.transfer.reversed<br/>wallet.notification.requested<br/>wallet.email.requested<br/>+ .DLT"]]
+    NOTIF["Notification service<br/>inbox, SSE, mock mailbox"]
     R[("Redis<br/>rate-limit buckets")]
     PROM["Prometheus + Grafana<br/>alerts.yml"]
-    UI -- "JWT / REST / SSE" --> WEB
+    UI -- "JWT / REST" --> WEB
+    UI -- "JWT / REST / SSE" --> NOTIF
+    K --> NOTIF
+    NOTIF -- "own schema" --> PG
     JDBC --> PG
     PUB -- "poll SKIP LOCKED" --> PG
     PUB -- "publish, then mark published_at" --> K
@@ -191,15 +197,31 @@ flowchart LR
 
 A publisher crash after Kafka acknowledges a message but before PostgreSQL records publication can cause redelivery. Each consumer group records the event ID so that replaying an event does not repeat its database work.
 
+### Notification service
+
+[notification-service/](notification-service/) was the backend's `notification` module. It is the one part taken out as a service, because money never depends on it: a transfer commits whether or not the recipient can be told about it.
+
+| Question | Answer |
+| --- | --- |
+| How does the backend reach it? | Only through events. [OutboxNotificationRequests](backend/src/main/java/com/example/wallet/notification/adapter/out/messaging/OutboxNotificationRequests.java) writes a request to the outbox in the caller's transaction. No HTTP call goes either way. |
+| What if it is down? | Transfers go on. Events wait in Kafka and are handled once it is back. Emailed codes wait too, so a new transfer that needs one cannot be confirmed meanwhile. |
+| What if an event arrives twice? | [NotificationConsumers](notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java) stores each event id in the transaction of its effect and skips the second one. |
+| Who owns the data? | The service: schema `notification`, with its own Flyway history. It runs in the same PostgreSQL server by default; `DB_URL` can point to another one. |
+| How does it know the user? | It checks the access token itself with the shared `JWT_SECRET`. A compromised service could therefore also sign tokens; a public/private key pair would prevent that. |
+| How does the browser find it? | It does not. Nginx (or the dev proxy) sends `/api/v1/notifications` and `/api/v1/mailbox` there. |
+| What keeps both sides in step? | JSON schemas in [docs/events](docs/events/), tested by the sender and by the receiver, and [docs/openapi-notification.json](docs/openapi-notification.json) for the frontend. |
+
+**What it costs.** Emails arrive about a second after the request instead of with it, so the frontend asks until they are there ([wait-for-email.ts](frontend/src/app/shared/mock-email/wait-for-email.ts)). Some small classes exist twice (request id, token check, error format). The backend's rate limits do not cover these endpoints. Live updates reach only browsers connected to the instance that read the event, so run one instance.
+
 ### Transfer: one transaction, then asynchronous side effects
 
 [![Money transfer sequence showing the sender's Angular receipt, Spring Boot transaction, PostgreSQL outbox, Kafka delivery and recipient's live notification](docs/architecture/transfer-sequence.svg)](docs/architecture/transfer-sequence.svg)
 
-[Open the full-size sequence diagram](docs/architecture/transfer-sequence.svg). The two Angular lanes represent different users. The Spring Boot lanes run in the same application. The diagram shows one possible delivery order after commit.
+[Open the full-size sequence diagram](docs/architecture/transfer-sequence.svg). The two Angular lanes represent different users. The notification listener runs in the notification service, the other Spring Boot lanes in the backend. The diagram shows one possible delivery order after commit.
 
 1. **Confirm the payment.** [TransferComponent](frontend/src/app/features/transfer/transfer.component.ts) requests the verification method at `POST /api/v1/transfers/otp`. It submits the confirmed payment to `POST /api/v1/transfers` with the bearer token, `Idempotency-Key` and any required verification data.
 2. **Return the sender's receipt.** Once PostgreSQL commits the transfer and outbox row, the API can return `201 Created`. Angular navigates to `/transfer/receipt/:id` using the returned transfer ID. The sender does not wait for Kafka or the recipient's browser.
-3. **Publish and consume.** The [outbox publisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) waits for broker acknowledgement before marking the event published. The [notification listener](backend/src/main/java/com/example/wallet/notification/adapter/in/kafka/TransferNotificationConsumer.java) checks the event ID for its consumer group, skips duplicates and inserts the recipient's notification. It attempts the SSE push inside the listener transaction when the insert produces a new notification.
+3. **Publish and consume.** The [outbox publisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) waits for broker acknowledgement before marking the event published. The [notification listener](notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java) checks the event ID for its consumer group, skips duplicates and inserts the recipient's notification. It attempts the SSE push inside the listener transaction when the insert produces a new notification.
 4. **Notify the recipient.** [NotificationStreamService](frontend/src/app/core/notifications/notification-stream.service.ts) listens for `transfer-received` on the authenticated `GET /api/v1/notifications/stream` connection. The [app shell](frontend/src/app/layout/app-shell.component.ts) shows a toast, the [bell](frontend/src/app/shared/notifications/notification-bell.component.ts) refreshes and an open [dashboard](frontend/src/app/features/dashboard/dashboard.component.ts) reloads wallet data. If the recipient is offline, the saved notification is available in the inbox after the listener transaction commits.
 
 <details>
@@ -257,7 +279,7 @@ sequenceDiagram
     R->>DB: lock transfer + both wallets (ascending id)
     R->>DB: unique transfer_reversals row (409 if already reversed)
     R->>DB: REVERSAL_OUT debit on original recipient, REVERSAL_IN credit on original sender
-    R->>DB: transfers.status = REVERSED, audit log, notifications, outbox wallet.transfer.reversed
+    R->>DB: transfers.status = REVERSED, audit log, outbox wallet.transfer.reversed + wallet.notification.requested x2
     end
     R-->>A: 201 Created
     K-->>DB: DailySummaryConsumer subtracts the reversed amount (idempotent)
@@ -268,7 +290,7 @@ Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `R
 ---
 
 ## Concurrency & Money Correctness Guarantees
-1. **Clean Architecture**: `adapter -> application -> domain`, enforced automatically by `ArchitectureTest` (ArchUnit). The code is moving into modules (`shared`, `audit` and `notification` so far), whose boundaries `ModuleArchitectureTest` enforces.
+1. **Clean Architecture**: `adapter -> application -> domain`, enforced automatically by `ArchitectureTest` (ArchUnit). `ModuleArchitectureTest` enforces the boundaries between modules.
 2. **Ordered Wallet Locking**: Every transfer locks both wallets inside a single DB transaction using PostgreSQL ascending UUID order (`WHERE id IN (:firstId, :secondId) ORDER BY id ASC FOR UPDATE`).
 3. **Strict Idempotency**: `POST /api/v1/topups` and `POST /api/v1/transfers` require an `Idempotency-Key` header. Replaying the same key with the same normalized payload returns the original response; reusing the key with a different payload returns `409 Conflict` (`ProblemDetail`).
 4. **Transactional Outbox (No Dual Writes)**: Transfers never call `KafkaTemplate.send()` directly. They insert into `outbox_events` inside the same DB transaction; `OutboxEventPublisher` polls with `FOR UPDATE SKIP LOCKED` and marks `published_at` only after broker acknowledgement.
@@ -282,7 +304,7 @@ Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `R
 11. **Paying by Alias Hides Emails**: transfers to a bank account or PromptPay phone (mock aliases a user links to their wallet) show the sender a masked name and number; history and notifications never reveal the other side's email.
 12. **2FA Codes Are Single-Use**: TOTP secrets are stored AES-GCM encrypted; each time step and each recovery code is accepted once. The code for a user-initiated transfer is checked inside the transfer transaction, after the idempotency replay check.
 13. **Risk Rules Off the Hot Path**: fraud / velocity rules run in `RiskAlertConsumer` on `wallet.transfer.completed` (deduplicated by event id), so they can never slow down or roll back a transfer. The velocity window is anchored on the transfer time, so consumer lag or a replay gives the same result.
-14. **Short-Lived Secrets Expire from the Database**: each module's nightly cleanup job (`TransferOtpCleanupJob`, `MfaChallengeCleanupJob`, `MockEmailCleanupJob`) purges its own rows: expired transfer OTP / login MFA challenges (after a 24 h grace) and mock emails older than 30 days, in batches with `FOR UPDATE SKIP LOCKED`.
+14. **Short-Lived Secrets Expire from the Database**: each module's nightly cleanup job (`TransferOtpCleanupJob`, `MfaChallengeCleanupJob`, and `MockEmailCleanupJob` in the notification service) purges its own rows: expired transfer OTP / login MFA challenges (after a 24 h grace) and mock emails older than 30 days. Kafka keeps email events, which can hold a one-time code, for one day. Rows are deleted in batches with `FOR UPDATE SKIP LOCKED`.
 
 ---
 
@@ -345,6 +367,7 @@ Redis is used only for rate-limit buckets (no cached business data, so nothing c
 | `GET /api/v1/summaries/daily` | Bearer | `200` — `?days=7` daily transfer In/Out totals (Kafka-backed) |
 | `GET /api/v1/notifications/stream` | Bearer | `text/event-stream` — live `transfer-received` SSE notifications |
 | `GET /api/v1/notifications` · `/unread-count` · `POST /{id}/read` · `/read-all` | Bearer | persistent inbox (money received, reversals) |
+| `GET /api/v1/mailbox` | Bearer | simulated emails, newest first. This and the notification endpoints are served by the notification service |
 
 Rate limits (per minute): login/register/2FA login 10 per IP, refresh/logout 30 per IP, transfers, top-ups and recipient lookups 30 per user, password/2FA changes 10 per user. Buckets live in memory or, with `RATE_LIMIT_STORE=redis`, in Redis (shared by all instances; degrades to per-instance buckets behind a circuit breaker if Redis is down). Over the limit: `429 RATE_LIMITED` with `Retry-After`.
 
@@ -410,12 +433,12 @@ What it does:
 1. Checks that Docker is running.
 2. Runs `npm install` in `frontend/` when `node_modules` is missing.
 3. Runs `docker compose up -d --wait`. If another stack already owns port `6379`, it publishes `digital-wallet-redis` on a free port (`6380`–`6399`), like `verify-all.ps1`.
-4. Opens two PowerShell windows: **backend** (`dev` profile, with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds` to avoid Java's "Unable to establish loopback connection" on Windows) and **frontend** (`npm start`). A service whose port (`8080` / `4200`) is already in use is not started again.
-5. Waits for both ports, prints the URLs and demo logins, and opens `http://localhost:4200`.
+4. Opens three PowerShell windows, one of them for the **notification service** on port `8090` once the backend is ready: **backend** (`dev` profile, with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds` to avoid Java's "Unable to establish loopback connection" on Windows) and **frontend** (`npm start`). A service whose port (`8080` / `8090` / `4200`) is already in use is not started again.
+5. Waits for all three ports, prints the URLs and demo logins, and opens `http://localhost:4200`.
 
 Options: `-NoBrowser` (do not open the browser), `-TimeoutSeconds 600` (wait longer; the first backend build can take a few minutes, default `300`).
 
-Stop the same way as above: `Ctrl+C` in the two windows, then `docker compose down`. The script never deletes data.
+Stop the same way as above: `Ctrl+C` in the three windows, then `docker compose down`. The script never deletes data.
 
 > The containerized stack below (`--profile app`) does **not** use the `dev` profile, so it starts with an empty database and no demo accounts.
 
@@ -441,7 +464,7 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 ### Configuration
 | Env var | Default | Notes |
 |---|---|---|
-| `JWT_SECRET` | none (required) | >= 32 bytes; the `dev` profile supplies a dev-only value |
+| `JWT_SECRET` | none (required) | >= 32 bytes, the same for the backend and the notification service; the `dev` profile supplies a dev-only value |
 | `TOTP_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes; encrypts stored 2FA secrets. Keep it stable |
 | `PII_ENCRYPTION_KEY` | derived from `TOTP_ENCRYPTION_KEY` | base64 of >= 32 bytes; encrypts stored phone and account numbers. Never change it once data exists |
 | `PAYMENT_WEBHOOK_SECRET` | none (required) | >= 32 bytes; HMAC-SHA256 secret for payment gateway webhooks (`dev` supplies a dev-only value) |
@@ -455,7 +478,7 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 | `SCHEDULED_TRANSFERS_ENABLED` | `true` | poller every 30 s |
 | `OUTBOX_RETENTION_DAYS` | `7` | published outbox rows older than this are deleted nightly |
 | `EXPIRED_DATA_CLEANUP_ENABLED` | `true` | nightly purge of expired OTP / MFA challenges and old mock emails |
-| `CHALLENGE_CLEANUP_GRACE` / `MOCK_EMAIL_RETENTION` | `PT24H` / `P30D` | how long expired challenges / mock emails are kept |
+| `CHALLENGE_CLEANUP_GRACE` / `MOCK_EMAIL_RETENTION` | `PT24H` / `P30D` | how long expired challenges (backend) / mock emails (notification service) are kept |
 | `REDIS_HOST_PORT` | `6379` | host port of the compose Redis (change if another stack owns 6379) |
 | `DB_CONNECTION_TIMEOUT_MS` | `3000` | Hikari: fail fast (503) when no connection is available |
 | `DB_STATEMENT_TIMEOUT` / `DB_LOCK_TIMEOUT` | `30s` / `5s` | per-connection Postgres guards (503 `DATABASE_BUSY`) |

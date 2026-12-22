@@ -403,7 +403,7 @@ Follow-up to the review above, on `codex/observability-stack`. It supersedes the
 
 ## Modular monolith (started 2026-12-22, branch `refactor/modular-monolith`)
 
-Still one Maven module, one deployment and one database. REST API, tables, events and transactions do not change. Module rules are in `AGENTS.md` (Architecture Rules, 7).
+The backend is one Maven module, one deployment and one database. Step 13 took one module out as a service. Module rules are in `AGENTS.md` (Architecture Rules, 7).
 
 | Step | Scope | State |
 | --- | --- | --- |
@@ -422,6 +422,7 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 | 10 | Refresh token in an `HttpOnly` cookie with CSRF protection on `/refresh` and `/logout` | Done |
 | 11 | Phone and account numbers encrypted in the database (V19, Java migration), keyed index for lookups | Done |
 | 12 | One PostgreSQL schema per module (V20); every query names it, checked by `TableOwnershipTest` | Done |
+| 13 | `notification-service/`: inbox, SSE and mock mailbox as a separate application, fed by Kafka (V21) | Done |
 
 **Notes for the next steps**
 - `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
@@ -434,7 +435,8 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 - No module uses legacy classes any more, so `TEMPORARY_LEGACY_DEPENDENCIES` is gone from the test. `RequestIdFilter` moved to `shared.config` because controllers of several modules read its MDC key.
 - `GET /api/v1/transactions/statement.pdf` now lives in `reporting` (`TransactionStatementController`), so `ledger` will not depend on `reporting`; the URL and API contract are unchanged.
 - Moving `MonthlySummary` makes entries already in the Redis report cache unreadable. The app then logs a warning, reads the database and replaces the entry (tested in `MonthlySummaryCacheIntegrationTest`).
-- `PurgeExpiredDataUseCase` is split: `transfer`, `identity` and `notification` each purge their own table with their own job, on the same `wallet.cleanup.*` settings. The batch loop is `shared` `BatchDelete`.
+- `PurgeExpiredDataUseCase` is split: `transfer` and `identity` each purge their own table with their own job, on the same `wallet.cleanup.*` settings (mock emails: in the notification service). The batch loop is `shared` `BatchDelete`.
+- `notification-service` keeps the consumer group `wallet-notification-group`, so it goes on from the old offsets, and adopts the existing tables with their rows. `wallet.transfer.completed` got an optional `senderName`, because the service cannot look users up. Emailed codes now go through the outbox and Kafka (kept one day) in clear text, as they were in `mock_emails`.
 - `JdbcAdminQueryRepository` is a read model: it joins `wallets`, `users`, `audit_logs`, `ledger_entries` and `transfers`, because the back office filters and pages over the joined rows. It is the only class that may read another module's table (`TableOwnershipTest`), and it runs in read-only transactions.
 - `GlobalExceptionHandler` and `ApiErrorCode` know every module, so they live in `config.web`.
 - `ledger.api` holds `WalletAccounts`, `LedgerPosting`, `WalletStatusControl`, `TransactionHistory` and `LedgerReconciliation`. `LedgerPosting` needs the caller's transaction (`MANDATORY`) and wallets locked in it; the compiler cannot check that a wallet is locked. The top-up, transfer or reversal row is now inserted before the balance changes; the transaction and lock order are the same.

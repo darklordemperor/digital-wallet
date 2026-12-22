@@ -93,6 +93,31 @@ services:
       redis:
         condition: service_healthy
 
+  # Inbox, live updates and the mock mailbox. Talks to the backend only through Kafka.
+  notification:
+    profiles: ["app"]
+    build: ./notification-service
+    container_name: digital-wallet-notification
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/wallet
+      DB_USERNAME: wallet
+      DB_PASSWORD: wallet
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      # Checks the access tokens that the backend signs.
+      JWT_SECRET: ${JWT_SECRET:-}
+      TRACING_EXPORT_ENABLED: ${TRACING_EXPORT_ENABLED:-false}
+      OTLP_TRACING_ENDPOINT: ${OTLP_TRACING_ENDPOINT:-http://jaeger:4318/v1/traces}
+    expose:
+      - "8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      # Only for the first start: the backend's migrations create the schema this service takes over.
+      backend:
+        condition: service_healthy
+
   frontend:
     profiles: ["app"]
     build: ./frontend
@@ -101,6 +126,8 @@ services:
       - "8088:8080"
     depends_on:
       backend:
+        condition: service_healthy
+      notification:
         condition: service_healthy
 
   # Optional observability stack: docker compose --profile observability up -d

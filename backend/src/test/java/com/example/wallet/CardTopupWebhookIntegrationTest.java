@@ -19,8 +19,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
@@ -29,6 +29,9 @@ import tools.jackson.databind.ObjectMapper;
 class CardTopupWebhookIntegrationTest {
 
     private static final Pattern OTP_PATTERN = Pattern.compile("one-time code is (\\d{6})");
+
+    @Autowired
+    private JdbcClient jdbcClient;
 
     @Autowired
     private MockMvc mockMvc;
@@ -73,8 +76,8 @@ class CardTopupWebhookIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(0));
 
-        // 2. Read 3DS OTP from Mock Mailbox
-        String otp = readLatestOtp(token);
+        // 2. Read the 3DS OTP from the email that waits for the notification service
+        String otp = readLatestOtp();
 
         // 3. Verify 3DS OTP -> signed webhook credits wallet and saves masked card
         mockMvc.perform(post("/api/v1/topups/card/intents/" + intentId + "/3ds/verify")
@@ -109,7 +112,7 @@ class CardTopupWebhookIntegrationTest {
                 .getContentAsString();
         String secondIntentId =
                 objectMapper.readTree(secondIntent).get("intentId").asString();
-        String secondOtp = readLatestOtp(token);
+        String secondOtp = readLatestOtp();
 
         mockMvc.perform(post("/api/v1/topups/card/intents/" + secondIntentId + "/3ds/verify")
                         .header("Authorization", "Bearer " + token)
@@ -229,14 +232,13 @@ class CardTopupWebhookIntegrationTest {
         return objectMapper.readTree(res).get("accessToken").asString();
     }
 
-    private String readLatestOtp(String token) throws Exception {
-        String mailRes = mockMvc.perform(get("/api/v1/mailbox?limit=1").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-        JsonNode first = objectMapper.readTree(mailRes).get(0);
-        Matcher m = OTP_PATTERN.matcher(first.get("body").asString());
+    private String readLatestOtp() {
+        String body = jdbcClient
+                .sql("SELECT payload ->> 'body' FROM shared.outbox_events"
+                        + " WHERE event_type = 'wallet.email.requested' ORDER BY created_at DESC LIMIT 1")
+                .query(String.class)
+                .single();
+        Matcher m = OTP_PATTERN.matcher(body);
         assertThat(m.find()).isTrue();
         return m.group(1);
     }

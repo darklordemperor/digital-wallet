@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-wallet.local/events/wallet.email.requested.v1.schema.json",
+  "title": "wallet.email.requested (v1)",
+  "description": "Asks the notification service to send an email. Published through the transactional outbox. Key = userId. Consumer: wallet-notification-group. The body can hold a one-time code: never log it. The topic keeps records for one day.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["userId", "toEmail", "subject", "body"],
+  "properties": {
+    "userId": { "$ref": "#/$defs/uuid" },
+    "toEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+    "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "body": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+  }
+}

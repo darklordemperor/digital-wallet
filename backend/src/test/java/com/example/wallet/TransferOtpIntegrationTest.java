@@ -1,7 +1,6 @@
 package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -70,7 +69,7 @@ class TransferOtpIntegrationTest {
                 .andExpect(jsonPath("$.method").value("EMAIL"))
                 .andExpect(jsonPath("$.maskedEmail").value(org.hamcrest.Matchers.startsWith("o***@"))));
         String challengeId = otp.get("challengeId").asText();
-        String code = latestCode(token, otp.get("reference").asText());
+        String code = emailedCode(otp.get("reference").asText());
 
         // Wrong code and a different amount are both rejected (and counted).
         String wrong = code.equals("000000") ? "111111" : "000000";
@@ -110,7 +109,7 @@ class TransferOtpIntegrationTest {
                 "/api/v1/transfers/otp",
                 Map.of("recipient", Map.of("type", "EMAIL", "value", bobEmail), "amount", 10.00)));
         String challengeId = otp.get("challengeId").asText();
-        String code = latestCode(token, otp.get("reference").asText());
+        String code = emailedCode(otp.get("reference").asText());
         String wrong = code.equals("000000") ? "111111" : "000000";
         for (int i = 0; i < 5; i++) {
             transfer(token, bobEmail, 10.00, challengeId, wrong).andExpect(status().isForbidden());
@@ -144,13 +143,14 @@ class TransferOtpIntegrationTest {
                 .andExpect(jsonPath("$.code").value("SELF_TRANSFER_NOT_ALLOWED"));
     }
 
-    private String latestCode(String token, String reference) throws Exception {
-        JsonNode mails =
-                json(mockMvc.perform(get("/api/v1/mailbox").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                        .andExpect(status().isOk()));
-        JsonNode latest = mails.get(0);
-        assertThat(latest.get("subject").asText()).contains(reference);
-        Matcher matcher = CODE.matcher(latest.get("body").asText());
+    private String emailedCode(String reference) {
+        String body = jdbcClient
+                .sql("SELECT payload ->> 'body' FROM shared.outbox_events WHERE event_type = 'wallet.email.requested'"
+                        + " AND payload ->> 'subject' LIKE '%' || :reference || '%' ORDER BY created_at DESC LIMIT 1")
+                .param("reference", reference)
+                .query(String.class)
+                .single();
+        Matcher matcher = CODE.matcher(body);
         assertThat(matcher.find()).isTrue();
         return matcher.group(1);
     }

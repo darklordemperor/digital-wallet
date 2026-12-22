@@ -231,6 +231,7 @@ public class TransferUseCase implements TransferExecution {
                 + "\"fromUserId\":\"" + senderUser.id() + "\","
                 + "\"toUserId\":\"" + recipientUser.id() + "\","
                 + "\"senderEmail\":\"" + escapeJson(senderUser.email()) + "\","
+                + "\"senderName\":\"" + escapeJson(senderUser.fullName()) + "\","
                 + "\"recipientEmail\":\"" + escapeJson(recipientUser.email()) + "\","
                 + "\"amount\":\"" + amount.toPlainString() + "\","
                 + "\"currency\":\"" + updatedSender.currency() + "\","

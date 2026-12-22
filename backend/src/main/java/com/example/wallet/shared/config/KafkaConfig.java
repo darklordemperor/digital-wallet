@@ -1,8 +1,10 @@
 package com.example.wallet.shared.config;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Duration;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
@@ -21,6 +23,31 @@ public class KafkaConfig {
     public static final String TRANSFER_COMPLETED_DLT = "wallet.transfer.completed.DLT";
     public static final String TRANSFER_REVERSED_TOPIC = "wallet.transfer.reversed";
     public static final String TRANSFER_REVERSED_DLT = "wallet.transfer.reversed.DLT";
+
+    /** Consumed by the notification service, which declares these and their dead letter topics as well. */
+    public static final String NOTIFICATION_REQUESTED_TOPIC = "wallet.notification.requested";
+
+    public static final String EMAIL_REQUESTED_TOPIC = "wallet.email.requested";
+
+    @Bean
+    NewTopic notificationRequestedTopic() {
+        return TopicBuilder.name(NOTIFICATION_REQUESTED_TOPIC)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    NewTopic emailRequestedTopic() {
+        // Emails can hold one-time codes, which are useless after minutes: do not keep them for a week.
+        return TopicBuilder.name(EMAIL_REQUESTED_TOPIC)
+                .partitions(3)
+                .replicas(1)
+                .config(
+                        TopicConfig.RETENTION_MS_CONFIG,
+                        String.valueOf(Duration.ofDays(1).toMillis()))
+                .build();
+    }
 
     @Bean
     NewTopic transferCompletedTopic() {

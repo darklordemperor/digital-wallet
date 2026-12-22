@@ -1,0 +1,58 @@
+package com.example.notification.adapter.in.kafka;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.RecordComponent;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * This side of the event contracts in {@code docs/events}; the wallet's KafkaEventContractTest checks what it sends.
+ * Together they catch a change that only one of the two made.
+ */
+class EventContractTest {
+
+    private static final Path EVENTS = Path.of("..", "docs", "events");
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
+    private static final SchemaRegistry REGISTRY =
+            SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+
+    @Test
+    void shouldReadTheExamplesAndRelyOnRequiredFieldsOnly() throws Exception {
+        // senderName is optional; without it the notification says "Someone".
+        assertReadable("wallet.transfer.completed", NotificationConsumers.TransferCompleted.class, "senderName");
+        assertReadable("wallet.notification.requested", NotificationConsumers.NotificationRequested.class);
+        assertReadable("wallet.email.requested", NotificationConsumers.EmailRequested.class);
+    }
+
+    private static void assertReadable(String topic, Class<? extends Record> type, String... optional)
+            throws IOException, ReflectiveOperationException {
+        JsonNode example = JSON.readTree(Files.readString(EVENTS.resolve("examples/" + topic + ".v1.json")));
+        String schemaText = Files.readString(EVENTS.resolve(topic + ".v1.schema.json"));
+        try (InputStream in = Files.newInputStream(EVENTS.resolve(topic + ".v1.schema.json"))) {
+            Schema schema = REGISTRY.getSchema(in);
+            assertThat(schema.validate(example)).as("%s example", topic).isEmpty();
+        }
+
+        Set<String> required = new HashSet<>(Set.of(optional));
+        JSON.readTree(schemaText).get("required").forEach(field -> required.add(field.asString()));
+        Record event = JSON.readValue(example.toString(), type);
+        for (RecordComponent component : type.getRecordComponents()) {
+            assertThat(required).as(topic).contains(component.getName());
+            assertThat(component.getAccessor().invoke(event))
+                    .as(topic + "." + component.getName())
+                    .isNotNull();
+        }
+    }
+}

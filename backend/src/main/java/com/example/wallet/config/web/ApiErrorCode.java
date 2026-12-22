@@ -33,7 +33,6 @@ public enum ApiErrorCode {
     ALIAS_NOT_FOUND(404, "Linked account not found"),
     SAVED_RECIPIENT_NOT_FOUND(404, "Saved recipient not found"),
     FAVORITE_NOT_FOUND(404, "Favorite not found"),
-    NOTIFICATION_NOT_FOUND(404, "Notification not found"),
     SCHEDULED_TRANSFER_NOT_FOUND(404, "Scheduled transfer not found"),
     CARD_NOT_FOUND(404, "Saved card not found"),
     TOPUP_INTENT_NOT_FOUND(404, "Card top-up intent not found"),

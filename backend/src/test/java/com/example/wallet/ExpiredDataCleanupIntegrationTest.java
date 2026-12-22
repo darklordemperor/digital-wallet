@@ -3,7 +3,6 @@ package com.example.wallet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.wallet.identity.application.usecase.PurgeMfaChallengesUseCase;
-import com.example.wallet.notification.application.usecase.PurgeMockEmailsUseCase;
 import com.example.wallet.transfer.application.usecase.PurgeTransferOtpUseCase;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -26,9 +25,6 @@ class ExpiredDataCleanupIntegrationTest {
     private PurgeMfaChallengesUseCase purgeMfaChallengesUseCase;
 
     @Autowired
-    private PurgeMockEmailsUseCase purgeMockEmailsUseCase;
-
-    @Autowired
     private JdbcClient jdbcClient;
 
     @Test
@@ -41,20 +37,16 @@ class ExpiredDataCleanupIntegrationTest {
         UUID activeOtp = insertTransferOtp(userId, now.plus(Duration.ofMinutes(5)));
         UUID oldMfa = insertMfaChallenge(userId, now.minus(Duration.ofDays(3)));
         UUID activeMfa = insertMfaChallenge(userId, now.plus(Duration.ofMinutes(5)));
-        UUID oldEmail = insertMockEmail(userId, now.minus(Duration.ofDays(31)));
-        UUID recentEmail = insertMockEmail(userId, now.minus(Duration.ofDays(29)));
 
         assertThat(purgeTransferOtpUseCase.run()).isGreaterThanOrEqualTo(1);
         assertThat(purgeMfaChallengesUseCase.run()).isGreaterThanOrEqualTo(1);
-        assertThat(purgeMockEmailsUseCase.run()).isGreaterThanOrEqualTo(1);
-        assertThat(exists("transfer_otp_challenges", oldOtp)).isFalse();
+        assertThat(exists("transfer.transfer_otp_challenges", oldOtp)).isFalse();
         // Within the 24h grace window: kept for support / debugging.
-        assertThat(exists("transfer_otp_challenges", freshlyExpiredOtp)).isTrue();
-        assertThat(exists("transfer_otp_challenges", activeOtp)).isTrue();
-        assertThat(exists("mfa_challenges", oldMfa)).isFalse();
-        assertThat(exists("mfa_challenges", activeMfa)).isTrue();
-        assertThat(exists("mock_emails", oldEmail)).isFalse();
-        assertThat(exists("mock_emails", recentEmail)).isTrue();
+        assertThat(exists("transfer.transfer_otp_challenges", freshlyExpiredOtp))
+                .isTrue();
+        assertThat(exists("transfer.transfer_otp_challenges", activeOtp)).isTrue();
+        assertThat(exists("identity.mfa_challenges", oldMfa)).isFalse();
+        assertThat(exists("identity.mfa_challenges", activeMfa)).isTrue();
     }
 
     private UUID insertUser() {
@@ -94,19 +86,6 @@ class ExpiredDataCleanupIntegrationTest {
                 .param("userId", userId)
                 .param("hash", randomHash())
                 .param("expiresAt", expiresAt)
-                .query(UUID.class)
-                .single();
-    }
-
-    private UUID insertMockEmail(UUID userId, OffsetDateTime createdAt) {
-        return jdbcClient
-                .sql("""
-                        INSERT INTO notification.mock_emails (user_id, to_email, subject, body, created_at)
-                        VALUES (:userId, 'cleanup@test.local', 'Test', 'Body', :createdAt)
-                        RETURNING id
-                        """)
-                .param("userId", userId)
-                .param("createdAt", createdAt)
                 .query(UUID.class)
                 .single();
     }

@@ -93,8 +93,6 @@ public class SecurityConfig {
                                     "/api/v1/cards/**",
                                     "/api/v1/summaries/**",
                                     "/api/v1/recipients/**",
-                                    "/api/v1/mailbox/**",
-                                    "/api/v1/notifications/**",
                                     "/api/v1/me/aliases/**")
                             .hasRole("USER");
                     if (isDevProfile) {

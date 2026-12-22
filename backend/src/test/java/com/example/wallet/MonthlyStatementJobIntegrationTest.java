@@ -106,12 +106,12 @@ class MonthlyStatementJobIntegrationTest {
                 .isEqualTo("%PDF-");
         assertThat(service.downloadMine(bob.id(), month.month()).totalIn()).isEqualByComparingTo("80.00");
 
-        assertThat(countRows("monthly_statements", alice)).isEqualTo(1);
-        assertThat(countRows("monthly_statements", bob)).isEqualTo(1);
+        assertThat(countRows("reporting.monthly_statements", alice)).isEqualTo(1);
+        assertThat(countRows("reporting.monthly_statements", bob)).isEqualTo(1);
         assertThat(countNotifications(alice)).isEqualTo(1);
         assertThat(countNotifications(bob)).isEqualTo(1);
         // No ledger entries that month: no statement, no notification.
-        assertThat(countRows("monthly_statements", idle)).isZero();
+        assertThat(countRows("reporting.monthly_statements", idle)).isZero();
         assertThat(countNotifications(idle)).isZero();
 
         // Owner only: another user cannot read Alice's month.
@@ -145,7 +145,9 @@ class MonthlyStatementJobIntegrationTest {
 
     private long countNotifications(User user) {
         return jdbcClient
-                .sql("SELECT count(*) FROM notification.notifications WHERE user_id = :id AND type = 'STATEMENT_READY'")
+                .sql("SELECT count(*) FROM shared.outbox_events WHERE aggregate_id = :id"
+                        + " AND event_type = 'wallet.notification.requested'"
+                        + " AND payload ->> 'type' = 'STATEMENT_READY'")
                 .param("id", user.id())
                 .query(Long.class)
                 .single();

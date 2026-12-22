@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -20,6 +22,7 @@ import {
   TransferResultEntity,
 } from '../../domain/entities/transfer/transfer.entity';
 import { UserProfileEntity } from '../../domain/entities/account/account.entity';
+import { waitForEmail } from '../../shared/mock-email/wait-for-email';
 import { recipientIcon } from '../../shared/recipient/recipient-icon';
 import { TransferFacade } from './data-access/transfer.facade';
 import {
@@ -283,6 +286,7 @@ export class TransferComponent implements OnInit {
   protected readonly otpModalOpen = signal(false);
   protected readonly sendingOtp = signal(false);
   protected readonly mail = signal<MockEmailEntity | null>(null);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly emailBanner = signal<MockEmailEntity | null>(null);
   protected readonly otp = signal('');
 
@@ -482,15 +486,8 @@ export class TransferComponent implements OnInit {
           this.otpModalOpen.set(true);
         }
         if (info.method === 'EMAIL') {
-          // Fetch latest mock email for the floating notification banner above the modal
-          this.data.mockMailbox(1).subscribe({
-            next: (mails) => {
-              if (mails[0]) {
-                this.emailBanner.set(mails[0]);
-              }
-            },
-            error: () => undefined,
-          });
+          // Show the email in the floating banner above the modal
+          this.onEmail(info.reference, (mail) => this.emailBanner.set(mail));
         }
       },
       error: (err: unknown) => {
@@ -505,7 +502,24 @@ export class TransferComponent implements OnInit {
       this.mail.set(null);
       return;
     }
-    this.data.mockMailbox(1).subscribe({ next: (mails) => this.mail.set(mails[0] ?? null) });
+    this.onEmail(this.otpInfo()?.reference, (mail) => this.mail.set(mail));
+  }
+
+  /** Emails arrive a moment after the request. Ignores one that comes when another code was requested since. */
+  private onEmail(
+    reference: string | null | undefined,
+    use: (mail: MockEmailEntity) => void,
+  ): void {
+    if (!reference) {
+      return;
+    }
+    waitForEmail(this.data, reference)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((mail) => {
+        if (this.otpInfo()?.reference === reference) {
+          use(mail);
+        }
+      });
   }
 
   protected useOtpCode(code: string): void {

@@ -7,12 +7,14 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "notification-service/**"
       - "frontend/**"
       - "docker-compose.yml"
       - ".github/workflows/e2e.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "notification-service/**"
       - "frontend/**"
       - "docker-compose.yml"
       - ".github/workflows/e2e.yml"

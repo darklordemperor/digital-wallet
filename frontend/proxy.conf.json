@@ -1,4 +1,12 @@
 {
+  "/api/v1/notifications": {
+    "target": "http://localhost:8090",
+    "secure": false
+  },
+  "/api/v1/mailbox": {
+    "target": "http://localhost:8090",
+    "secure": false
+  },
   "/api/**": {
     "target": "http://localhost:8080",
     "secure": false

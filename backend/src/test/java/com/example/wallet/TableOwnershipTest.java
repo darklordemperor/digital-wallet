@@ -34,7 +34,6 @@ class TableOwnershipTest {
             entry("audit", Set.of("audit_logs")),
             entry("ledger", Set.of("wallets", "ledger_entries")),
             entry("identity", Set.of("users", "refresh_tokens", "user_totp", "totp_recovery_codes", "mfa_challenges")),
-            entry("notification", Set.of("notifications", "mock_emails")),
             entry("recipient", Set.of("payment_aliases", "saved_recipients")),
             entry("payment", Set.of("topups", "saved_cards", "card_topup_intents", "webhook_deliveries")),
             entry(
@@ -43,6 +42,9 @@ class TableOwnershipTest {
             entry("risk", Set.of("risk_alerts")),
             entry("scheduling", Set.of("scheduled_transfers")),
             entry("reporting", Set.of("daily_wallet_summaries", "monthly_statements")));
+
+    /** Created by old migrations here, but owned by the notification service now: nothing here may touch them. */
+    static final Set<String> HANDED_OVER = Set.of("notifications", "mock_emails");
 
     /**
      * The back office lists join customers, wallets, entries and transfers, and filter and page over the result. That
@@ -66,6 +68,7 @@ class TableOwnershipTest {
         Set<String> created = files(MIGRATIONS, ".sql")
                 .flatMap(file -> matches(CREATE_TABLE, read(file)))
                 .filter(table -> !table.startsWith("batch_")) // Spring Batch's own tables
+                .filter(table -> !HANDED_OVER.contains(table))
                 .collect(Collectors.toSet());
 
         assertThat(owned).doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(created);
@@ -98,6 +101,14 @@ class TableOwnershipTest {
                 .collect(Collectors.toCollection(TreeSet::new));
 
         assertThat(wrong).isEmpty();
+    }
+
+    @Test
+    void tablesOfTheNotificationServiceShouldNotBeUsedHere() {
+        assertThat(files(SOURCES, ".java")
+                        .filter(file -> Stream.concat(matches(READ, read(file)), matches(WRITE, read(file)))
+                                .anyMatch(HANDED_OVER::contains)))
+                .isEmpty();
     }
 
     private static Set<String> foreignTables(Pattern pattern, Predicate<Path> exempt) {

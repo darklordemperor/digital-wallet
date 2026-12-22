@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.notification.api.EmailSender;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.reporting.adapter.in.kafka.DailySummaryConsumer;
 import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
@@ -64,6 +65,9 @@ class KafkaEventContractTest {
     private WalletRepository walletRepository;
 
     @Autowired
+    private EmailSender emailSender;
+
+    @Autowired
     private JdbcClient jdbcClient;
 
     @Autowired
@@ -87,6 +91,9 @@ class KafkaEventContractTest {
 
         assertValid("wallet.transfer.completed", outboxPayload("wallet.transfer.completed", transfer.transferId()));
         assertValid("wallet.transfer.reversed", outboxPayload("wallet.transfer.reversed", reversal.id()));
+        assertValid("wallet.notification.requested", outboxPayload("wallet.notification.requested", recipient.id()));
+        emailSender.send(recipient.id(), recipient.email(), "Subject \"quoted\"", "Line 1\nLine 2");
+        assertValid("wallet.email.requested", outboxPayload("wallet.email.requested", recipient.id()));
     }
 
     @Test

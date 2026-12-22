@@ -46,7 +46,7 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan
           --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
           --ignorefile /src/.trivyignore --scanners vuln,secret
-          --skip-dirs /src/frontend/node_modules,/src/backend/target /src
+          --skip-dirs /src/frontend/node_modules,/src/backend/target,/src/notification-service/target /src
 
   # Weekly and on demand only: the NVD download is slow and often rate limited (HTTP 429) without NVD_API_KEY.
   # Trivy and npm audit above check dependencies on every pull request.
@@ -71,13 +71,17 @@ jobs:
         working-directory: backend
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./mvnw -B -Psecurity verify -DskipTests -Djacoco.skip=true
+        run: |
+          ./mvnw -B -Psecurity verify -DskipTests -Djacoco.skip=true
+          ./mvnw -B -f ../notification-service/pom.xml -Psecurity verify -DskipTests -Djacoco.skip=true
       - name: Upload Dependency-Check report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dependency-check-report
-          path: backend/target/dependency-check-report.*
+          path: |
+            backend/target/dependency-check-report.*
+            notification-service/target/dependency-check-report.*
           if-no-files-found: ignore
 
   images-and-dast:
@@ -96,7 +100,7 @@ jobs:
         run: docker compose --profile app up -d --build --wait --wait-timeout 300
       - name: Trivy image scan
         run: |
-          for image in digital-wallet-backend:latest digital-wallet-frontend:latest; do
+          for image in digital-wallet-backend:latest digital-wallet-notification:latest digital-wallet-frontend:latest; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src:ro" aquasec/trivy:0.77.0 image \
               --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress \
               --ignorefile /src/.trivyignore "$image"

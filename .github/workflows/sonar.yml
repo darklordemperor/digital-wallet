@@ -26,6 +26,10 @@ jobs:
         working-directory: backend
         run: ./mvnw verify
 
+      - name: Build notification service and generate JaCoCo report
+        working-directory: notification-service
+        run: ./mvnw verify
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

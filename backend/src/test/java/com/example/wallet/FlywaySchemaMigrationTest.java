@@ -30,6 +30,8 @@ class FlywaySchemaMigrationTest {
                         .add(rs.getString(2)))
                 .list();
 
+        // Still here for the notification service, which adopts them with their rows.
+        assertThat(tables.remove("notification")).isEqualTo(TableOwnershipTest.HANDED_OVER);
         assertThat(tables).isEqualTo(TableOwnershipTest.OWNED_TABLES);
     }
 

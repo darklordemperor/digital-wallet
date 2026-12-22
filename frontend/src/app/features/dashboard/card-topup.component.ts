@@ -2,18 +2,21 @@ import { problemOf } from '../../core/errors/http-error';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   output,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   CardTopupIntentEntity,
   SavedCardEntity,
 } from '../../domain/entities/card/card-topup.entity';
 import { MockEmailEntity } from '../../domain/entities/mailbox/mock-email.entity';
+import { waitForEmail } from '../../shared/mock-email/wait-for-email';
 import { CardTopupFacade } from './data-access/card-topup.facade';
 import { CardTopupSessionService } from './data-access/card-topup-session.service';
 import { ToastService } from '../../core/errors/toast.service';
@@ -284,6 +287,7 @@ export class CardTopupComponent implements OnInit {
   protected readonly intent = signal<CardTopupIntentEntity | null>(null);
   protected readonly otp = signal('');
   protected readonly mail = signal<MockEmailEntity | null>(null);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly emailBanner = signal<MockEmailEntity | null>(null);
 
   protected readonly form = this.fb.group({
@@ -411,14 +415,7 @@ export class CardTopupComponent implements OnInit {
         // Clear CVV immediately after initiation
         this.form.controls.cvv.setValue('');
         // Surface the 3DS OTP immediately in a floating push banner so the user doesn't need to leave
-        this.data.mockMailbox(1).subscribe({
-          next: (mails) => {
-            if (mails[0]) {
-              this.emailBanner.set(mails[0]);
-            }
-          },
-          error: () => undefined,
-        });
+        this.onEmail(res.otpReference, (mail) => this.emailBanner.set(mail));
       },
       error: (err: unknown) => {
         this.submitting.set(false);
@@ -432,7 +429,24 @@ export class CardTopupComponent implements OnInit {
       this.mail.set(null);
       return;
     }
-    this.data.mockMailbox(1).subscribe({ next: (mails) => this.mail.set(mails[0] ?? null) });
+    this.onEmail(this.intent()?.otpReference, (mail) => this.mail.set(mail));
+  }
+
+  /** Emails arrive a moment after the request. Ignores one that comes when another code was requested since. */
+  private onEmail(
+    reference: string | null | undefined,
+    use: (mail: MockEmailEntity) => void,
+  ): void {
+    if (!reference) {
+      return;
+    }
+    waitForEmail(this.data, reference)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((mail) => {
+        if (this.intent()?.otpReference === reference) {
+          use(mail);
+        }
+      });
   }
 
   protected useOtpCode(code: string): void {

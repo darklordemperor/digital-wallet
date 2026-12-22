@@ -189,6 +189,13 @@ if (-not $SkipBackend) {
         Invoke-Gate 'Backend: verify (tests + ArchUnit + JaCoCo)' {
             Invoke-Native '.\mvnw.cmd' @('verify') $backend
         }
+        $notification = Join-Path $repoRoot 'notification-service'
+        if ($Fix) {
+            Invoke-Gate 'Notification: spotless:apply' { Invoke-Native '.\mvnw.cmd' @('-q', 'spotless:apply') $notification }
+        }
+        Invoke-Gate 'Notification: verify (style + tests + JaCoCo)' {
+            Invoke-Native '.\mvnw.cmd' @('spotless:check', 'checkstyle:check', 'verify') $notification
+        }
         if (-not $SkipMutation) {
             # PIT minions talk over a Unix domain socket created in java.io.tmpdir; the default %TEMP% path
             # (8.3 short names) makes the connect fail on Windows, so use a short temp directory.
@@ -264,7 +271,7 @@ if (-not $SkipE2E) {
     }
     if (-not $KeepStack) {
         # Stop only the app containers; never `down -v`, which would delete the dev Postgres volume.
-        Invoke-Native docker @('compose', '--profile', 'app', 'stop', 'backend', 'frontend') | Out-Null
+        Invoke-Native docker @('compose', '--profile', 'app', 'stop', 'backend', 'notification', 'frontend') | Out-Null
     }
     foreach ($name in $generated) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 }
@@ -278,11 +285,11 @@ if ($Security) {
     Invoke-Gate 'Security: Trivy repo (deps + secrets)' {
         Invoke-Native docker (@('run', '--rm', '-v', 'digital-wallet-trivy-cache:/root/.cache', '-v', "${repoRoot}:/src:ro",
             $trivyImage, 'fs', '--offline-scan') + $trivyCommon + @('--scanners', 'vuln,secret',
-            '--skip-dirs', '/src/frontend/node_modules,/src/backend/target,/src/frontend/dist,/src/backups', '/src'))
+            '--skip-dirs', '/src/frontend/node_modules,/src/backend/target,/src/notification-service/target,/src/frontend/dist,/src/backups', '/src'))
     }
     Invoke-Gate 'Security: Trivy images' {
         $ok = $true
-        foreach ($image in @('digital-wallet-backend:latest', 'digital-wallet-frontend:latest')) {
+        foreach ($image in @('digital-wallet-backend:latest', 'digital-wallet-notification:latest', 'digital-wallet-frontend:latest')) {
             docker image inspect $image *> $null
             if ($LASTEXITCODE -ne 0) {
                 Write-Host "    $image not built (run without -SkipE2E first); skipping" -ForegroundColor Yellow
@@ -296,6 +303,9 @@ if ($Security) {
     if ($DependencyCheck) {
         Invoke-Gate 'Security: OWASP Dependency-Check' {
             Invoke-Native '.\mvnw.cmd' @('-B', '-Psecurity', 'verify', '-DskipTests', '-Djacoco.skip=true') (Join-Path $repoRoot 'backend')
+        }
+        Invoke-Gate 'Security: OWASP Dependency-Check (notification)' {
+            Invoke-Native '.\mvnw.cmd' @('-B', '-Psecurity', 'verify', '-DskipTests', '-Djacoco.skip=true') (Join-Path $repoRoot 'notification-service')
         }
     }
 }
