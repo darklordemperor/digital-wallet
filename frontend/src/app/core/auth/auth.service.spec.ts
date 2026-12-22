@@ -103,7 +103,8 @@ describe('AuthService', () => {
   it('does not call the server on logout without a session', () => {
     service.logout(false);
 
-    http.expectNone('/api/v1/auth/logout');
+    expect(http.match('/api/v1/auth/logout')).toHaveLength(0);
+    expect(service.isAuthenticated()).toBe(false);
   });
 
   it('runs the feature cleanup hooks on logout', () => {

@@ -17,7 +17,7 @@ export class BrowserPermissionService {
   private readonly notifications = signal<AppPermissionState>(this.readNotificationPermission());
 
   constructor() {
-    void this.watchNotificationChanges();
+    this.watchNotificationChanges();
   }
 
   state(permission: AppPermission): Signal<AppPermissionState> {
@@ -45,17 +45,18 @@ export class BrowserPermissionService {
   }
 
   /** The Permissions API reports changes made in the browser settings while the page is open. */
-  private async watchNotificationChanges(): Promise<void> {
+  private watchNotificationChanges(): void {
     if (!this.notificationApi() || !this.capabilities.supports('permissionsApi')) {
       return;
     }
-    try {
-      const status = await this.win!.navigator.permissions.query({ name: 'notifications' });
-      this.notifications.set(toAppState(status.state));
-      status.onchange = () => this.notifications.set(toAppState(status.state));
-    } catch {
-      // Some browsers reject this permission name; Notification.permission is still read on demand.
-    }
+    this.win!.navigator.permissions.query({ name: 'notifications' })
+      .then((status) => {
+        this.notifications.set(toAppState(status.state));
+        status.onchange = () => this.notifications.set(toAppState(status.state));
+      })
+      .catch(() => {
+        // Some browsers reject this permission name; the state read at startup is kept.
+      });
   }
 
   private notificationApi(): typeof Notification | null {

@@ -82,7 +82,12 @@ export class DesktopNotificationService {
     if (!NotificationCtor) {
       return;
     }
-    new NotificationCtor('Digital Wallet', {
+    this.createNotification(NotificationCtor, id);
+  }
+
+  /** Constructing a Notification is what displays it. */
+  private createNotification(ctor: typeof Notification, id: string): Notification {
+    return new ctor('Digital Wallet', {
       body: 'You received a transfer. Open the app to see the details.',
       tag: `transfer-${id}`,
     });

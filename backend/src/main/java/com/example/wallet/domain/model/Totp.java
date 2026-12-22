@@ -26,6 +26,11 @@ public final class Totp {
         return Math.floorDiv(epochSecond, STEP_SECONDS);
     }
 
+    /**
+     * HMAC-SHA1 is the RFC 6238 default and what authenticator apps expect. SHA-1's collision weakness does not apply
+     * to HMAC, and another algorithm would invalidate every enrolled secret.
+     */
+    @SuppressWarnings("java:S4790")
     public static String code(byte[] secret, long step) {
         try {
             Mac mac = Mac.getInstance("HmacSHA1");

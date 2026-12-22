@@ -98,4 +98,17 @@ describe('BrowserPermissionService', () => {
     status.onchange?.();
     expect(permissions.state('notifications')()).toBe('denied');
   });
+
+  it('keeps the startup state when the browser rejects the permission query', async () => {
+    const fake = fakeWindow({ notification: 'granted', permissionsApi: true });
+    const query = vi.fn().mockRejectedValue(new TypeError('unsupported permission name'));
+    Object.assign(fake.win.navigator, { permissions: { query } });
+    TestBed.configureTestingModule({
+      providers: [{ provide: BROWSER_WINDOW, useValue: fake.win }],
+    });
+    const permissions = TestBed.inject(BrowserPermissionService);
+    await vi.waitFor(() => expect(query).toHaveBeenCalledOnce());
+    await Promise.resolve();
+    expect(permissions.state('notifications')()).toBe('granted');
+  });
 });

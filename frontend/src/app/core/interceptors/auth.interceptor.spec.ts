@@ -85,7 +85,9 @@ describe('authInterceptor', () => {
       .expectOne('/api/v1/transactions')
       .flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    backend.expectOne('/api/v1/auth/refresh').flush({
+    const refreshes = backend.match('/api/v1/auth/refresh');
+    expect(refreshes).toHaveLength(1);
+    refreshes[0].flush({
       accessToken: 'access-2',
       refreshToken: 'refresh-2',
       tokenType: 'Bearer',
