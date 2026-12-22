@@ -16,4 +16,7 @@ public interface TransferOtpRepository {
     void incrementAttempts(UUID id);
 
     void consume(UUID id, Instant at);
+
+    /** Deletes at most {@code limit} challenges whose {@code expires_at} is before {@code cutoff} (consumed or not). */
+    int deleteExpiredBefore(Instant cutoff, int limit);
 }

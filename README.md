@@ -280,7 +280,7 @@ Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `R
 11. **Paying by Alias Hides Emails**: transfers to a bank account or PromptPay phone (mock aliases a user links to their wallet) show the sender a masked name and number; history and notifications never reveal the other side's email.
 12. **2FA Codes Are Single-Use**: TOTP secrets are stored AES-GCM encrypted; each time step and each recovery code is accepted once. The code for a user-initiated transfer is checked inside the transfer transaction, after the idempotency replay check.
 13. **Risk Rules Off the Hot Path**: fraud / velocity rules run in `RiskAlertConsumer` on `wallet.transfer.completed` (deduplicated by event id), so they can never slow down or roll back a transfer. The velocity window is anchored on the transfer time, so consumer lag or a replay gives the same result.
-14. **Short-Lived Secrets Expire from the Database**: `ExpiredDataCleanupJob` purges expired transfer OTP / login MFA challenges (after a 24 h grace) and mock emails older than 30 days, in batches with `FOR UPDATE SKIP LOCKED`.
+14. **Short-Lived Secrets Expire from the Database**: each module's nightly cleanup job (`TransferOtpCleanupJob`, `MfaChallengeCleanupJob`, `MockEmailCleanupJob`) purges its own rows: expired transfer OTP / login MFA challenges (after a 24 h grace) and mock emails older than 30 days, in batches with `FOR UPDATE SKIP LOCKED`.
 
 ---
 

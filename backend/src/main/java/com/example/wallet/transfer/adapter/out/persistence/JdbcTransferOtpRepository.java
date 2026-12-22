@@ -82,4 +82,24 @@ public class JdbcTransferOtpRepository implements TransferOtpRepository {
                 .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
                 .update();
     }
+
+    // SKIP LOCKED: a challenge being verified right now (locked FOR UPDATE) is left for the next run.
+    @Override
+    public int deleteExpiredBefore(Instant cutoff, int limit) {
+        return jdbcClient
+                .sql("""
+                        DELETE FROM transfer_otp_challenges
+                        WHERE id IN (
+                            SELECT id
+                            FROM transfer_otp_challenges
+                            WHERE expires_at < :cutoff
+                            ORDER BY expires_at ASC
+                            LIMIT :limit
+                            FOR UPDATE SKIP LOCKED
+                        )
+                        """)
+                .param("cutoff", OffsetDateTime.ofInstant(cutoff, ZoneOffset.UTC))
+                .param("limit", limit)
+                .update();
+    }
 }

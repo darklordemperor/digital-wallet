@@ -3,7 +3,9 @@ package com.example.wallet.notification.adapter.out.persistence;
 import com.example.wallet.notification.application.port.out.EmailSender;
 import com.example.wallet.notification.application.port.out.MockMailboxRepository;
 import com.example.wallet.notification.domain.model.MockEmail;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -52,5 +54,24 @@ public class JdbcMockEmailRepository implements EmailSender, MockMailboxReposito
                         rs.getString("body"),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
+    }
+
+    @Override
+    public int deleteCreatedBefore(Instant cutoff, int limit) {
+        return jdbcClient
+                .sql("""
+                        DELETE FROM mock_emails
+                        WHERE id IN (
+                            SELECT id
+                            FROM mock_emails
+                            WHERE created_at < :cutoff
+                            ORDER BY created_at ASC
+                            LIMIT :limit
+                            FOR UPDATE SKIP LOCKED
+                        )
+                        """)
+                .param("cutoff", OffsetDateTime.ofInstant(cutoff, ZoneOffset.UTC))
+                .param("limit", limit)
+                .update();
     }
 }

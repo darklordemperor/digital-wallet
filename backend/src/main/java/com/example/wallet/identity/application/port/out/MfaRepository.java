@@ -36,4 +36,7 @@ public interface MfaRepository {
     void incrementChallengeAttempts(UUID challengeId);
 
     void consumeChallenge(UUID challengeId, Instant consumedAt);
+
+    /** Deletes at most {@code limit} challenges whose {@code expires_at} is before {@code cutoff} (consumed or not). */
+    int deleteChallengesExpiredBefore(Instant cutoff, int limit);
 }

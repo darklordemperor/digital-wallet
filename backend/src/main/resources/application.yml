@@ -118,7 +118,7 @@ wallet:
     poll-delay-ms: 1000
     retention-days: ${OUTBOX_RETENTION_DAYS:7}
     cleanup-cron: "0 30 3 * * *"
-  # Nightly purge of expired transfer OTP / login MFA challenges and old mock emails (ExpiredDataCleanupJob).
+  # Nightly purge of expired transfer OTP / login MFA challenges and old mock emails (one *CleanupJob per module).
   cleanup:
     enabled: ${EXPIRED_DATA_CLEANUP_ENABLED:true}
     cron: "0 45 3 * * *"

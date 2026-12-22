@@ -2,7 +2,9 @@ package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.application.usecase.PurgeExpiredDataUseCase;
+import com.example.wallet.identity.application.usecase.PurgeMfaChallengesUseCase;
+import com.example.wallet.notification.application.usecase.PurgeMockEmailsUseCase;
+import com.example.wallet.transfer.application.usecase.PurgeTransferOtpUseCase;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -18,7 +20,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class ExpiredDataCleanupIntegrationTest {
 
     @Autowired
-    private PurgeExpiredDataUseCase purgeExpiredDataUseCase;
+    private PurgeTransferOtpUseCase purgeTransferOtpUseCase;
+
+    @Autowired
+    private PurgeMfaChallengesUseCase purgeMfaChallengesUseCase;
+
+    @Autowired
+    private PurgeMockEmailsUseCase purgeMockEmailsUseCase;
 
     @Autowired
     private JdbcClient jdbcClient;
@@ -36,11 +44,9 @@ class ExpiredDataCleanupIntegrationTest {
         UUID oldEmail = insertMockEmail(userId, now.minus(Duration.ofDays(31)));
         UUID recentEmail = insertMockEmail(userId, now.minus(Duration.ofDays(29)));
 
-        PurgeExpiredDataUseCase.PurgeReport report = purgeExpiredDataUseCase.run();
-
-        assertThat(report.transferOtpChallenges()).isGreaterThanOrEqualTo(1);
-        assertThat(report.mfaChallenges()).isGreaterThanOrEqualTo(1);
-        assertThat(report.mockEmails()).isGreaterThanOrEqualTo(1);
+        assertThat(purgeTransferOtpUseCase.run()).isGreaterThanOrEqualTo(1);
+        assertThat(purgeMfaChallengesUseCase.run()).isGreaterThanOrEqualTo(1);
+        assertThat(purgeMockEmailsUseCase.run()).isGreaterThanOrEqualTo(1);
         assertThat(exists("transfer_otp_challenges", oldOtp)).isFalse();
         // Within the 24h grace window: kept for support / debugging.
         assertThat(exists("transfer_otp_challenges", freshlyExpiredOtp)).isTrue();

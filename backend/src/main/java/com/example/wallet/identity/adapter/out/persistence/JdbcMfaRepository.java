@@ -171,4 +171,24 @@ public class JdbcMfaRepository implements MfaRepository {
     private static OffsetDateTime utc(Instant instant) {
         return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
+
+    // SKIP LOCKED: a challenge being verified right now (locked FOR UPDATE) is left for the next run.
+    @Override
+    public int deleteChallengesExpiredBefore(Instant cutoff, int limit) {
+        return jdbcClient
+                .sql("""
+                        DELETE FROM mfa_challenges
+                        WHERE id IN (
+                            SELECT id
+                            FROM mfa_challenges
+                            WHERE expires_at < :cutoff
+                            ORDER BY expires_at ASC
+                            LIMIT :limit
+                            FOR UPDATE SKIP LOCKED
+                        )
+                        """)
+                .param("cutoff", utc(cutoff))
+                .param("limit", limit)
+                .update();
+    }
 }
