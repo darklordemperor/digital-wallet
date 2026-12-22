@@ -1,6 +1,6 @@
 package com.example.wallet.config;
 
-import com.example.wallet.domain.model.AuthenticatedUser;
+import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

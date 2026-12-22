@@ -400,3 +400,25 @@ Follow-up to the review above, on `codex/observability-stack`. It supersedes the
 | Trivy, actionlint, ZAP | Repository and both images passed. ZAP: 0 failures, 1 warning (10049, `no-store` pages). |
 
 **Open:** SonarQube Cloud checks pull requests through Automatic Analysis, over the whole repository and without coverage. `sonar.yml` stays skipped until `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` are set. `plsql:CharVarchar` on V18 is a false positive (an Oracle rule on PostgreSQL) to mark in SonarQube Cloud. Dependency-Check runs weekly and on demand, not on pull requests, because the NVD download hits HTTP 429 without the optional `NVD_API_KEY` secret.
+
+## Modular monolith (started 2026-12-22, branch `refactor/modular-monolith`)
+
+Still one Maven module, one deployment and one database. REST API, tables, events and transactions do not change. Module rules are in `AGENTS.md` (Architecture Rules, 7).
+
+| Step | Scope | State |
+| --- | --- | --- |
+| 1 | `ModuleArchitectureTest`: allowed dependencies, no cycles, no legacy use, no unknown packages | Done |
+| 2 | `shared` and `audit` | Done |
+| 3 | `notification` (pilot) | Done |
+| 4 | `risk`, `reporting`, `scheduling` | Open |
+| 5 | `recipient`, `payment`, `identity` | Open |
+| 6 | `ledger` and `transfer` | Open |
+| 7 | `admin`, then allow access only through each module's `api` package | Open |
+
+**Notes for the next steps**
+- `notification` still uses the legacy `User` and `UserRepository` (listed in `TEMPORARY_LEGACY_DEPENDENCIES`). Remove the entry in step 5.
+- `PurgeExpiredDataUseCase` deletes rows of three modules (transfer OTP, MFA, mock email). Split it when those modules move.
+- `AdminController`, `GlobalExceptionHandler` and `SecurityConfig` still see everything. ArchUnit cannot see SQL joins across modules (admin queries, ledger history, receipts).
+- `ApiErrorCodeCatalogTest` scans every `domain/exception` package, but lists `GlobalExceptionHandler`, `RateLimitFilter` and `SecurityConfig` by path. Update it when they move.
+
+**Checks (steps 1-3):** backend verify passed, 207 tests (199 before, 8 new boundary tests). PIT killed 168 of 186 (90%), the same per class as `main`. The boundary tests failed as expected on deliberate violations.

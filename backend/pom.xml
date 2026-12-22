@@ -317,7 +317,7 @@
 						</dependencies>
 						<configuration>
 							<targetClasses>
-								<param>com.example.wallet.application.usecase.RequestHashUtil</param>
+								<param>com.example.wallet.shared.application.usecase.RequestHashUtil</param>
 								<param>com.example.wallet.application.usecase.TopupUseCase</param>
 								<param>com.example.wallet.application.usecase.DailyTransferLimitPolicy</param>
 								<param>com.example.wallet.application.usecase.StepUpPolicy</param>
@@ -327,13 +327,16 @@
 								<param>com.example.wallet.domain.model.DailyLimitStatus</param>
 								<param>com.example.wallet.domain.model.ScheduledTransfer</param>
 								<param>com.example.wallet.domain.model.Totp</param>
-								<param>com.example.wallet.adapter.out.messaging.OutboxCleanupJob</param>
+								<param>com.example.wallet.shared.adapter.out.messaging.OutboxCleanupJob</param>
 							</targetClasses>
 							<!-- Unit tests live outside the root package; integration tests (Testcontainers) do not. -->
 							<targetTests>
 								<param>com.example.wallet.application.*</param>
 								<param>com.example.wallet.domain.*</param>
 								<param>com.example.wallet.adapter.*</param>
+								<param>com.example.wallet.shared.*</param>
+								<param>com.example.wallet.audit.*</param>
+								<param>com.example.wallet.notification.*</param>
 							</targetTests>
 							<!--
 								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence

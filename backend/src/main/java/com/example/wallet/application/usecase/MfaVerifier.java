@@ -4,6 +4,7 @@ import com.example.wallet.application.port.out.MfaRepository;
 import com.example.wallet.application.port.out.SecretCipher;
 import com.example.wallet.domain.model.Totp;
 import com.example.wallet.domain.model.UserTotp;
+import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;

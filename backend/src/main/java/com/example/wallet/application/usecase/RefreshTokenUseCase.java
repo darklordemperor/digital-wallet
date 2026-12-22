@@ -1,11 +1,11 @@
 package com.example.wallet.application.usecase;
 
-import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.RefreshTokenRepository;
 import com.example.wallet.application.port.out.TokenService;
 import com.example.wallet.application.port.out.UserRepository;
+import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.domain.exception.InvalidRefreshTokenException;
-import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.RefreshToken;
 import com.example.wallet.domain.model.User;
 import java.time.Clock;

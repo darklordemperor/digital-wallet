@@ -21,9 +21,13 @@ Portfolio full-stack project with simulated THB money, built to demonstrate **mo
 ```text
 digital-wallet/
 ├── backend/src/main/java/com/example/wallet/
+│   ├── shared/          # module: outbox, events, metrics and common types
+│   ├── audit/           # module: audit log and hash chain
+│   ├── notification/    # module: inbox, live SSE and mock email
+│   │                    # not split into modules yet:
 │   ├── domain/          # model, exception (plain Java, no Spring)
 │   ├── application/     # usecase, port/out, observability
-│   ├── adapter/         # in/web, in/kafka, in/scheduling, in/batch, out/persistence, out/messaging, out/metrics
+│   ├── adapter/         # in/web, in/kafka, in/scheduling, in/batch, out/persistence
 │   └── config/          # security, JWT, rate limiting, Kafka, OpenAPI, DevDataSeeder
 ├── frontend/src/app/
 │   ├── core/            # API clients, session, guards, interceptors, wallet state
@@ -112,7 +116,7 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 | `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/domain/exception/) |
 | `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/application/port/out/WalletRepository.java) |
 | `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/adapter/out/persistence/JdbcWalletRepository.java) |
-| `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/adapter/out/messaging/OutboxEventPublisher.java) |
+| `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) |
 | `adapter.in.kafka` | Process notifications, daily summaries and risk alerts in separate consumer groups. | [Kafka listeners](backend/src/main/java/com/example/wallet/adapter/in/kafka/) |
 | `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/adapter/in/batch/MonthlyStatementJobConfig.java) |
 
@@ -186,7 +190,7 @@ A publisher crash after Kafka acknowledges a message but before PostgreSQL recor
 
 1. **Confirm the payment.** [TransferComponent](frontend/src/app/features/transfer/transfer.component.ts) requests the verification method at `POST /api/v1/transfers/otp`. It submits the confirmed payment to `POST /api/v1/transfers` with the bearer token, `Idempotency-Key` and any required verification data.
 2. **Return the sender's receipt.** Once PostgreSQL commits the transfer and outbox row, the API can return `201 Created`. Angular navigates to `/transfer/receipt/:id` using the returned transfer ID. The sender does not wait for Kafka or the recipient's browser.
-3. **Publish and consume.** The [outbox publisher](backend/src/main/java/com/example/wallet/adapter/out/messaging/OutboxEventPublisher.java) waits for broker acknowledgement before marking the event published. The [notification listener](backend/src/main/java/com/example/wallet/adapter/in/kafka/TransferNotificationConsumer.java) checks the event ID for its consumer group, skips duplicates and inserts the recipient's notification. It attempts the SSE push inside the listener transaction when the insert produces a new notification.
+3. **Publish and consume.** The [outbox publisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) waits for broker acknowledgement before marking the event published. The [notification listener](backend/src/main/java/com/example/wallet/notification/adapter/in/kafka/TransferNotificationConsumer.java) checks the event ID for its consumer group, skips duplicates and inserts the recipient's notification. It attempts the SSE push inside the listener transaction when the insert produces a new notification.
 4. **Notify the recipient.** [NotificationStreamService](frontend/src/app/core/notifications/notification-stream.service.ts) listens for `transfer-received` on the authenticated `GET /api/v1/notifications/stream` connection. The [app shell](frontend/src/app/layout/app-shell.component.ts) shows a toast, the [bell](frontend/src/app/shared/notifications/notification-bell.component.ts) refreshes and an open [dashboard](frontend/src/app/features/dashboard/dashboard.component.ts) reloads wallet data. If the recipient is offline, the saved notification is available in the inbox after the listener transaction commits.
 
 <details>
@@ -255,7 +259,7 @@ Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `R
 ---
 
 ## Concurrency & Money Correctness Guarantees
-1. **Clean Architecture**: `adapter -> application -> domain`, enforced automatically by `ArchitectureTest` (ArchUnit).
+1. **Clean Architecture**: `adapter -> application -> domain`, enforced automatically by `ArchitectureTest` (ArchUnit). The code is moving into modules (`shared`, `audit` and `notification` so far), whose boundaries `ModuleArchitectureTest` enforces.
 2. **Ordered Wallet Locking**: Every transfer locks both wallets inside a single DB transaction using PostgreSQL ascending UUID order (`WHERE id IN (:firstId, :secondId) ORDER BY id ASC FOR UPDATE`).
 3. **Strict Idempotency**: `POST /api/v1/topups` and `POST /api/v1/transfers` require an `Idempotency-Key` header. Replaying the same key with the same normalized payload returns the original response; reusing the key with a different payload returns `409 Conflict` (`ProblemDetail`).
 4. **Transactional Outbox (No Dual Writes)**: Transfers never call `KafkaTemplate.send()` directly. They insert into `outbox_events` inside the same DB transaction; `OutboxEventPublisher` polls with `FOR UPDATE SKIP LOCKED` and marks `published_at` only after broker acknowledgement.

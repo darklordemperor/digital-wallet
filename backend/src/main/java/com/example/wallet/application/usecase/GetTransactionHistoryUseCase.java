@@ -2,13 +2,13 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.domain.exception.InvalidInputException;
-import com.example.wallet.domain.exception.ResourceNotFoundException;
-import com.example.wallet.domain.model.CursorPage;
-import com.example.wallet.domain.model.HistoryCursor;
-import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.shared.domain.exception.InvalidInputException;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.shared.domain.model.CursorPage;
+import com.example.wallet.shared.domain.model.HistoryCursor;
+import com.example.wallet.shared.domain.model.PagedResult;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;

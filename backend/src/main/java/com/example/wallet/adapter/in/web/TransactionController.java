@@ -1,11 +1,11 @@
 package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.GetTransactionHistoryUseCase;
-import com.example.wallet.domain.exception.InvalidInputException;
-import com.example.wallet.domain.model.AuthenticatedUser;
-import com.example.wallet.domain.model.CursorPage;
-import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
+import com.example.wallet.shared.domain.exception.InvalidInputException;
+import com.example.wallet.shared.domain.model.AuthenticatedUser;
+import com.example.wallet.shared.domain.model.CursorPage;
+import com.example.wallet.shared.domain.model.PagedResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;

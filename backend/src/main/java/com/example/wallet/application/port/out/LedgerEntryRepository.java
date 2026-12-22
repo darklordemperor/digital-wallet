@@ -1,9 +1,9 @@
 package com.example.wallet.application.port.out;
 
-import com.example.wallet.domain.model.HistoryCursor;
 import com.example.wallet.domain.model.LedgerEntry;
-import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
+import com.example.wallet.shared.domain.model.HistoryCursor;
+import com.example.wallet.shared.domain.model.PagedResult;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

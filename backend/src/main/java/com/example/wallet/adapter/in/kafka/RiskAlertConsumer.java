@@ -1,8 +1,10 @@
 package com.example.wallet.adapter.in.kafka;
 
-import com.example.wallet.application.port.out.ProcessedEventRepository;
 import com.example.wallet.application.usecase.RiskAlertUseCase;
-import com.example.wallet.config.KafkaConfig;
+import com.example.wallet.shared.adapter.in.kafka.EventIds;
+import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
+import com.example.wallet.shared.application.port.out.ProcessedEventRepository;
+import com.example.wallet.shared.config.KafkaConfig;
 import java.time.Instant;
 import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -38,7 +40,7 @@ public class RiskAlertConsumer {
     @Transactional
     public void onTransferCompleted(ConsumerRecord<String, String> record) {
         TransferCompletedEvent event = objectMapper.readValue(record.value(), TransferCompletedEvent.class);
-        UUID eventId = TransferNotificationConsumer.resolveEventId(record, event.transferId());
+        UUID eventId = EventIds.resolve(record, event.transferId());
 
         // At-least-once delivery: the dedup row and the alerts commit together, so a redelivery adds nothing.
         if (!processedEventRepository.markProcessedIfNew(CONSUMER_GROUP, eventId)) {

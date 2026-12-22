@@ -1,11 +1,11 @@
 package com.example.wallet.application.usecase;
 
-import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.ScheduledTransferRepository;
-import com.example.wallet.domain.exception.DomainException;
-import com.example.wallet.domain.model.AuditLog;
+import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.domain.model.ScheduledTransfer;
 import com.example.wallet.domain.model.ScheduledTransfer.Status;
+import com.example.wallet.shared.domain.exception.DomainException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;

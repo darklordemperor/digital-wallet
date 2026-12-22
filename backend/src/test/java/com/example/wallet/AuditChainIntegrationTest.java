@@ -3,10 +3,10 @@ package com.example.wallet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.wallet.application.port.out.AuditLogRepository;
-import com.example.wallet.application.usecase.AuditChainUseCase;
-import com.example.wallet.domain.model.AuditChainVerification;
-import com.example.wallet.domain.model.AuditLog;
+import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.application.usecase.AuditChainUseCase;
+import com.example.wallet.audit.domain.model.AuditChainVerification;
+import com.example.wallet.audit.domain.model.AuditLog;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

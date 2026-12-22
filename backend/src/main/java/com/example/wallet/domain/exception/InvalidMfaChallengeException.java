@@ -1,5 +1,7 @@
 package com.example.wallet.domain.exception;
 
+import com.example.wallet.shared.domain.exception.DomainException;
+
 /** 401 on the second login step: unknown, expired, used or exhausted challenge, or a wrong code. */
 public class InvalidMfaChallengeException extends DomainException {
 

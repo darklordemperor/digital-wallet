@@ -1,5 +1,6 @@
 package com.example.wallet.domain.exception;
 
+import com.example.wallet.shared.domain.exception.DomainException;
 import java.math.BigDecimal;
 
 public class DailyTransferLimitExceededException extends DomainException {

@@ -8,8 +8,8 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.domain.exception.DomainException;
 import com.example.wallet.domain.exception.MfaException;
+import com.example.wallet.shared.domain.exception.DomainException;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

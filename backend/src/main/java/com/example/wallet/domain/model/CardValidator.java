@@ -1,6 +1,6 @@
 package com.example.wallet.domain.model;
 
-import com.example.wallet.domain.exception.InvalidInputException;
+import com.example.wallet.shared.domain.exception.InvalidInputException;
 import java.time.YearMonth;
 
 /** Validates credit card inputs without retaining PAN or CVV. */

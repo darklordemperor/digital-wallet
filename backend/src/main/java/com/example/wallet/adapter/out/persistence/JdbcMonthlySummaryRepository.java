@@ -1,8 +1,8 @@
 package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.MonthlySummaryRepository;
-import com.example.wallet.domain.model.BangkokMonth;
 import com.example.wallet.domain.model.MonthlySummary;
+import com.example.wallet.shared.domain.model.BangkokMonth;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;

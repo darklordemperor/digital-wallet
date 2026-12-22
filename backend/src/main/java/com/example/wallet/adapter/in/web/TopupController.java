@@ -3,7 +3,7 @@ package com.example.wallet.adapter.in.web;
 import com.example.wallet.application.usecase.TopupResult;
 import com.example.wallet.application.usecase.TopupUseCase;
 import com.example.wallet.config.RequestIdFilter;
-import com.example.wallet.domain.model.AuthenticatedUser;
+import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

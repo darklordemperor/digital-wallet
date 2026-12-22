@@ -1,8 +1,10 @@
 package com.example.wallet.adapter.in.kafka;
 
 import com.example.wallet.application.port.out.DailySummaryRepository;
-import com.example.wallet.application.port.out.ProcessedEventRepository;
-import com.example.wallet.config.KafkaConfig;
+import com.example.wallet.shared.adapter.in.kafka.EventIds;
+import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
+import com.example.wallet.shared.application.port.out.ProcessedEventRepository;
+import com.example.wallet.shared.config.KafkaConfig;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -36,7 +38,7 @@ public class DailySummaryConsumer {
     @Transactional
     public void onTransferCompleted(ConsumerRecord<String, String> record) {
         TransferCompletedEvent event = objectMapper.readValue(record.value(), TransferCompletedEvent.class);
-        UUID eventId = TransferNotificationConsumer.resolveEventId(record, event.transferId());
+        UUID eventId = EventIds.resolve(record, event.transferId());
 
         if (!processedEventRepository.markProcessedIfNew(CONSUMER_GROUP, eventId)) {
             return;
@@ -51,7 +53,7 @@ public class DailySummaryConsumer {
     @Transactional
     public void onTransferReversed(ConsumerRecord<String, String> record) {
         TransferReversedEvent event = objectMapper.readValue(record.value(), TransferReversedEvent.class);
-        UUID eventId = TransferNotificationConsumer.resolveEventId(record, event.reversalId());
+        UUID eventId = EventIds.resolve(record, event.reversalId());
 
         if (!processedEventRepository.markProcessedIfNew(CONSUMER_GROUP, eventId)) {
             return;

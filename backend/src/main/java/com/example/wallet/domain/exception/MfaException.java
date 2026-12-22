@@ -1,5 +1,7 @@
 package com.example.wallet.domain.exception;
 
+import com.example.wallet.shared.domain.exception.DomainException;
+
 /** 403: a one-time code is required for this action, or the one given is wrong. */
 public class MfaException extends DomainException {
 
