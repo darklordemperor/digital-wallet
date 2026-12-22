@@ -64,8 +64,8 @@ jobs:
       - name: Install dependencies and Chromium
         working-directory: frontend
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Run Playwright
         working-directory: frontend

@@ -36,7 +36,7 @@ jobs:
       - name: Test frontend and generate LCOV report
         working-directory: frontend
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run test:coverage
 
       - name: SonarQube Cloud Scan

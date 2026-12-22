@@ -53,7 +53,7 @@ jobs:
       - name: npm audit (high+)
         working-directory: frontend
         run: |
-          npm ci --no-fund
+          npm ci --no-fund --ignore-scripts
           npm audit --audit-level=high
       - name: Trivy repo scan (dependencies + secrets)
         run: >
@@ -92,7 +92,8 @@ jobs:
           done
       - name: ZAP baseline (FAIL rules in infra/zap/rules.tsv)
         run: |
-          mkdir -p zap && cp infra/zap/rules.tsv zap/ && chmod -R a+rwx zap
+          mkdir -p zap && cp infra/zap/rules.tsv zap/
+          sudo chown -R 1000:1000 zap # the "zap" user inside the image writes the reports
           set +e
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" zaproxy/zap-stable:2.17.1 \
             zap-baseline.py -t http://localhost:8088 -c rules.tsv -r zap-report.html -J zap-report.json -m 2

@@ -387,6 +387,7 @@ Follow-up to the review above, on `codex/observability-stack`. It supersedes the
 - `CacheConfig` uses `immediateWrites()`. Spring Data Redis wrote in the background, so a read after a refresh could be stale and failed writes skipped `errorHandler()`. This had made `MonthlySummaryCacheIntegrationTest` flaky.
 - `AuditChainRow` and `MonthlyStatement` compare array content, and their `toString()` leaves out metadata, amounts and PDF bytes.
 - TOTP stays on HMAC-SHA1 (RFC 6238). `java:S4790` is suppressed on `Totp.code` only.
+- The nginx image runs as the `nginx` user on container port 8080 (host port stays 8088). CI installs npm packages with `--ignore-scripts`.
 - Sonar now imports Angular LCOV (`npm run test:coverage`, new dev dependency `@vitest/coverage-v8`). Before this, all Angular code counted as uncovered.
 
 | Local check | Result |
@@ -398,4 +399,4 @@ Follow-up to the review above, on `codex/observability-stack`. It supersedes the
 | OWASP Dependency-Check | Passed (CVSS 7 limit). One medium match, CVE-2026-54285, is for opentelemetry-js, not the Java jar. |
 | Trivy, actionlint, ZAP | Repository and both images passed. ZAP: 0 failures, 1 warning (10049, `no-store` pages). |
 
-**Open:** `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` are not set on GitHub, so `sonar.yml` is skipped there. SonarQube Cloud has not analysed this branch.
+**Open:** SonarQube Cloud checks pull requests through Automatic Analysis, over the whole repository and without coverage. `sonar.yml` stays skipped until `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` are set. `plsql:CharVarchar` on V18 is a false positive (an Oracle rule on PostgreSQL) to mark in SonarQube Cloud. Dependency-Check in CI needs the `NVD_API_KEY` secret (HTTP 429 without it).

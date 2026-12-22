@@ -76,7 +76,7 @@ function markTemplate(template, prefix, file) {
     const tok = tokens[k];
     if (tok.type === 'tag') {
       tok.value = tok.value.replace(
-        /(\s)(placeholder|aria-label|title)="([^"{}]*[A-Za-z][^"{}]*)"/g,
+        /(\s)(placeholder|aria-label|title)="([^"{}]*)"/g,
         (m, sp, attr, val) =>
           tok.value.includes(`i18n-${attr}`) || !translatable(val)
             ? m
@@ -102,15 +102,18 @@ function markTemplate(template, prefix, file) {
       next.value.startsWith('</') &&
       tagName(next.value) === tagName(prev.value)
     ) {
-      prev.value = prev.value.replace(/\s*(\/?)>$/, ` i18n="@@${id(text)}"$1>`);
+      prev.value = `${prev.value.slice(0, -1).trimEnd()} i18n="@@${id(text)}">`;
       continue;
     }
     // Text among siblings or control flow: wrap each plain-text piece.
-    tok.value = text.replace(/(?<!@)(\b[^{}@\n][^{}@]*?)(?=\s*(?:$|[{}]|@[a-z]+))/g, (piece) => {
-      if (!translatable(piece) || /^\s*\(/.test(piece) || /[()=;]/.test(piece)) return piece;
-      const lead = piece.match(/^\s*/)[0];
-      const trail = piece.match(/\s*$/)[0];
-      const core = piece.trim();
+    tok.value = text.replace(/(?<!@)\b[^{}@\n][^{}@]*/g, (run, offset) => {
+      // An @ that does not start a control-flow block (an email address) ends the run without a match.
+      if (/^@(?![a-z])/.test(text.slice(offset + run.length))) return run;
+      const piece = run.trimEnd();
+      const trail = run.slice(piece.length);
+      if (!translatable(piece) || /^\s*\(/.test(piece) || /[()=;]/.test(piece)) return run;
+      const core = piece.trimStart();
+      const lead = piece.slice(0, piece.length - core.length);
       return `${lead}<ng-container i18n="@@${id(core)}">${core}</ng-container>${trail}`;
     });
   }

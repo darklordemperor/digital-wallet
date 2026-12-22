@@ -11,8 +11,9 @@ for (const file of process.argv.slice(2)) {
     (m, a, t, b) =>
       a +
       t.replace(
-        /\{\{\s*([^{}?'"]+?)\s*\?\s*'([^'{}]*[A-Za-z][^'{}]*)'\s*:\s*'([^'{}]*[A-Za-z][^'{}]*)'\s*\}\}/g,
+        /\{\{([^{}?'"]+)\?\s*'([^'{}]*)'\s*:\s*'([^'{}]*)'\s*\}\}/g,
         (all, cond, yes, no) => {
+          if (!cond.trim() || !/[A-Za-z]/.test(yes) || !/[A-Za-z]/.test(no)) return all;
           count++;
           return `@if (${cond.trim()}) {<ng-container i18n="@@${prefix}.${slug(yes)}">${yes}</ng-container>} @else {<ng-container i18n="@@${prefix}.${slug(no)}">${no}</ng-container>}`;
         },

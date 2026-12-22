@@ -97,7 +97,7 @@ services:
     build: ./frontend
     container_name: digital-wallet-frontend
     ports:
-      - "8088:80"
+      - "8088:8080"
     depends_on:
       backend:
         condition: service_healthy
