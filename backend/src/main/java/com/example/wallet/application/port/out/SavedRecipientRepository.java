@@ -12,6 +12,12 @@ public interface SavedRecipientRepository {
 
     List<SavedRecipient> findByOwner(UUID ownerUserId);
 
+    /**
+     * Owner's entries whose nickname contains {@code query} (case-insensitive) or whose number contains its
+     * digits, optionally for one bank. Always scoped to {@code ownerUserId}: never a system-wide lookup.
+     */
+    List<SavedRecipient> search(UUID ownerUserId, String query, String bankCode, int limit);
+
     int countByOwner(UUID ownerUserId);
 
     boolean delete(UUID ownerUserId, UUID id);

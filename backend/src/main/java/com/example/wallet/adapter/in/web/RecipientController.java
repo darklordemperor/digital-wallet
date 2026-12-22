@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -45,11 +46,19 @@ public class RecipientController {
     }
 
     @GetMapping("/saved")
-    @Operation(summary = "List saved recipients, newest first")
-    public List<SavedRecipientResponse> listSaved(@AuthenticationPrincipal AuthenticatedUser user) {
-        return recipientsUseCase.listSaved(user.userId()).stream()
-                .map(this::toResponse)
-                .toList();
+    @Operation(
+            summary = "List saved recipients, newest first; with q / bankCode / limit: search them (autocomplete)",
+            description = "Without parameters the full list is returned as before. q matches the nickname "
+                    + "(case-insensitive) or digits of the number; results are always the caller's own entries.")
+    public List<SavedRecipientResponse> listSaved(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String bankCode,
+            @RequestParam(required = false) Integer limit) {
+        List<SavedRecipient> found = q == null && bankCode == null && limit == null
+                ? recipientsUseCase.listSaved(user.userId())
+                : recipientsUseCase.searchSaved(user.userId(), q, bankCode, limit == null ? 8 : limit);
+        return found.stream().map(this::toResponse).toList();
     }
 
     @PostMapping("/saved")

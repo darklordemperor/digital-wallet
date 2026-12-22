@@ -1,6 +1,7 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.SavedRecipientRepository;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.exception.InvalidRecipientException;
 import com.example.wallet.domain.exception.RecipientLimitException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
@@ -41,6 +42,18 @@ public class RecipientsUseCase {
     @Transactional(readOnly = true)
     public List<SavedRecipient> listSaved(UUID ownerUserId) {
         return savedRecipientRepository.findByOwner(ownerUserId);
+    }
+
+    /** Autocomplete over the caller's own address book (bounded, owner-scoped). */
+    @Transactional(readOnly = true)
+    public List<SavedRecipient> searchSaved(UUID ownerUserId, String query, String bankCode, int limit) {
+        if (query != null && query.length() > 60) {
+            throw new InvalidInputException("query must be at most 60 characters");
+        }
+        if (bankCode != null && !bankCode.isBlank() && !bankCode.strip().matches("\\d{3}")) {
+            throw new InvalidInputException("bankCode must be 3 digits");
+        }
+        return savedRecipientRepository.search(ownerUserId, query, bankCode, Math.clamp(limit, 1, 20));
     }
 
     /** Saving an alias that is already in the list just renames it. */

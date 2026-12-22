@@ -219,6 +219,54 @@ class PaymentAliasIntegrationTest {
     }
 
     @Test
+    void savedRecipientSearchShouldMatchNicknameOrDigitsAndStayWithinTheOwner() throws Exception {
+        Account alice = register("search-alice", "Alice Search");
+        Account bob = register("search-bob", "Bob Search");
+        String momPhone = randomPhone();
+        String bossPhone = randomPhone();
+        for (String[] entry : new String[][] {{momPhone, "Mom"}, {bossPhone, "Boss 100%"}}) {
+            perform(
+                            alice,
+                            post("/api/v1/recipients/saved"),
+                            "{\"recipient\":" + recipientJson("PROMPTPAY_PHONE", null, entry[0]) + ",\"nickname\":\""
+                                    + entry[1] + "\"}")
+                    .andExpect(status().isCreated());
+        }
+        perform(
+                        bob,
+                        post("/api/v1/recipients/saved"),
+                        "{\"recipient\":" + recipientJson("PROMPTPAY_PHONE", null, randomPhone())
+                                + ",\"nickname\":\"Mom of Bob\"}")
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/recipients/saved")
+                        .param("q", "mo")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nickname").value("Mom"));
+        mockMvc.perform(get("/api/v1/recipients/saved")
+                        .param("q", bossPhone.substring(3, 8))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice)))
+                .andExpect(jsonPath("$[0].nickname").value("Boss 100%"));
+        // % is matched literally, not as a wildcard.
+        mockMvc.perform(get("/api/v1/recipients/saved")
+                        .param("q", "%")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice)))
+                .andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(get("/api/v1/recipients/saved")
+                        .param("q", "Mom")
+                        .param("limit", "1")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(bob)))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nickname").value("Mom of Bob"));
+        mockMvc.perform(get("/api/v1/recipients/saved")
+                        .param("bankCode", "x1")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void scheduledTransferShouldAcceptPromptPayRecipient() throws Exception {
         Account alice = register("sched-alias-alice", "Alice Sched");
         Account bob = register("sched-alias-bob", "Bob Sched");

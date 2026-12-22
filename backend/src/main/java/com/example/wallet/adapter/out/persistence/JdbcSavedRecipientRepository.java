@@ -54,6 +54,37 @@ public class JdbcSavedRecipientRepository implements SavedRecipientRepository {
     }
 
     @Override
+    public List<SavedRecipient> search(UUID ownerUserId, String query, String bankCode, int limit) {
+        String text = query == null ? "" : query.strip();
+        String digits = text.replaceAll("\\D", "");
+        return jdbcClient
+                .sql("SELECT " + COLUMNS + """
+                         FROM saved_recipients
+                        WHERE owner_user_id = :owner
+                          AND (:bank = '' OR bank_code = :bank)
+                          AND (:text = ''
+                               OR nickname ILIKE :textPattern ESCAPE '\\'
+                               OR (:digits <> '' AND recipient_value LIKE :digitsPattern))
+                        ORDER BY lower(nickname), created_at DESC, id DESC
+                        LIMIT :limit
+                        """)
+                .param("owner", ownerUserId)
+                .param("bank", bankCode == null ? "" : bankCode.strip())
+                .param("text", text)
+                .param("textPattern", "%" + escapeLike(text) + "%")
+                .param("digits", digits)
+                .param("digitsPattern", "%" + digits + "%")
+                .param("limit", limit)
+                .query(this::map)
+                .list();
+    }
+
+    /** User input is matched literally: % and _ are not wildcards. */
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    @Override
     public int countByOwner(UUID ownerUserId) {
         return jdbcClient
                 .sql("SELECT COUNT(*) FROM saved_recipients WHERE owner_user_id = :owner")
