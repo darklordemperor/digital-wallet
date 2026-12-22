@@ -10,7 +10,9 @@
     "lint": "ng lint",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\"",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "api:generate": "npx -y openapi-typescript@7.13.0 ../docs/openapi.json -o src/app/core/models/api-schema.d.ts",
+    "api:check": "npx -y openapi-typescript@7.13.0 ../docs/openapi.json -o src/app/core/models/api-schema.d.ts --check && tsc -p tsconfig.contract.json"
   },
   "private": true,
   "packageManager": "npm@12.0.1",
@@ -19,6 +21,7 @@
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
     "@angular/forms": "^22.3.0",
+    "@angular/localize": "22.3.3",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "flatpickr": "^4.6.13",
@@ -30,6 +33,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",

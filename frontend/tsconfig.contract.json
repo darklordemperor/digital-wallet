@@ -1,0 +1,9 @@
+/* Type-checks the frontend models against the generated OpenAPI types (npm run api:check). */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["@angular/localize"],
+    "noEmit": true
+  },
+  "files": ["src/app/core/models/api-contract.ts"]
+}

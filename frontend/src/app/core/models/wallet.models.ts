@@ -1,3 +1,5 @@
+import type { ApiErrorCode } from '../errors/error-messages';
+
 export interface UserSummary {
   id: string;
   email: string;
@@ -103,12 +105,20 @@ export interface TransactionPage {
   totalPages: number;
 }
 
+/** Keyset page from GET /api/v1/transactions/feed; pass nextCursor back to get older rows. */
+export interface TransactionFeed {
+  items: TransactionItem[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
 export interface ProblemDetail {
   type?: string;
   title?: string;
   status?: number;
   detail?: string;
-  code?: string;
+  /** Generated union of every backend error code (compile-time checked comparisons). */
+  code?: ApiErrorCode;
   requestId?: string;
   errors?: Record<string, string>;
 }
@@ -232,6 +242,10 @@ export interface ReconciliationReport {
   walletsChecked: number;
   mismatchCount: number;
   mismatches: { walletId: string; walletBalance: number; ledgerBalance: number }[];
+  /** System-wide double-entry checks (optional so older backends still parse). */
+  invariants?: { name: string; description: string; violations: number }[];
+  totalWalletBalance?: number;
+  totalTopups?: number;
 }
 
 export type RecipientType = 'EMAIL' | 'PROMPTPAY_PHONE' | 'BANK_ACCOUNT';
@@ -408,4 +422,15 @@ export interface RiskAlert {
   resolvedBy: string | null;
   resolvedAt: string | null;
   createdAt: string;
+}
+
+/** One run of the monthly statement Spring Batch job (latest execution per month). */
+export interface StatementJobRun {
+  executionId: number;
+  month: string;
+  status: string;
+  startTime: string | null;
+  endTime: string | null;
+  statementsWritten: number;
+  exitDescription: string | null;
 }

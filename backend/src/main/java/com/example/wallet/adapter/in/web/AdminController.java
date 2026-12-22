@@ -23,6 +23,7 @@ import com.example.wallet.domain.model.Wallet;
 import com.example.wallet.domain.model.WebhookDelivery;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -279,7 +280,13 @@ public class AdminController {
             String entityType,
             UUID entityId,
             String requestId,
-            @JsonRawValue String metadata,
+            // Raw JSON is written as a nested object, so document it as one (not as a string).
+            @Schema(
+                    types = {"object"},
+                    description = "Action-specific metadata (JSON object)")
+            @JsonRawValue
+            String metadata,
+
             Instant createdAt) {
 
         static AuditLogResponse from(AuditLogView v) {
