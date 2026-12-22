@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend-dev",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "New-Item -ItemType Directory -Force C:\\tmp\\jdkuds | Out-Null; $env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\\tmp\\jdkuds'; java -jar backend/target/wallet-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "backend-dev-loadtest",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "New-Item -ItemType Directory -Force C:\\tmp\\jdkuds | Out-Null; $env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\\tmp\\jdkuds'; $env:RATE_LIMIT_ENABLED='false'; java -jar backend/target/wallet-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "port": 4200
+    }
+  ]
+}
