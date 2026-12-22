@@ -1,9 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { problemOf } from '../../core/errors/http-error';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
-import { ProblemDetail } from '../../core/models/wallet.models';
-import { AccountApiService } from '../../core/services/account-api.service';
+import { AccountFacade } from './data-access/account.facade';
 import { Router } from '@angular/router';
 
 @Component({
@@ -12,8 +11,10 @@ import { Router } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-      <h2 class="text-lg font-semibold text-slate-900">Change password</h2>
-      <p class="text-sm text-slate-600 mb-4">
+      <h2 class="text-lg font-semibold text-slate-900" i18n="@@change-password.change-password">
+        Change password
+      </h2>
+      <p class="text-sm text-slate-600 mb-4" i18n="@@change-password.you-will-be-signed-out-on">
         You will be signed out on every device and need to sign in again.
       </p>
 
@@ -28,7 +29,10 @@ import { Router } from '@angular/router';
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
         <div>
-          <label for="currentPassword" class="block text-sm font-medium text-slate-700 mb-1"
+          <label
+            for="currentPassword"
+            class="block text-sm font-medium text-slate-700 mb-1"
+            i18n="@@change-password.current-password"
             >Current password</label
           >
           <input
@@ -40,7 +44,10 @@ import { Router } from '@angular/router';
           />
         </div>
         <div>
-          <label for="newPassword" class="block text-sm font-medium text-slate-700 mb-1"
+          <label
+            for="newPassword"
+            class="block text-sm font-medium text-slate-700 mb-1"
+            i18n="@@change-password.new-password-min-8-characters"
             >New password (min 8 characters)</label
           >
           <input
@@ -52,7 +59,10 @@ import { Router } from '@angular/router';
           />
         </div>
         <div>
-          <label for="confirmPassword" class="block text-sm font-medium text-slate-700 mb-1"
+          <label
+            for="confirmPassword"
+            class="block text-sm font-medium text-slate-700 mb-1"
+            i18n="@@change-password.confirm-new-password"
             >Confirm new password</label
           >
           <input
@@ -68,7 +78,11 @@ import { Router } from '@angular/router';
           [disabled]="submitting()"
           class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
         >
-          {{ submitting() ? 'Saving…' : 'Change password' }}
+          @if (submitting()) {
+            <ng-container i18n="@@change-password.saving">Saving…</ng-container>
+          } @else {
+            <ng-container i18n="@@change-password.change-password">Change password</ng-container>
+          }
         </button>
       </form>
     </section>
@@ -76,7 +90,7 @@ import { Router } from '@angular/router';
 })
 export class ChangePasswordComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly api = inject(AccountApiService);
+  private readonly data = inject(AccountFacade);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -102,7 +116,7 @@ export class ChangePasswordComponent {
     }
     this.submitting.set(true);
     this.errorMessage.set(null);
-    this.api.changePassword(currentPassword, newPassword).subscribe({
+    this.data.changePassword(currentPassword, newPassword).subscribe({
       next: () => {
         this.submitting.set(false);
         // Every refresh token was revoked server-side: drop the local session and sign in again.
@@ -111,7 +125,7 @@ export class ChangePasswordComponent {
       },
       error: (err: unknown) => {
         this.submitting.set(false);
-        const body = err instanceof HttpErrorResponse ? (err.error as ProblemDetail | null) : null;
+        const body = problemOf(err);
         this.errorMessage.set(body?.detail ?? 'Unable to change the password.');
       },
     });

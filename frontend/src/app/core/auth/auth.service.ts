@@ -2,8 +2,6 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, finalize, of, shareReplay, tap } from 'rxjs';
-import { CardTopupSessionService } from '../../features/dashboard/card-topup-session.service';
-import { TransferSessionService } from '../../features/transfer/transfer-session.service';
 import { SILENT_ERRORS } from '../errors/http-error';
 import { SessionCleanupService } from '../session/session-cleanup.service';
 import {
@@ -28,8 +26,6 @@ const STORAGE_KEY = 'digital_wallet_session_v1';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly transferSession = inject(TransferSessionService);
-  private readonly cardTopupSession = inject(CardTopupSessionService);
   private readonly sessionCleanup = inject(SessionCleanupService);
 
   private readonly sessionSignal = signal<StoredSession | null>(this.loadSession());
@@ -148,8 +144,6 @@ export class AuthService {
         .subscribe({ error: () => undefined });
     }
     // Features clear their per-user drafts (pending transfer, pending card top-up) through this hook.
-    this.transferSession.clear();
-    this.cardTopupSession.clear();
     this.sessionCleanup.clearAll();
     this.sessionSignal.set(null);
     if (typeof localStorage !== 'undefined') {

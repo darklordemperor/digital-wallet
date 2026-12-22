@@ -4,8 +4,8 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { TransferReceipt } from '../../core/models/wallet.models';
-import { RecipientApiService } from '../../core/services/recipient-api.service';
-import { WalletApiService } from '../../core/services/wallet-api.service';
+import { RecipientApiService } from '../../core/api/recipient-api.service';
+import { WalletApiService } from '../../core/api/wallet-api.service';
 import { ReceiptComponent } from './receipt.component';
 import { ReceiptImageService } from './receipt-image';
 

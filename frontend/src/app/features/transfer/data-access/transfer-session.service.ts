@@ -1,13 +1,15 @@
-import { Injectable } from '@angular/core';
-import { RecipientPreview, TransferOtpRequest } from '../../core/models/wallet.models';
-import { RecipientDraft } from '../../shared/recipient/recipient-draft';
+import { Injectable, inject } from '@angular/core';
+import { RecipientPreviewEntity } from '../../../domain/entities/recipient/recipient.entity';
+import { TransferOtpEntity } from '../../../domain/entities/transfer/transfer.entity';
+import { SessionCleanupService } from '../../../core/session/session-cleanup.service';
+import { RecipientDraft } from '../../../shared/recipient/recipient-draft';
 
 export interface PendingTransfer {
   recipient: RecipientDraft;
   amount: number;
   note: string;
-  preview: RecipientPreview;
-  otpInfo: TransferOtpRequest | null;
+  preview: RecipientPreviewEntity;
+  otpInfo: TransferOtpEntity | null;
   otpRequired: boolean;
   idempotencyKey: string;
   saveRecipient: boolean;
@@ -24,6 +26,11 @@ const PENDING_TTL_MS = 5 * 60 * 1000;
 export class TransferSessionService {
   private pending: PendingTransfer | null = null;
   private savedAt = 0;
+
+  constructor() {
+    // Cleared on logout without core importing this feature.
+    inject(SessionCleanupService).register(() => this.clear());
+  }
 
   save(state: PendingTransfer): void {
     this.pending = {

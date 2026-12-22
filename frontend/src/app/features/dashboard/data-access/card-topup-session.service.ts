@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
-import { CardTopupIntentView } from '../../core/models/wallet.models';
+import { Injectable, inject } from '@angular/core';
+import { CardTopupIntentEntity } from '../../../domain/entities/card/card-topup.entity';
+import { SessionCleanupService } from '../../../core/session/session-cleanup.service';
 
 /**
  * Keeps an in-progress PENDING_3DS card top-up intent alive when the user navigates to /mailbox
@@ -7,13 +8,18 @@ import { CardTopupIntentView } from '../../core/models/wallet.models';
  */
 @Injectable({ providedIn: 'root' })
 export class CardTopupSessionService {
-  private pending: CardTopupIntentView | null = null;
+  private pending: CardTopupIntentEntity | null = null;
 
-  save(intent: CardTopupIntentView): void {
+  constructor() {
+    // Cleared on logout without core importing this feature.
+    inject(SessionCleanupService).register(() => this.clear());
+  }
+
+  save(intent: CardTopupIntentEntity): void {
     this.pending = intent.status === 'PENDING_3DS' ? intent : null;
   }
 
-  get(): CardTopupIntentView | null {
+  get(): CardTopupIntentEntity | null {
     if (!this.pending) {
       return null;
     }

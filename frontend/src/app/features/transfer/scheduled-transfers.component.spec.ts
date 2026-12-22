@@ -3,9 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ScheduledTransfer } from '../../core/models/wallet.models';
-import { RecipientApiService } from '../../core/services/recipient-api.service';
-import { ScheduledTransferApiService } from '../../core/services/scheduled-transfer-api.service';
-import { ScheduledTransfersComponent, localInputToIso } from './scheduled-transfers.component';
+import { RecipientApiService } from '../../core/api/recipient-api.service';
+import { ScheduledTransferApiService } from '../../core/api/scheduled-transfer-api.service';
+import { localInputToIso } from './domain/schedule-time';
+import { ScheduledTransfersComponent } from './scheduled-transfers.component';
 
 describe('ScheduledTransfersComponent', () => {
   const active: ScheduledTransfer = {

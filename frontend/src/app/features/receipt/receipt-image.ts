@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
-import { TransferReceipt } from '../../core/models/wallet.models';
+import { TransferReceiptEntity } from '../../domain/entities/transfer/transfer.entity';
+import { formatThb } from '../../shared/money/thb-format';
 
 const WIDTH = 420;
 const FONT = '"Segoe UI", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
 
 export interface ReceiptImageInput {
-  receipt: TransferReceipt;
+  receipt: TransferReceiptEntity;
   /** Bank short name or "PromptPay" shown next to the masked number. */
   channelLabel: string;
   /** Date already formatted for display in the user's locale/time zone. */
@@ -22,18 +23,21 @@ export interface ReceiptImageInput {
 export function drawReceipt(input: ReceiptImageInput, scale = 2): HTMLCanvasElement {
   const { receipt } = input;
   const rows: [string, string][] = [
-    ['From', receipt.senderName],
-    ['To', receipt.recipientName],
-    ['Account', receipt.recipientDisplay],
-    ['Date', input.dateText],
-    ['Reference', receipt.reference],
-    ['Fee', `${money(receipt.fee)} THB`],
+    [$localize`:@@receipt.from:From`, receipt.senderName],
+    [$localize`:@@receipt.png.to:To`, receipt.recipientName],
+    [$localize`:@@receipt.png.account:Account`, receipt.recipientDisplay],
+    [$localize`:@@receipt.date:Date`, input.dateText],
+    [$localize`:@@receipt.reference:Reference`, receipt.reference],
+    [$localize`:@@receipt.fee:Fee`, `${money(receipt.fee)} THB`],
   ];
   if (receipt.note) {
-    rows.push(['Note', receipt.note]);
+    rows.push([$localize`:@@receipt.note:Note`, receipt.note]);
   }
   if (receipt.balanceAfter !== null) {
-    rows.push(['Balance after', `${money(receipt.balanceAfter)} THB`]);
+    rows.push([
+      $localize`:@@receipt.balanceAfter:Balance after`,
+      `${money(receipt.balanceAfter)} THB`,
+    ]);
   }
 
   const height = 300 + rows.length * 34 + 70;
@@ -60,7 +64,7 @@ export function drawReceipt(input: ReceiptImageInput, scale = 2): HTMLCanvasElem
   ctx.fillText('Digital Wallet', 36, 48);
   ctx.font = `500 12px ${FONT}`;
   ctx.textAlign = 'right';
-  ctx.fillText('Transfer receipt', WIDTH - 36, 48);
+  ctx.fillText($localize`:@@receipt.transfer-receipt:Transfer receipt`, WIDTH - 36, 48);
   ctx.textAlign = 'left';
 
   // Status badge.
@@ -74,7 +78,13 @@ export function drawReceipt(input: ReceiptImageInput, scale = 2): HTMLCanvasElem
   ctx.textAlign = 'center';
   ctx.fillText(reversed ? '↺' : '✓', WIDTH / 2, 123);
   ctx.font = `600 15px ${FONT}`;
-  ctx.fillText(reversed ? 'Transfer reversed' : 'Transfer successful', WIDTH / 2, 164);
+  ctx.fillText(
+    reversed
+      ? $localize`:@@receipt.reversed:Transfer reversed`
+      : $localize`:@@receipt.success:Transfer successful`,
+    WIDTH / 2,
+    164,
+  );
 
   // Amount.
   ctx.fillStyle = '#0F172A';
@@ -113,7 +123,11 @@ export function drawReceipt(input: ReceiptImageInput, scale = 2): HTMLCanvasElem
   ctx.fillStyle = '#94A3B8';
   ctx.font = `500 11px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText('Simulated THB wallet — not a real bank transfer', WIDTH / 2, height - 44);
+  ctx.fillText(
+    $localize`:@@receipt.png.disclaimer:Simulated THB wallet — not a real bank transfer`,
+    WIDTH / 2,
+    height - 44,
+  );
   ctx.textAlign = 'left';
   return canvas;
 }
@@ -139,8 +153,9 @@ export function downloadCanvas(canvas: HTMLCanvasElement, fileName: string): Pro
   });
 }
 
-function money(value: number): string {
-  return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Same formatter as the ThbCurrencyPipe, so the PNG shows exactly what the page shows. */
+function money(value: number | string): string {
+  return formatThb(value, { display: 'none' });
 }
 
 function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
@@ -210,5 +225,15 @@ export class ReceiptImageService {
 
   download(canvas: HTMLCanvasElement, fileName: string): Promise<void> {
     return downloadCanvas(canvas, fileName);
+  }
+
+  /** PNG bytes of the canvas (prepared ahead so Save As / Share can run inside the click's activation). */
+  toPng(canvas: HTMLCanvasElement): Promise<Blob> {
+    return new Promise((resolve, reject) =>
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('Could not create the image.'))),
+        'image/png',
+      ),
+    );
   }
 }

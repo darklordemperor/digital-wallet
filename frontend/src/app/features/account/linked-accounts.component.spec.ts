@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { RecipientApiService } from '../../core/services/recipient-api.service';
+import { RecipientApiService } from '../../core/api/recipient-api.service';
 import { LinkedAccountsComponent } from './linked-accounts.component';
 
 describe('LinkedAccountsComponent', () => {

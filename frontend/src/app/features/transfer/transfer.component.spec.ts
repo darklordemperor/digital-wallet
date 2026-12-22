@@ -4,10 +4,12 @@ import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Bank, TransferResponse, WalletSummary } from '../../core/models/wallet.models';
-import { RecipientApiService } from '../../core/services/recipient-api.service';
-import { ScheduledTransferApiService } from '../../core/services/scheduled-transfer-api.service';
-import { WalletApiService } from '../../core/services/wallet-api.service';
+import { RecipientApiService } from '../../core/api/recipient-api.service';
+import { ScheduledTransferApiService } from '../../core/api/scheduled-transfer-api.service';
+import { WalletApiService } from '../../core/api/wallet-api.service';
 import { TransferComponent } from './transfer.component';
+import { signal } from '@angular/core';
+import { WalletFacade } from '../../core/state/wallet';
 
 describe('TransferComponent', () => {
   let keyCounter = 0;
@@ -122,6 +124,16 @@ describe('TransferComponent', () => {
           },
         },
         { provide: RecipientApiService, useValue: recipients },
+        {
+          provide: WalletFacade,
+          useValue: {
+            wallet: signal(mockWallet),
+            loading: signal(false),
+            error: signal(null),
+            load: vi.fn(),
+            moneyMoved: vi.fn(),
+          },
+        },
         // The embedded scheduled-transfers panel only needs an empty list here.
         { provide: ScheduledTransferApiService, useValue: { list: () => of([]) } },
       ],
@@ -236,6 +248,37 @@ describe('TransferComponent', () => {
     expect(transferSpy).toHaveBeenLastCalledWith(expectedRecipient, 250, 'Lunch', keyAfterEdit);
     expect(component.idempotencyKey()).not.toBe(keyAfterEdit);
     expect(navigate).toHaveBeenCalledWith(['/transfer/receipt', 'tx-1']);
+  });
+
+  it('treats a dropped connection as "result unknown" and settles it with the same key', () => {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(TransferComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    fillKbankTransfer(root);
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    const key = component.idempotencyKey();
+    const confirm = () =>
+      (component as unknown as { confirmTransfer: () => void }).confirmTransfer();
+
+    transferSpy.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
+    confirm();
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain('could not confirm whether this transfer went through');
+    expect(root.textContent).toContain('never be charged twice');
+    expect(component.idempotencyKey()).toBe(key);
+
+    transferSpy.mockReturnValueOnce(of(mockTransferResponse));
+    confirm();
+    expect(transferSpy).toHaveBeenLastCalledWith(
+      { type: 'BANK_ACCOUNT', bankCode: '004', value: '1234567890' },
+      250,
+      'Lunch',
+      key,
+    );
   });
 
   it('asks for a one-time code when the server requires step-up, keeping the key', () => {

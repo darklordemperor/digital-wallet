@@ -19,23 +19,39 @@ import { ProblemDetail } from '../../core/models/wallet.models';
           >
             DW
           </div>
-          <span class="font-semibold tracking-tight text-lg">Digital Wallet</span>
+          <span class="font-semibold tracking-tight text-lg" i18n="@@register.digital-wallet"
+            >Digital Wallet</span
+          >
         </div>
 
         <div class="my-10 lg:my-0 max-w-md">
-          <p class="text-sky-200 text-xs uppercase tracking-widest font-semibold mb-3">
+          <p
+            class="text-sky-200 text-xs uppercase tracking-widest font-semibold mb-3"
+            i18n="@@register.instant-onboarding"
+          >
             Instant Onboarding
           </p>
-          <h1 class="text-3xl sm:text-4xl font-bold leading-tight mb-4">
+          <h1
+            class="text-3xl sm:text-4xl font-bold leading-tight mb-4"
+            i18n="@@register.your-thb-wallet-is-provisioned-automatically"
+          >
             Your THB wallet is provisioned automatically on sign-up.
           </h1>
-          <p class="text-sky-100/90 text-sm sm:text-base leading-relaxed">
+          <p
+            class="text-sky-100/90 text-sm sm:text-base leading-relaxed"
+            i18n="@@register.top-up-simulated-thb-send-money"
+          >
             Top up simulated THB, send money by email, and audit every credit and debit entry in
             real time.
           </p>
         </div>
 
-        <p class="text-xs text-sky-200/80">Simulated THB portfolio project &bull; Phase 1</p>
+        <p
+          class="text-xs text-sky-200/80"
+          i18n="@@register.simulated-thb-portfolio-project-phase-1"
+        >
+          Simulated THB portfolio project &bull; Phase 1
+        </p>
       </section>
 
       <!-- Register Form -->
@@ -43,8 +59,12 @@ import { ProblemDetail } from '../../core/models/wallet.models';
         <div
           class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8"
         >
-          <h2 class="text-2xl font-bold text-slate-900 mb-1">Create your account</h2>
-          <p class="text-sm text-slate-600 mb-6">Start with a fresh THB wallet in seconds.</p>
+          <h2 class="text-2xl font-bold text-slate-900 mb-1" i18n="@@register.create-your-account">
+            Create your account
+          </h2>
+          <p class="text-sm text-slate-600 mb-6" i18n="@@register.start-with-a-fresh-thb-wallet">
+            Start with a fresh THB wallet in seconds.
+          </p>
 
           @if (errorMessage(); as error) {
             <div
@@ -57,7 +77,11 @@ import { ProblemDetail } from '../../core/models/wallet.models';
 
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
             <div>
-              <label for="reg-name" class="block text-sm font-medium text-slate-700 mb-1.5">
+              <label
+                for="reg-name"
+                class="block text-sm font-medium text-slate-700 mb-1.5"
+                i18n="@@register.full-name"
+              >
                 Full name
               </label>
               <input
@@ -68,12 +92,18 @@ import { ProblemDetail } from '../../core/models/wallet.models';
                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
               @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-                <p class="mt-1 text-xs text-red-600">Full name is required.</p>
+                <p class="mt-1 text-xs text-red-600" i18n="@@register.full-name-is-required">
+                  Full name is required.
+                </p>
               }
             </div>
 
             <div>
-              <label for="reg-email" class="block text-sm font-medium text-slate-700 mb-1.5">
+              <label
+                for="reg-email"
+                class="block text-sm font-medium text-slate-700 mb-1.5"
+                i18n="@@register.email-address"
+              >
                 Email address
               </label>
               <input
@@ -84,12 +114,18 @@ import { ProblemDetail } from '../../core/models/wallet.models';
                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
               @if (form.controls.email.touched && form.controls.email.invalid) {
-                <p class="mt-1 text-xs text-red-600">Enter a valid email address.</p>
+                <p class="mt-1 text-xs text-red-600" i18n="@@register.enter-a-valid-email-address">
+                  Enter a valid email address.
+                </p>
               }
             </div>
 
             <div>
-              <label for="reg-password" class="block text-sm font-medium text-slate-700 mb-1.5">
+              <label
+                for="reg-password"
+                class="block text-sm font-medium text-slate-700 mb-1.5"
+                i18n="@@register.password-min-8-characters"
+              >
                 Password (min. 8 characters)
               </label>
               <input
@@ -100,7 +136,9 @@ import { ProblemDetail } from '../../core/models/wallet.models';
                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
               @if (form.controls.password.touched && form.controls.password.invalid) {
-                <p class="mt-1 text-xs text-red-600">Password must be at least 8 characters.</p>
+                <p class="mt-1 text-xs text-red-600" i18n="@@register.password-must-be-at-least-8">
+                  Password must be at least 8 characters.
+                </p>
               }
             </div>
 
@@ -109,13 +147,23 @@ import { ProblemDetail } from '../../core/models/wallet.models';
               [disabled]="submitting()"
               class="w-full btn-wallet-primary rounded-xl py-3 px-4 text-sm font-semibold min-h-12 cursor-pointer"
             >
-              {{ submitting() ? 'Creating wallet...' : 'Create account' }}
+              @if (submitting()) {
+                <ng-container i18n="@@register.creating-wallet">Creating wallet...</ng-container>
+              } @else {
+                <ng-container i18n="@@register.create-account">Create account</ng-container>
+              }
             </button>
           </form>
 
           <p class="mt-6 text-center text-sm text-slate-600">
-            Already have an account?
-            <a routerLink="/auth/login" class="font-semibold text-blue-700 hover:underline">
+            <ng-container i18n="@@register.already-have-an-account"
+              >Already have an account?</ng-container
+            >
+            <a
+              routerLink="/auth/login"
+              class="font-semibold text-blue-700 hover:underline"
+              i18n="@@register.sign-in"
+            >
               Sign in
             </a>
           </p>

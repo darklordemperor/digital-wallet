@@ -4,10 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
+import { describeHttpError } from '../../core/errors/http-error';
+import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [LanguageSwitcherComponent, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-dvh grid grid-cols-1 lg:grid-cols-2">
@@ -21,23 +23,36 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
           >
             DW
           </div>
-          <span class="font-semibold tracking-tight text-lg">Digital Wallet</span>
+          <span class="font-semibold tracking-tight text-lg" i18n="@@login.digital-wallet"
+            >Digital Wallet</span
+          >
         </div>
 
         <div class="my-10 lg:my-0 max-w-md">
-          <p class="text-sky-200 text-xs uppercase tracking-widest font-semibold mb-3">
+          <p
+            class="text-sky-200 text-xs uppercase tracking-widest font-semibold mb-3"
+            i18n="@@login.concurrency-safe-ledger"
+          >
             Concurrency-Safe Ledger
           </p>
-          <h1 class="text-3xl sm:text-4xl font-bold leading-tight mb-4">
+          <h1
+            class="text-3xl sm:text-4xl font-bold leading-tight mb-4"
+            i18n="@@login.instant-thb-transfers-backed-by-strict"
+          >
             Instant THB transfers backed by strict ledger integrity.
           </h1>
-          <p class="text-sky-100/90 text-sm sm:text-base leading-relaxed">
+          <p
+            class="text-sky-100/90 text-sm sm:text-base leading-relaxed"
+            i18n="@@login.every-top-up-and-transfer-runs"
+          >
             Every top-up and transfer runs inside an idempotent, deadlock-free PostgreSQL
             transaction.
           </p>
         </div>
 
-        <p class="text-xs text-sky-200/80">Simulated THB portfolio project &bull; Phase 1</p>
+        <p class="text-xs text-sky-200/80" i18n="@@login.simulated-thb-portfolio-project-phase-1">
+          Simulated THB portfolio project &bull; Phase 1
+        </p>
       </section>
 
       <!-- Login Form -->
@@ -45,8 +60,9 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
         <div
           class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8"
         >
-          <h2 class="text-2xl font-bold text-slate-900 mb-1">Welcome back</h2>
-          <p class="text-sm text-slate-600 mb-6">
+          <div class="mb-4 flex justify-end"><app-language-switcher /></div>
+          <h2 class="text-2xl font-bold text-slate-900 mb-1" i18n="@@login.title">Welcome back</h2>
+          <p class="text-sm text-slate-600 mb-6" i18n="@@login.subtitle">
             Sign in to view your balance and transfer funds.
           </p>
 
@@ -54,6 +70,7 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
             <div
               role="status"
               class="mb-5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700"
+              i18n="@@login.password-changed-sign-in-with-your"
             >
               Password changed. Sign in with your new password.
             </div>
@@ -71,7 +88,11 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
           @if (challengeToken()) {
             <form (submit)="$event.preventDefault(); submitCode()" class="space-y-4" novalidate>
               <div>
-                <label for="login-code" class="block text-sm font-medium text-slate-700 mb-1.5">
+                <label
+                  for="login-code"
+                  class="block text-sm font-medium text-slate-700 mb-1.5"
+                  i18n="@@login.authentication-code"
+                >
                   Authentication code
                 </label>
                 <input
@@ -84,7 +105,7 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
                   (input)="code.set($any($event.target).value)"
                   class="font-money w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <p class="mt-1 text-xs text-slate-500">
+                <p class="mt-1 text-xs text-slate-500" i18n="@@login.enter-the-6-digit-code-from">
                   Enter the 6-digit code from your authenticator app, or a recovery code.
                 </p>
               </div>
@@ -93,12 +114,17 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
                 [disabled]="submitting() || !code().trim()"
                 class="w-full btn-wallet-primary rounded-xl py-3 px-4 text-sm font-semibold min-h-12 cursor-pointer"
               >
-                {{ submitting() ? 'Verifying...' : 'Verify' }}
+                @if (submitting()) {
+                  <ng-container i18n="@@login.verifying">Verifying...</ng-container>
+                } @else {
+                  <ng-container i18n="@@login.verify">Verify</ng-container>
+                }
               </button>
               <button
                 type="button"
                 (click)="cancelMfa()"
                 class="w-full text-sm text-slate-600 hover:underline cursor-pointer"
+                i18n="@@login.back-to-sign-in"
               >
                 Back to sign in
               </button>
@@ -106,7 +132,11 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
           } @else {
             <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
               <div>
-                <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1.5">
+                <label
+                  for="login-email"
+                  class="block text-sm font-medium text-slate-700 mb-1.5"
+                  i18n="@@login.email"
+                >
                   Email address
                 </label>
                 <input
@@ -117,12 +147,18 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 @if (form.controls.email.touched && form.controls.email.invalid) {
-                  <p class="mt-1 text-xs text-red-600">Enter a valid email address.</p>
+                  <p class="mt-1 text-xs text-red-600" i18n="@@login.enter-a-valid-email-address">
+                    Enter a valid email address.
+                  </p>
                 }
               </div>
 
               <div>
-                <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">
+                <label
+                  for="login-password"
+                  class="block text-sm font-medium text-slate-700 mb-1.5"
+                  i18n="@@login.password"
+                >
                   Password
                 </label>
                 <input
@@ -133,7 +169,9 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 @if (form.controls.password.touched && form.controls.password.invalid) {
-                  <p class="mt-1 text-xs text-red-600">Password is required.</p>
+                  <p class="mt-1 text-xs text-red-600" i18n="@@login.password-is-required">
+                    Password is required.
+                  </p>
                 }
               </div>
 
@@ -142,14 +180,22 @@ import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
                 [disabled]="submitting()"
                 class="w-full btn-wallet-primary rounded-xl py-3 px-4 text-sm font-semibold min-h-12 cursor-pointer"
               >
-                {{ submitting() ? 'Signing in...' : 'Sign in' }}
+                @if (submitting()) {
+                  <ng-container i18n="@@login.signingIn">Signing in...</ng-container>
+                } @else {
+                  <ng-container i18n="@@login.signIn">Sign in</ng-container>
+                }
               </button>
             </form>
           }
 
           <p class="mt-6 text-center text-sm text-slate-600">
-            New to Digital Wallet?
-            <a routerLink="/auth/register" class="font-semibold text-blue-700 hover:underline">
+            <ng-container i18n="@@login.new-to-digital-wallet">New to Digital Wallet?</ng-container>
+            <a
+              routerLink="/auth/register"
+              class="font-semibold text-blue-700 hover:underline"
+              i18n="@@login.create-an-account"
+            >
               Create an account
             </a>
           </p>
@@ -237,11 +283,5 @@ export class LoginComponent {
 }
 
 function extractErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof HttpErrorResponse) {
-    const body = err.error as ProblemDetail | null;
-    if (body?.detail) {
-      return body.detail;
-    }
-  }
-  return fallback;
+  return describeHttpError(err, fallback).message;
 }

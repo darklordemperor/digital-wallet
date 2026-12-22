@@ -1,5 +1,5 @@
-import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
+import { problemOf } from '../../core/errors/http-error';
+import { DatePipe, formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,15 +11,20 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Bank, ProblemDetail, TransferReceipt } from '../../core/models/wallet.models';
-import { RecipientApiService, recipientIcon } from '../../core/services/recipient-api.service';
-import { WalletApiService } from '../../core/services/wallet-api.service';
+import { BankEntity } from '../../domain/entities/recipient/recipient.entity';
+import { TransferReceiptEntity } from '../../domain/entities/transfer/transfer.entity';
+import { recipientIcon } from '../../shared/recipient/recipient-icon';
+import { ReceiptFacade } from './data-access/receipt.facade';
 import { ReceiptImageService } from './receipt-image';
+import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
+import { BrowserCapabilityDirective } from '../../shared/directives/browser-capability.directive';
+import { ExportOutcome, ReceiptExportService } from './receipt-export.service';
+import { BrowserCapabilityService } from '../../core/permissions/browser-capability.service';
 
 /** Receipt of one transfer: details, save as PNG, and add to favorites (sender only). */
 @Component({
   selector: 'app-receipt',
-  imports: [DecimalPipe, DatePipe, RouterLink],
+  imports: [ThbCurrencyPipe, DatePipe, RouterLink, BrowserCapabilityDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-md mx-auto space-y-4">
@@ -38,7 +43,7 @@ import { ReceiptImageService } from './receipt-image';
           >
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
           </svg>
-          <span>Back</span>
+          <span i18n="@@receipt.back">Back</span>
         </a>
       </div>
 
@@ -58,8 +63,10 @@ import { ReceiptImageService } from './receipt-image';
           data-testid="receipt"
         >
           <header class="bg-wallet-hero text-white px-5 py-4 flex items-center justify-between">
-            <span class="font-semibold">Digital Wallet</span>
-            <span class="text-xs text-sky-100">Transfer receipt</span>
+            <span class="font-semibold" i18n="@@receipt.digital-wallet">Digital Wallet</span>
+            <span class="text-xs text-sky-100" i18n="@@receipt.transfer-receipt"
+              >Transfer receipt</span
+            >
           </header>
 
           <div class="px-5 pt-6 pb-4 text-center space-y-2">
@@ -75,10 +82,14 @@ import { ReceiptImageService } from './receipt-image';
               {{ r.status === 'REVERSED' ? '↺' : '✓' }}
             </div>
             <h1 id="receipt-title" class="text-lg font-bold text-slate-900">
-              {{ r.status === 'REVERSED' ? 'Transfer reversed' : 'Transfer successful' }}
+              @if (r.status === 'REVERSED') {
+                <ng-container i18n="@@receipt.reversed">Transfer reversed</ng-container>
+              } @else {
+                <ng-container i18n="@@receipt.success">Transfer successful</ng-container>
+              }
             </h1>
             <p class="font-money text-3xl font-bold text-slate-900" data-testid="receipt-amount">
-              {{ r.amount | number: '1.2-2' }} THB
+              {{ r.amount | thbCurrency }}
             </p>
           </div>
 
@@ -98,34 +109,34 @@ import { ReceiptImageService } from './receipt-image';
 
           <dl class="px-5 py-4 space-y-2.5 text-sm">
             <div class="flex justify-between gap-4">
-              <dt class="text-slate-500">From</dt>
+              <dt class="text-slate-500" i18n="@@receipt.from">From</dt>
               <dd class="font-medium text-slate-900">{{ r.senderName }}</dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt class="text-slate-500">Date</dt>
+              <dt class="text-slate-500" i18n="@@receipt.date">Date</dt>
               <dd class="font-medium text-slate-900">
                 {{ r.createdAt | date: 'd MMM y, HH:mm:ss' }}
               </dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt class="text-slate-500">Reference</dt>
+              <dt class="text-slate-500" i18n="@@receipt.reference">Reference</dt>
               <dd class="font-mono text-slate-900" data-testid="receipt-ref">{{ r.reference }}</dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt class="text-slate-500">Fee</dt>
-              <dd class="font-money text-slate-900">{{ r.fee | number: '1.2-2' }} THB</dd>
+              <dt class="text-slate-500" i18n="@@receipt.fee">Fee</dt>
+              <dd class="font-money text-slate-900">{{ r.fee | thbCurrency }}</dd>
             </div>
             @if (r.note) {
               <div class="flex justify-between gap-4">
-                <dt class="text-slate-500">Note</dt>
+                <dt class="text-slate-500" i18n="@@receipt.note">Note</dt>
                 <dd class="text-slate-900 text-right">{{ r.note }}</dd>
               </div>
             }
             @if (r.balanceAfter !== null) {
               <div class="flex justify-between gap-4 border-t border-slate-100 pt-2.5">
-                <dt class="text-slate-500">Balance after</dt>
+                <dt class="text-slate-500" i18n="@@receipt.balanceAfter">Balance after</dt>
                 <dd class="font-money font-semibold text-slate-900">
-                  {{ r.balanceAfter | number: '1.2-2' }} THB
+                  {{ r.balanceAfter | thbCurrency }}
                 </dd>
               </div>
             }
@@ -139,13 +150,38 @@ import { ReceiptImageService } from './receipt-image';
             [disabled]="saving()"
             class="rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
           >
-            {{ saving() ? 'Saving…' : 'Save as image' }}
+            @if (saving()) {
+              <ng-container i18n="@@receipt.saving">Saving…</ng-container>
+            } @else {
+              <ng-container i18n="@@receipt.save-as-image">Save as image</ng-container>
+            }
           </button>
+          <button
+            *appBrowserCapability="'saveFilePicker'"
+            type="button"
+            (click)="saveAsFile()"
+            [disabled]="!png()"
+            class="rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+            i18n="@@receipt.save-as"
+          >
+            Save as…
+          </button>
+          @if (shareable()) {
+            <button
+              type="button"
+              (click)="shareImage()"
+              class="rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              i18n="@@receipt.share-receipt"
+            >
+              Share receipt
+            </button>
+          }
           @if (r.viewerRole === 'SENDER') {
             @if (favoriteSaved()) {
               <span
                 class="rounded-xl border border-amber-200 bg-amber-50 py-2.5 text-center text-sm font-semibold text-amber-700"
                 role="status"
+                i18n="@@receipt.in-favorites"
                 >★ In favorites</span
               >
             } @else {
@@ -153,6 +189,7 @@ import { ReceiptImageService } from './receipt-image';
                 type="button"
                 (click)="showFavoriteForm.set(!showFavoriteForm())"
                 class="rounded-xl border border-amber-300 bg-white py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer"
+                i18n="@@receipt.add-to-favorites"
               >
                 ☆ Add to favorites
               </button>
@@ -160,13 +197,20 @@ import { ReceiptImageService } from './receipt-image';
           }
         </div>
 
+        @if (exportMessage(); as message) {
+          <p class="text-sm text-slate-600" role="status">{{ message }}</p>
+        }
+
         @if (showFavoriteForm() && !favoriteSaved()) {
           <form
             (submit)="$event.preventDefault(); addFavorite()"
             class="flex gap-2"
             aria-label="Add to favorites"
+            i18n-aria-label="@@receipt.add-to-favorites-2"
           >
-            <label for="favorite-nickname" class="sr-only">Nickname</label>
+            <label for="favorite-nickname" class="sr-only" i18n="@@receipt.nickname"
+              >Nickname</label
+            >
             <input
               id="favorite-nickname"
               maxlength="60"
@@ -179,29 +223,38 @@ import { ReceiptImageService } from './receipt-image';
               type="submit"
               [disabled]="saving()"
               class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 cursor-pointer"
+              i18n="@@receipt.save"
             >
               Save
             </button>
           </form>
         }
       } @else if (!error()) {
-        <p class="text-sm text-slate-500">Loading receipt…</p>
+        <p class="text-sm text-slate-500" i18n="@@receipt.loading-receipt">Loading receipt…</p>
       }
     </div>
   `,
 })
 export class ReceiptComponent implements OnInit {
-  private readonly api = inject(WalletApiService);
-  private readonly recipients = inject(RecipientApiService);
+  private readonly data = inject(ReceiptFacade);
   private readonly locale = inject(LOCALE_ID);
   private readonly images = inject(ReceiptImageService);
+  private readonly exporter = inject(ReceiptExportService);
+  private readonly capabilities = inject(BrowserCapabilityService);
+  protected readonly png = signal<Blob | null>(null);
+  protected readonly exportMessage = signal<string | null>(null);
+  protected readonly shareable = computed(() => {
+    const png = this.png();
+    const r = this.receipt();
+    return png !== null && r !== null && this.exporter.canShare(png, this.fileName(r));
+  });
 
   /** Route parameter (component input binding). */
   readonly id = input.required<string>();
 
   protected readonly backRoute = resolveBackRoute();
-  protected readonly receipt = signal<TransferReceipt | null>(null);
-  protected readonly banks = signal<Bank[]>([]);
+  protected readonly receipt = signal<TransferReceiptEntity | null>(null);
+  protected readonly banks = signal<readonly BankEntity[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly favoriteSaved = signal(false);
@@ -221,9 +274,12 @@ export class ReceiptComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.recipients.banks().subscribe({ next: (banks) => this.banks.set(banks) });
-    this.api.getReceipt(this.id()).subscribe({
-      next: (r) => this.receipt.set(r),
+    this.data.banks().subscribe({ next: (banks) => this.banks.set(banks) });
+    this.data.getReceipt(this.id()).subscribe({
+      next: (r) => {
+        this.receipt.set(r);
+        this.preparePng(r);
+      },
       error: (err: unknown) => this.error.set(problem(err) ?? 'This receipt is not available.'),
     });
   }
@@ -249,13 +305,71 @@ export class ReceiptComponent implements OnInit {
     void this.images.loadIcon(recipientIcon(r.recipientType, r.recipientBankCode)).then(finish);
   }
 
+  /** Renders the PNG once after load, so Save As / Share run synchronously inside the click. */
+  private preparePng(r: TransferReceiptEntity): void {
+    // Only worth rendering ahead when there is something to use it for; the download button draws on click.
+    if (
+      !this.capabilities.supports('saveFilePicker') &&
+      !this.capabilities.supports('shareFiles')
+    ) {
+      return;
+    }
+    void this.images
+      .loadIcon(recipientIcon(r.recipientType, r.recipientBankCode))
+      .then((icon) => {
+        const canvas = this.images.draw({
+          receipt: r,
+          channelLabel: this.channelLabel(),
+          dateText: formatDate(r.createdAt, 'd MMM y, HH:mm:ss', this.locale),
+          icon,
+        });
+        return this.images.toPng(canvas).then((png) => this.png.set(png));
+      })
+      .catch(() => this.png.set(null));
+  }
+
+  protected saveAsFile(): void {
+    const png = this.png();
+    const r = this.receipt();
+    if (png && r) {
+      void this.exporter
+        .saveAs(png, this.fileName(r))
+        .then((outcome) => this.report(outcome, 'saved'));
+    }
+  }
+
+  protected shareImage(): void {
+    const png = this.png();
+    const r = this.receipt();
+    if (png && r) {
+      void this.exporter
+        .share(png, this.fileName(r), `Transfer receipt ${r.reference}`)
+        .then((outcome) => this.report(outcome, 'shared'));
+    }
+  }
+
+  private report(outcome: ExportOutcome, verb: string): void {
+    const messages: Record<ExportOutcome, string | null> = {
+      done: `Receipt ${verb}.`,
+      cancelled: null,
+      denied: 'Your browser did not allow this. Use "Save as image" instead.',
+      unsupported: 'This browser cannot do that. Use "Save as image" instead.',
+      failed: 'Something went wrong. Use "Save as image" instead.',
+    };
+    this.exportMessage.set(messages[outcome]);
+  }
+
+  private fileName(r: TransferReceiptEntity): string {
+    return `receipt-${r.reference}.png`;
+  }
+
   protected addFavorite(): void {
     const r = this.receipt();
     if (!r) {
       return;
     }
     this.saving.set(true);
-    this.api.addFavorite(r.transferId, this.nickname()).subscribe({
+    this.data.addFavorite(r.transferId, this.nickname()).subscribe({
       next: () => {
         this.saving.set(false);
         this.favoriteSaved.set(true);
@@ -274,7 +388,5 @@ function resolveBackRoute(): string {
 }
 
 function problem(err: unknown): string | null {
-  return err instanceof HttpErrorResponse
-    ? ((err.error as ProblemDetail | null)?.detail ?? null)
-    : null;
+  return problemOf(err)?.detail ?? null;
 }

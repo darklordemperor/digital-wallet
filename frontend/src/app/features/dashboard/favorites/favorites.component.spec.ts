@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
-import { WalletApiService } from '../../core/services/wallet-api.service';
+import { WalletApiService } from '../../../core/api/wallet-api.service';
 import { FavoritesComponent } from './favorites.component';
 
 describe('FavoritesComponent', () => {

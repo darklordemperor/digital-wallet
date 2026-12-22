@@ -1,7 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { problemOf } from '../../core/errors/http-error';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Bank, PaymentAlias, ProblemDetail } from '../../core/models/wallet.models';
-import { RecipientApiService, recipientIcon } from '../../core/services/recipient-api.service';
+import { BankEntity, PaymentAliasEntity } from '../../domain/entities/recipient/recipient.entity';
+import { LinkedAccountsFacade } from './data-access/linked-accounts.facade';
+import { recipientIcon } from '../../shared/recipient/recipient-icon';
 import {
   EMPTY_RECIPIENT,
   RecipientDraft,
@@ -18,8 +19,10 @@ import { RecipientFieldsComponent } from '../../shared/recipient/recipient-field
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
       <div>
-        <h2 class="text-lg font-semibold text-slate-900">Receive money</h2>
-        <p class="text-sm text-slate-600">
+        <h2 class="text-lg font-semibold text-slate-900" i18n="@@linked-accounts.receive-money">
+          Receive money
+        </h2>
+        <p class="text-sm text-slate-600" i18n="@@linked-accounts.link-a-phone-number-or-bank">
           Link a phone number or bank account so others can pay you with it. Demo only: ownership is
           not verified.
         </p>
@@ -38,6 +41,7 @@ import { RecipientFieldsComponent } from '../../shared/recipient/recipient-field
                 (click)="unlink(a)"
                 [attr.aria-label]="'Unlink ' + a.display"
                 class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                i18n="@@linked-accounts.unlink"
               >
                 Unlink
               </button>
@@ -45,7 +49,9 @@ import { RecipientFieldsComponent } from '../../shared/recipient/recipient-field
           }
         </ul>
       } @else {
-        <p class="text-sm text-slate-500">Nothing linked yet.</p>
+        <p class="text-sm text-slate-500" i18n="@@linked-accounts.nothing-linked-yet">
+          Nothing linked yet.
+        </p>
       }
 
       @if (errorMessage(); as error) {
@@ -70,25 +76,29 @@ import { RecipientFieldsComponent } from '../../shared/recipient/recipient-field
           [disabled]="saving()"
           class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
         >
-          {{ saving() ? 'Linking…' : 'Link' }}
+          @if (saving()) {
+            <ng-container i18n="@@linked-accounts.linking">Linking…</ng-container>
+          } @else {
+            <ng-container i18n="@@linked-accounts.link">Link</ng-container>
+          }
         </button>
       </form>
     </section>
   `,
 })
 export class LinkedAccountsComponent implements OnInit {
-  private readonly api = inject(RecipientApiService);
+  private readonly data = inject(LinkedAccountsFacade);
 
-  protected readonly banks = signal<Bank[]>([]);
-  protected readonly aliases = signal<PaymentAlias[]>([]);
+  protected readonly banks = signal<readonly BankEntity[]>([]);
+  protected readonly aliases = signal<readonly PaymentAliasEntity[]>([]);
   protected readonly draft = signal<RecipientDraft>(EMPTY_RECIPIENT);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly icon = recipientIcon;
 
   ngOnInit(): void {
-    this.api.banks().subscribe({ next: (banks) => this.banks.set(banks) });
-    this.api.listAliases().subscribe({ next: (list) => this.aliases.set(list) });
+    this.data.banks().subscribe({ next: (banks) => this.banks.set(banks) });
+    this.data.listAliases().subscribe({ next: (list) => this.aliases.set(list) });
   }
 
   protected link(): void {
@@ -99,22 +109,22 @@ export class LinkedAccountsComponent implements OnInit {
     }
     this.saving.set(true);
     this.errorMessage.set(null);
-    this.api.linkAlias(toRecipientInput(this.draft())).subscribe({
+    this.data.linkAlias(toRecipientInput(this.draft())).subscribe({
       next: (alias) => {
         this.aliases.update((list) => [...list, alias]);
         this.draft.set(EMPTY_RECIPIENT);
         this.saving.set(false);
       },
       error: (err: unknown) => {
-        const body = err instanceof HttpErrorResponse ? (err.error as ProblemDetail | null) : null;
+        const body = problemOf(err);
         this.errorMessage.set(body?.detail ?? 'Could not link it.');
         this.saving.set(false);
       },
     });
   }
 
-  protected unlink(alias: PaymentAlias): void {
-    this.api.unlinkAlias(alias.id).subscribe({
+  protected unlink(alias: PaymentAliasEntity): void {
+    this.data.unlinkAlias(alias.id).subscribe({
       next: () => this.aliases.update((list) => list.filter((a) => a.id !== alias.id)),
       error: () => this.errorMessage.set('Could not unlink it.'),
     });

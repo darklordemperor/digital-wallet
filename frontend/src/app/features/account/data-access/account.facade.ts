@@ -1,0 +1,56 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  MfaSetupEntity,
+  MfaStatusEntity,
+  UpdateProfileRequest,
+  UserProfileEntity,
+} from '../../../domain/entities/account/account.entity';
+import { foldOrThrow } from '../../../domain/shared/either';
+import { ChangePasswordUseCase } from '../../../domain/usecases/account/change-password.use-case';
+import { DisableMfaUseCase } from '../../../domain/usecases/account/disable-mfa.use-case';
+import { EnableMfaUseCase } from '../../../domain/usecases/account/enable-mfa.use-case';
+import { StartMfaSetupUseCase } from '../../../domain/usecases/account/start-mfa-setup.use-case';
+import { UpdateProfileUseCase } from '../../../domain/usecases/account/update-profile.use-case';
+import { ViewMfaStatusUseCase } from '../../../domain/usecases/account/view-mfa-status.use-case';
+import { ViewProfileUseCase } from '../../../domain/usecases/account/view-profile.use-case';
+
+/** Adapter of the account page: profile, password and two-factor authentication. */
+@Injectable({ providedIn: 'root' })
+export class AccountFacade {
+  private readonly viewProfile = inject(ViewProfileUseCase);
+  private readonly updateProfileUseCase = inject(UpdateProfileUseCase);
+  private readonly changePasswordUseCase = inject(ChangePasswordUseCase);
+  private readonly viewMfaStatus = inject(ViewMfaStatusUseCase);
+  private readonly startMfaSetup = inject(StartMfaSetupUseCase);
+  private readonly enableMfa = inject(EnableMfaUseCase);
+  private readonly disableMfa = inject(DisableMfaUseCase);
+
+  getProfile(): Observable<UserProfileEntity> {
+    return this.viewProfile.execute().pipe(foldOrThrow());
+  }
+
+  updateProfile(payload: UpdateProfileRequest): Observable<UserProfileEntity> {
+    return this.updateProfileUseCase.execute({ profile: payload }).pipe(foldOrThrow());
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.changePasswordUseCase.execute({ currentPassword, newPassword }).pipe(foldOrThrow());
+  }
+
+  mfaStatus(): Observable<MfaStatusEntity> {
+    return this.viewMfaStatus.execute().pipe(foldOrThrow());
+  }
+
+  mfaSetup(): Observable<MfaSetupEntity> {
+    return this.startMfaSetup.execute().pipe(foldOrThrow());
+  }
+
+  mfaEnable(code: string): Observable<{ readonly recoveryCodes: readonly string[] }> {
+    return this.enableMfa.execute({ code }).pipe(foldOrThrow());
+  }
+
+  mfaDisable(password: string, code: string): Observable<void> {
+    return this.disableMfa.execute({ password, code }).pipe(foldOrThrow());
+  }
+}

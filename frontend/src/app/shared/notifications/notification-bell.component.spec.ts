@@ -3,8 +3,8 @@ import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { LiveNotification } from '../../core/models/wallet.models';
-import { NotificationApiService } from '../../core/services/notification-api.service';
-import { NotificationStreamService } from '../../core/services/notification-stream.service';
+import { NotificationApiService } from '../../core/api/notification-api.service';
+import { NotificationStreamService } from '../../core/notifications/notification-stream.service';
 import { NotificationBellComponent } from './notification-bell.component';
 
 describe('NotificationBellComponent', () => {

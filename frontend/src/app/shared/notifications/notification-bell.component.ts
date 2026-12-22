@@ -8,9 +8,9 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { AppNotification } from '../../core/models/wallet.models';
-import { NotificationApiService } from '../../core/services/notification-api.service';
-import { NotificationStreamService } from '../../core/services/notification-stream.service';
+import { NotificationEntity } from '../../domain/entities/notification/notification.entity';
+import { NotificationsFacade } from './data-access/notifications.facade';
+import { NotificationStreamService } from '../../core/notifications/notification-stream.service';
 
 /** Bell with unread badge and a dropdown inbox. Refreshes whenever a live notification arrives. */
 @Component({
@@ -47,25 +47,37 @@ import { NotificationStreamService } from '../../core/services/notification-stre
         <div
           role="dialog"
           aria-label="Notifications"
+          i18n-aria-label="@@notification-bell.notifications"
           [class]="
             'absolute z-40 w-80 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-2xl shadow-lg ' +
             (align() === 'left' ? 'left-0 bottom-full mb-2' : 'right-0 mt-2')
           "
         >
           <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-            <p class="text-sm font-semibold text-slate-900">Notifications</p>
+            <p
+              class="text-sm font-semibold text-slate-900"
+              i18n="@@notification-bell.notifications"
+            >
+              Notifications
+            </p>
             @if (unread() > 0) {
               <button
                 type="button"
                 (click)="markAllRead()"
                 class="text-xs font-medium text-blue-700 hover:underline cursor-pointer"
+                i18n="@@notification-bell.mark-all-as-read"
               >
                 Mark all as read
               </button>
             }
           </div>
           @if (items().length === 0) {
-            <p class="px-4 py-6 text-sm text-slate-500 text-center">No notifications yet.</p>
+            <p
+              class="px-4 py-6 text-sm text-slate-500 text-center"
+              i18n="@@notification-bell.no-notifications-yet"
+            >
+              No notifications yet.
+            </p>
           } @else {
             <ul class="max-h-96 overflow-y-auto divide-y divide-slate-100">
               @for (n of items(); track n.id) {
@@ -80,7 +92,11 @@ import { NotificationStreamService } from '../../core/services/notification-stre
                   >
                     <p class="text-sm text-slate-900 flex items-center gap-2">
                       @if (!n.read) {
-                        <span class="h-2 w-2 rounded-full bg-blue-600" aria-label="Unread"></span>
+                        <span
+                          class="h-2 w-2 rounded-full bg-blue-600"
+                          aria-label="Unread"
+                          i18n-aria-label="@@notification-bell.unread"
+                        ></span>
                       }
                       <span class="font-semibold">{{ n.title }}</span>
                     </p>
@@ -97,7 +113,7 @@ import { NotificationStreamService } from '../../core/services/notification-stre
   `,
 })
 export class NotificationBellComponent implements OnInit {
-  private readonly api = inject(NotificationApiService);
+  private readonly data = inject(NotificationsFacade);
   private readonly stream = inject(NotificationStreamService);
 
   /** 'left' opens up and to the right (sidebar footer); 'right' opens down and to the left (header). */
@@ -105,7 +121,7 @@ export class NotificationBellComponent implements OnInit {
 
   protected readonly open = signal(false);
   protected readonly unread = signal(0);
-  protected readonly items = signal<AppNotification[]>([]);
+  protected readonly items = signal<readonly NotificationEntity[]>([]);
 
   constructor() {
     effect(() => {
@@ -127,11 +143,11 @@ export class NotificationBellComponent implements OnInit {
     }
   }
 
-  protected markRead(n: AppNotification): void {
+  protected markRead(n: NotificationEntity): void {
     if (n.read) {
       return;
     }
-    this.api.markRead(n.id).subscribe({
+    this.data.markRead(n.id).subscribe({
       next: () => {
         this.items.update((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
         this.unread.update((c) => Math.max(0, c - 1));
@@ -140,7 +156,7 @@ export class NotificationBellComponent implements OnInit {
   }
 
   protected markAllRead(): void {
-    this.api.markAllRead().subscribe({
+    this.data.markAllRead().subscribe({
       next: () => {
         this.items.update((list) => list.map((x) => ({ ...x, read: true })));
         this.unread.set(0);
@@ -149,13 +165,13 @@ export class NotificationBellComponent implements OnInit {
   }
 
   private refresh(): void {
-    this.api.unreadCount().subscribe({ next: (res) => this.unread.set(res.unread) });
+    this.data.unreadCount().subscribe({ next: (res) => this.unread.set(res.unread) });
     if (this.open()) {
       this.loadItems();
     }
   }
 
   private loadItems(): void {
-    this.api.list(20).subscribe({ next: (list) => this.items.set(list) });
+    this.data.list(20).subscribe({ next: (list) => this.items.set(list) });
   }
 }

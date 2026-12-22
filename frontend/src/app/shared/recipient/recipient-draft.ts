@@ -1,4 +1,8 @@
-import { AliasType, Bank, RecipientInput } from '../../core/models/wallet.models';
+import {
+  AliasType,
+  BankEntity,
+  RecipientInput,
+} from '../../domain/entities/recipient/recipient.entity';
 
 /** What the user is typing; digits may still contain spaces or dashes. */
 export interface RecipientDraft {
@@ -75,7 +79,10 @@ export function formatRecipientValue(
 }
 
 /** Same rules as the backend RecipientDirectory; returns an error message or null when valid. */
-export function validateRecipient(draft: RecipientDraft, banks: Bank[]): string | null {
+export function validateRecipient(
+  draft: RecipientDraft,
+  banks: readonly BankEntity[],
+): string | null {
   let digits = digitsOnly(draft.value);
   if (draft.type === 'PROMPTPAY_PHONE') {
     if (digits.startsWith('+66')) {

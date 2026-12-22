@@ -1,13 +1,54 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  ErrorHandler,
+  inject,
+  isDevMode,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
+import { provideEffects } from '@ngrx/effects';
+import { provideState, provideStore } from '@ngrx/store';
+import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { errorInterceptor } from './core/errors/error.interceptor';
+import { GlobalErrorHandler } from './core/errors/global-error-handler';
+import { resilienceInterceptor } from './core/errors/resilience.interceptor';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { routes } from './app.routes';
+import { provideDomain } from './injection';
+import { LocaleService } from './core/i18n/locale.service';
+import { sessionEffects } from './core/session';
+import { walletEffects, walletFeature } from './core/state/wallet';
+import { maskWalletAction, maskWalletState } from './core/state/wallet/devtools-sanitizers';
+import { historyEffects, historyFeature } from './features/history/data-access';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Reopen the language build the user picked last time (English at /, Thai at /th/).
+    provideAppInitializer(() => inject(LocaleService).restorePreference()),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    // Order matters (outermost first): resilienceInterceptor retries each attempt with the current token,
+    // authInterceptor refreshes a 401, and errorInterceptor only reports what is left.
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor, resilienceInterceptor])),
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
+    // Domain repositories and use cases (see injection.ts, the AIS-style composition root).
+    provideDomain(),
+    // NgRx: wallet balance state shared by Dashboard and Transfer (UI state stays in signals, forms in
+    // Reactive Forms, the session in AuthService).
+    provideStore(),
+    provideState(walletFeature),
+    provideState(historyFeature),
+    provideEffects(sessionEffects, walletEffects, historyEffects),
+    // DevTools only in development, with personal data masked.
+    isDevMode()
+      ? provideStoreDevtools({
+          maxAge: 25,
+          connectInZone: true,
+          stateSanitizer: maskWalletState,
+          actionSanitizer: maskWalletAction,
+        })
+      : [],
   ],
 };

@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { problemOf } from '../../core/errors/http-error';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import QRCode from 'qrcode';
-import { MfaSetup, MfaStatus, ProblemDetail } from '../../core/models/wallet.models';
-import { AccountApiService } from '../../core/services/account-api.service';
+import { MfaSetupEntity, MfaStatusEntity } from '../../domain/entities/account/account.entity';
+import { AccountFacade } from './data-access/account.facade';
 
 type Stage = 'idle' | 'setup' | 'codes' | 'disable';
 
@@ -14,8 +14,13 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 class="text-lg font-semibold text-slate-900">Two-factor authentication</h2>
-          <p class="text-sm text-slate-600">
+          <h2
+            class="text-lg font-semibold text-slate-900"
+            i18n="@@two-factor.two-factor-authentication"
+          >
+            Two-factor authentication
+          </h2>
+          <p class="text-sm text-slate-600" i18n="@@two-factor.sign-in-and-large-transfers-ask">
             Sign-in and large transfers ask for a code from an authenticator app.
           </p>
         </div>
@@ -27,8 +32,13 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
                 ? 'rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700'
                 : 'rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-600'
             "
-            >{{ s.enabled ? 'On' : 'Off' }}</span
           >
+            @if (s.enabled) {
+              <ng-container i18n="@@two-factor.on">On</ng-container>
+            } @else {
+              <ng-container i18n="@@two-factor.off">Off</ng-container>
+            }
+          </span>
         }
       </div>
 
@@ -41,19 +51,26 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
           @if (setup(); as s) {
             <ol class="list-decimal pl-5 space-y-3 text-sm text-slate-700">
               <li>
-                Scan this QR code with Google Authenticator, Microsoft Authenticator or similar.
+                <ng-container i18n="@@two-factor.scan-this-qr-code-with-google"
+                  >Scan this QR code with Google Authenticator, Microsoft Authenticator or
+                  similar.</ng-container
+                >
                 @if (qrDataUrl(); as qr) {
                   <img [src]="qr" alt="QR code for your authenticator app" class="mt-2 h-44 w-44" />
                 }
                 <p class="mt-1 text-xs text-slate-500">
-                  Can't scan? Enter this key:
+                  <ng-container i18n="@@two-factor.can-t-scan-enter-this-key"
+                    >Can't scan? Enter this key:</ng-container
+                  >
                   <code class="font-mono break-all" data-testid="mfa-secret">{{ s.secret }}</code>
                 </p>
               </li>
               <li>
-                Enter the 6-digit code the app shows:
+                <ng-container i18n="@@two-factor.enter-the-6-digit-code-the"
+                  >Enter the 6-digit code the app shows:</ng-container
+                >
                 <div class="mt-2 flex gap-2">
-                  <label for="mfa-enable-code" class="sr-only">Code</label>
+                  <label for="mfa-enable-code" class="sr-only" i18n="@@two-factor.code">Code</label>
                   <input
                     id="mfa-enable-code"
                     inputmode="numeric"
@@ -63,10 +80,21 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
                     (input)="code.set($any($event.target).value)"
                     class="font-money w-32 rounded-xl border border-slate-300 px-3 py-2 text-sm tracking-widest"
                   />
-                  <button type="button" (click)="enable()" [disabled]="busy()" [class]="primary">
+                  <button
+                    type="button"
+                    (click)="enable()"
+                    [disabled]="busy()"
+                    [class]="primary"
+                    i18n="@@two-factor.turn-on"
+                  >
                     Turn on
                   </button>
-                  <button type="button" (click)="stage.set('idle')" [class]="secondary">
+                  <button
+                    type="button"
+                    (click)="stage.set('idle')"
+                    [class]="secondary"
+                    i18n="@@two-factor.cancel"
+                  >
                     Cancel
                   </button>
                 </div>
@@ -76,8 +104,13 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
         }
         @case ('codes') {
           <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
-            <p class="text-sm font-semibold text-amber-900">Save your recovery codes now</p>
-            <p class="text-xs text-amber-800">
+            <p
+              class="text-sm font-semibold text-amber-900"
+              i18n="@@two-factor.save-your-recovery-codes-now"
+            >
+              Save your recovery codes now
+            </p>
+            <p class="text-xs text-amber-800" i18n="@@two-factor.each-code-works-once-if-you">
               Each code works once if you lose your phone. They will not be shown again.
             </p>
             <ul
@@ -88,13 +121,23 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
                 <li>{{ c }}</li>
               }
             </ul>
-            <button type="button" (click)="finishCodes()" [class]="primary">I saved them</button>
+            <button
+              type="button"
+              (click)="finishCodes()"
+              [class]="primary"
+              i18n="@@two-factor.i-saved-them"
+            >
+              I saved them
+            </button>
           </div>
         }
         @case ('disable') {
           <form (submit)="$event.preventDefault(); disable()" class="grid gap-3 sm:grid-cols-2">
             <div>
-              <label for="mfa-disable-password" class="block text-xs font-medium text-slate-700"
+              <label
+                for="mfa-disable-password"
+                class="block text-xs font-medium text-slate-700"
+                i18n="@@two-factor.password"
                 >Password</label
               >
               <input
@@ -107,7 +150,10 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
               />
             </div>
             <div>
-              <label for="mfa-disable-code" class="block text-xs font-medium text-slate-700"
+              <label
+                for="mfa-disable-code"
+                class="block text-xs font-medium text-slate-700"
+                i18n="@@two-factor.code-or-recovery-code"
                 >Code or recovery code</label
               >
               <input
@@ -119,8 +165,22 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
               />
             </div>
             <div class="sm:col-span-2 flex gap-2">
-              <button type="submit" [disabled]="busy()" [class]="danger">Turn off</button>
-              <button type="button" (click)="stage.set('idle')" [class]="secondary">Cancel</button>
+              <button
+                type="submit"
+                [disabled]="busy()"
+                [class]="danger"
+                i18n="@@two-factor.turn-off"
+              >
+                Turn off
+              </button>
+              <button
+                type="button"
+                (click)="stage.set('idle')"
+                [class]="secondary"
+                i18n="@@two-factor.cancel"
+              >
+                Cancel
+              </button>
             </div>
           </form>
         }
@@ -130,11 +190,22 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
               <p class="text-sm text-slate-600">
                 {{ s.recoveryCodesRemaining }} recovery codes left.
               </p>
-              <button type="button" (click)="startDisable()" [class]="secondary">
+              <button
+                type="button"
+                (click)="startDisable()"
+                [class]="secondary"
+                i18n="@@two-factor.turn-off-two-factor"
+              >
                 Turn off two-factor
               </button>
             } @else {
-              <button type="button" (click)="startSetup()" [disabled]="busy()" [class]="primary">
+              <button
+                type="button"
+                (click)="startSetup()"
+                [disabled]="busy()"
+                [class]="primary"
+                i18n="@@two-factor.set-up-two-factor"
+              >
                 Set up two-factor
               </button>
             }
@@ -145,7 +216,7 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
   `,
 })
 export class TwoFactorComponent implements OnInit {
-  private readonly api = inject(AccountApiService);
+  private readonly data = inject(AccountFacade);
 
   protected readonly primary =
     'px-4 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 cursor-pointer';
@@ -154,13 +225,13 @@ export class TwoFactorComponent implements OnInit {
   protected readonly danger =
     'px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 cursor-pointer';
 
-  protected readonly status = signal<MfaStatus | null>(null);
+  protected readonly status = signal<MfaStatusEntity | null>(null);
   protected readonly stage = signal<Stage>('idle');
-  protected readonly setup = signal<MfaSetup | null>(null);
+  protected readonly setup = signal<MfaSetupEntity | null>(null);
   protected readonly qrDataUrl = signal<string | null>(null);
   protected readonly code = signal('');
   protected readonly password = signal('');
-  protected readonly recoveryCodes = signal<string[]>([]);
+  protected readonly recoveryCodes = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
@@ -171,7 +242,7 @@ export class TwoFactorComponent implements OnInit {
   protected startSetup(): void {
     this.busy.set(true);
     this.errorMessage.set(null);
-    this.api.mfaSetup().subscribe({
+    this.data.mfaSetup().subscribe({
       next: (setup) => {
         this.busy.set(false);
         this.setup.set(setup);
@@ -189,7 +260,7 @@ export class TwoFactorComponent implements OnInit {
   protected enable(): void {
     this.busy.set(true);
     this.errorMessage.set(null);
-    this.api.mfaEnable(this.code()).subscribe({
+    this.data.mfaEnable(this.code()).subscribe({
       next: (res) => {
         this.busy.set(false);
         this.recoveryCodes.set(res.recoveryCodes);
@@ -217,7 +288,7 @@ export class TwoFactorComponent implements OnInit {
   protected disable(): void {
     this.busy.set(true);
     this.errorMessage.set(null);
-    this.api.mfaDisable(this.password(), this.code()).subscribe({
+    this.data.mfaDisable(this.password(), this.code()).subscribe({
       next: () => {
         this.busy.set(false);
         this.stage.set('idle');
@@ -228,12 +299,12 @@ export class TwoFactorComponent implements OnInit {
   }
 
   private loadStatus(): void {
-    this.api.mfaStatus().subscribe({ next: (s) => this.status.set(s) });
+    this.data.mfaStatus().subscribe({ next: (s) => this.status.set(s) });
   }
 
   private fail(err: unknown, fallback: string): void {
     this.busy.set(false);
-    const body = err instanceof HttpErrorResponse ? (err.error as ProblemDetail | null) : null;
+    const body = problemOf(err);
     this.errorMessage.set(body?.detail ?? fallback);
   }
 }

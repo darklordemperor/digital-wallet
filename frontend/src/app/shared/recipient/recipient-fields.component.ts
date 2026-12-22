@@ -8,8 +8,8 @@ import {
   model,
   signal,
 } from '@angular/core';
-import { Bank } from '../../core/models/wallet.models';
-import { recipientIcon } from '../../core/services/recipient-api.service';
+import { BankEntity } from '../../domain/entities/recipient/recipient.entity';
+import { recipientIcon } from './recipient-icon';
 import {
   RecipientDraft,
   digitsOnly,
@@ -34,14 +34,13 @@ import {
       <legend class="block text-sm font-medium text-slate-700 mb-1.5">{{ label() }}</legend>
 
       <!-- PromptPay (phone) toggle paused until real PromptPay QR scan flow is implemented.
-      <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Recipient type">
+      <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Recipient type" i18n-aria-label="@@recipient-fields.recipient-type">
         <button
           type="button"
           role="radio"
           [attr.aria-checked]="draft().type === 'BANK_ACCOUNT'"
           (click)="setType('BANK_ACCOUNT')"
-          [class]="draft().type === 'BANK_ACCOUNT' ? activeTab : idleTab"
-        >
+          [class]="draft().type === 'BANK_ACCOUNT' ? activeTab : idleTab" i18n="@@recipient-fields.bank-account">
           Bank account
         </button>
         <button
@@ -49,8 +48,7 @@ import {
           role="radio"
           [attr.aria-checked]="draft().type === 'PROMPTPAY_PHONE'"
           (click)="setType('PROMPTPAY_PHONE')"
-          [class]="draft().type === 'PROMPTPAY_PHONE' ? activeTab : idleTab"
-        >
+          [class]="draft().type === 'PROMPTPAY_PHONE' ? activeTab : idleTab" i18n="@@recipient-fields.promptpay-phone">
           PromptPay (phone)
         </button>
       </div>
@@ -67,10 +65,8 @@ import {
               aria-haspopup="listbox"
               [attr.aria-expanded]="open()"
               [attr.aria-controls]="idPrefix() + '-banks'"
-              [attr.aria-label]="
-                selectedBank() ? 'Bank: ' + selectedBank()!.nameEn + ' (change)' : 'Select bank'
-              "
-              [title]="selectedBank()?.nameTh ?? 'Select bank'"
+              [attr.aria-label]="bankTriggerLabel()"
+              [title]="selectedBank()?.nameTh ?? selectBankLabel"
               (click)="toggle()"
               (keydown)="onTriggerKey($event)"
               class="flex items-center gap-1 pl-2.5 pr-2 border-r border-slate-200 rounded-l-xl hover:bg-slate-50 cursor-pointer"
@@ -95,9 +91,13 @@ import {
               />
             </span>
           }
-          <label [for]="idPrefix() + '-value'" class="sr-only">{{
-            draft().type === 'BANK_ACCOUNT' ? 'Account number' : 'Phone number'
-          }}</label>
+          <label [for]="idPrefix() + '-value'" class="sr-only">
+            @if (draft().type === 'BANK_ACCOUNT') {
+              <ng-container i18n="@@recipient-fields.account-number">Account number</ng-container>
+            } @else {
+              <ng-container i18n="@@recipient-fields.phone-number">Phone number</ng-container>
+            }
+          </label>
           <input
             [id]="idPrefix() + '-value'"
             type="text"
@@ -111,7 +111,7 @@ import {
           <span
             [class]="
               'flex items-center pr-3 text-xs ' +
-              (isCompleteLength() ? 'text-emerald-600 font-medium' : 'text-slate-500')
+              (isCompleteLength() ? 'text-emerald-700 font-medium' : 'text-slate-500')
             "
             [attr.data-testid]="idPrefix() + '-counter'"
             >{{ digitCount() }}/{{ targetLength() }}</span
@@ -127,7 +127,12 @@ import {
             class="absolute z-30 mt-1 w-full max-w-sm rounded-xl border border-slate-200 bg-white shadow-lg"
           >
             <div class="p-2 border-b border-slate-100">
-              <label [for]="idPrefix() + '-bank-search'" class="sr-only">Search bank</label>
+              <label
+                [for]="idPrefix() + '-bank-search'"
+                class="sr-only"
+                i18n="@@recipient-fields.search-bank"
+                >Search bank</label
+              >
               <input
                 [id]="idPrefix() + '-bank-search'"
                 type="search"
@@ -139,6 +144,7 @@ import {
                   filtered()[active()] ? idPrefix() + '-bank-' + filtered()[active()].code : null
                 "
                 placeholder="Search bank"
+                i18n-placeholder="@@recipient-fields.search-bank"
                 autocomplete="off"
                 [value]="query()"
                 (input)="onQuery($any($event.target).value)"
@@ -181,7 +187,12 @@ import {
                   <span class="truncate text-slate-500">{{ bank.nameTh }}</span>
                 </li>
               } @empty {
-                <li class="px-3 py-2 text-sm text-slate-500">No bank matches.</li>
+                <li
+                  class="px-3 py-2 text-sm text-slate-500"
+                  i18n="@@recipient-fields.no-bank-matches"
+                >
+                  No bank matches.
+                </li>
               }
             </ul>
           </div>
@@ -193,7 +204,7 @@ import {
 export class RecipientFieldsComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
 
-  readonly banks = input.required<Bank[]>();
+  readonly banks = input.required<readonly BankEntity[]>();
   readonly draft = model.required<RecipientDraft>();
   readonly label = input('Recipient');
   /** Prefix for element ids, so two instances can live on one page. */
@@ -256,6 +267,14 @@ export class RecipientFieldsComponent {
   );
 
   protected icon = recipientIcon;
+  protected readonly selectBankLabel = $localize`:@@recipient-fields.select-bank:Select bank`;
+
+  protected bankTriggerLabel(): string {
+    const bank = this.selectedBank();
+    return bank
+      ? $localize`:@@recipient-fields.bank-change:Bank: ${bank.nameEn}:bankName: (change)`
+      : this.selectBankLabel;
+  }
 
   protected setType(type: RecipientDraft['type']): void {
     this.open.set(false);

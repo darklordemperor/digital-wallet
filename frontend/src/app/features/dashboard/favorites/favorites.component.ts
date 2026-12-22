@@ -1,14 +1,14 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FavoriteTransfer } from '../../core/models/wallet.models';
-import { recipientIcon } from '../../core/services/recipient-api.service';
-import { WalletApiService } from '../../core/services/wallet-api.service';
+import { FavoriteTransferEntity } from '../../../domain/entities/transfer/transfer.entity';
+import { recipientIcon } from '../../../shared/recipient/recipient-icon';
+import { FavoritesFacade } from '../data-access/favorites.facade';
+import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
 
 /** Dashboard row of favorite transfers; each opens the Transfer page pre-filled. */
 @Component({
   selector: 'app-favorites',
-  imports: [DecimalPipe, RouterLink],
+  imports: [ThbCurrencyPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -16,12 +16,24 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
       aria-labelledby="favorites-title"
     >
       <div class="flex items-baseline justify-between gap-2 mb-3">
-        <h2 id="favorites-title" class="text-base font-semibold text-slate-900">★ Favorites</h2>
-        <span class="text-xs text-slate-500">Add one from any transfer receipt</span>
+        <h2
+          id="favorites-title"
+          class="text-base font-semibold text-slate-900"
+          i18n="@@favorites.favorites"
+        >
+          ★ Favorites
+        </h2>
+        <span class="text-xs text-slate-500" i18n="@@favorites.add-one-from-any-transfer-receipt"
+          >Add one from any transfer receipt</span
+        >
       </div>
 
       @if (favorites().length === 0) {
-        <p class="text-sm text-slate-500" data-testid="favorites-empty">
+        <p
+          class="text-sm text-slate-500"
+          data-testid="favorites-empty"
+          i18n="@@favorites.no-favorites-yet-after-a-transfer"
+        >
           No favorites yet. After a transfer, tap “☆ Add to favorites” on the receipt.
         </p>
       } @else {
@@ -53,7 +65,7 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
                 </span>
                 <span
                   class="ml-auto font-money text-sm font-semibold text-slate-900 whitespace-nowrap"
-                  >{{ f.amount | number: '1.2-2' }}</span
+                  >{{ f.amount | thbCurrency: 'none' }}</span
                 >
               </a>
               <button
@@ -72,17 +84,17 @@ import { WalletApiService } from '../../core/services/wallet-api.service';
   `,
 })
 export class FavoritesComponent implements OnInit {
-  private readonly api = inject(WalletApiService);
+  private readonly data = inject(FavoritesFacade);
 
-  protected readonly favorites = signal<FavoriteTransfer[]>([]);
+  protected readonly favorites = signal<readonly FavoriteTransferEntity[]>([]);
   protected readonly icon = recipientIcon;
 
   ngOnInit(): void {
-    this.api.listFavorites().subscribe({ next: (list) => this.favorites.set(list) });
+    this.data.listFavorites().subscribe({ next: (list) => this.favorites.set(list) });
   }
 
-  protected remove(f: FavoriteTransfer): void {
-    this.api.deleteFavorite(f.id).subscribe({
+  protected remove(f: FavoriteTransferEntity): void {
+    this.data.deleteFavorite(f.id).subscribe({
       next: () => this.favorites.update((list) => list.filter((x) => x.id !== f.id)),
     });
   }

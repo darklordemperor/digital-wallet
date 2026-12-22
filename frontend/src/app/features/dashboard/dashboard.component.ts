@@ -1,5 +1,4 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,21 +10,23 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  DailySummaryItem,
-  ProblemDetail,
-  TransactionItem,
-  WalletSummary,
-} from '../../core/models/wallet.models';
-import { NotificationStreamService } from '../../core/services/notification-stream.service';
-import { WalletApiService } from '../../core/services/wallet-api.service';
-import { FavoritesComponent } from '../favorites/favorites.component';
-import { CardTopupSessionService } from './card-topup-session.service';
+import { DailySummaryItemEntity } from '../../domain/entities/wallet/wallet.entity';
+import { TransactionEntity } from '../../domain/entities/wallet/transaction.entity';
+import { NotificationStreamService } from '../../core/notifications/notification-stream.service';
+import { DashboardFacade } from './data-access/dashboard.facade';
+import { FavoritesComponent } from './favorites/favorites.component';
+import { CardTopupSessionService } from './data-access/card-topup-session.service';
 import { CardTopupComponent } from './card-topup.component';
+import { ToastService } from '../../core/errors/toast.service';
+import { isOutcomeUnknown, problemOf } from '../../core/errors/http-error';
+import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
+import { formatThb } from '../../shared/money/thb-format';
+import { WalletFacade } from '../../core/state/wallet';
 
 @Component({
   selector: 'app-dashboard',
   imports: [
+    ThbCurrencyPipe,
     ReactiveFormsModule,
     RouterLink,
     DecimalPipe,
@@ -39,12 +40,15 @@ import { CardTopupComponent } from './card-topup.component';
       <!-- Page Heading -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p class="text-sm text-slate-600">Your THB balance and latest ledger activity.</p>
+          <h1 class="text-2xl font-bold text-slate-900" i18n="@@dashboard.dashboard">Dashboard</h1>
+          <p class="text-sm text-slate-600" i18n="@@dashboard.your-thb-balance-and-latest-ledger">
+            Your THB balance and latest ledger activity.
+          </p>
         </div>
         <a
           routerLink="/transfer"
           class="btn-wallet-primary inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold min-h-11"
+          i18n="@@dashboard.send-money"
         >
           Send Money
         </a>
@@ -56,14 +60,19 @@ import { CardTopupComponent } from './card-topup.component';
       >
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="text-xs uppercase tracking-widest text-sky-200 font-semibold">
+            <p
+              class="text-xs uppercase tracking-widest text-sky-200 font-semibold"
+              i18n="@@dashboard.available-balance"
+            >
               Available Balance
             </p>
             @if (loadingWallet()) {
               <div class="h-10 w-48 bg-white/20 rounded-lg animate-pulse mt-3"></div>
+            } @else if (walletError() && !wallet()) {
+              <p class="mt-2 text-sm text-sky-100" role="alert">{{ walletError() }}</p>
             } @else if (wallet(); as w) {
               <p class="font-money text-3xl sm:text-4xl font-bold mt-2 tracking-tight">
-                {{ w.balance | number: '1.2-2' }}
+                {{ w.balance | thbCurrency: 'none' }}
                 <span class="text-lg font-medium text-sky-200">{{ w.currency }}</span>
               </p>
             }
@@ -82,7 +91,7 @@ import { CardTopupComponent } from './card-topup.component';
             class="mt-8 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100/90"
           >
             <span>{{ w.fullName }} &bull; {{ w.email }}</span>
-            <span>Updated {{ w.updatedAt | date: 'short' }}</span>
+            <span i18n="@@dashboard.updated">Updated {{ w.updatedAt | date: 'short' }}</span>
           </div>
         }
       </section>
@@ -91,7 +100,7 @@ import { CardTopupComponent } from './card-topup.component';
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
         <div class="flex items-center justify-between gap-2 mb-3">
           <div>
-            <h2 class="text-base font-semibold text-slate-900">Top Up</h2>
+            <h2 class="text-base font-semibold text-slate-900" i18n="@@dashboard.top-up">Top Up</h2>
             <p class="text-xs text-slate-500">
               {{
                 topupMode() === 'instant'
@@ -106,6 +115,7 @@ import { CardTopupComponent } from './card-topup.component';
           class="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 mb-4"
           role="tablist"
           aria-label="Top up method"
+          i18n-aria-label="@@dashboard.top-up-method"
         >
           <button
             type="button"
@@ -118,6 +128,7 @@ import { CardTopupComponent } from './card-topup.component';
                 : 'text-slate-600 hover:text-slate-900'
             "
             class="rounded-lg py-1.5 text-xs transition-colors cursor-pointer"
+            i18n="@@dashboard.instant"
           >
             Instant
           </button>
@@ -132,6 +143,7 @@ import { CardTopupComponent } from './card-topup.component';
                 : 'text-slate-600 hover:text-slate-900'
             "
             class="rounded-lg py-1.5 text-xs transition-colors cursor-pointer"
+            i18n="@@dashboard.credit-card-3ds"
           >
             Credit Card (3DS)
           </button>
@@ -169,7 +181,11 @@ import { CardTopupComponent } from './card-topup.component';
 
           <form [formGroup]="topupForm" (ngSubmit)="submitTopup()" class="space-y-3" novalidate>
             <div>
-              <label for="topup-amount" class="block text-xs font-medium text-slate-700 mb-1">
+              <label
+                for="topup-amount"
+                class="block text-xs font-medium text-slate-700 mb-1"
+                i18n="@@dashboard.amount-thb"
+              >
                 Amount (THB)
               </label>
               <input
@@ -186,7 +202,11 @@ import { CardTopupComponent } from './card-topup.component';
               [disabled]="topupSubmitting() || topupForm.invalid"
               class="w-full btn-wallet-primary rounded-xl py-2.5 px-4 text-sm font-semibold min-h-11 cursor-pointer"
             >
-              {{ topupSubmitting() ? 'Processing...' : 'Top Up Now' }}
+              @if (topupSubmitting()) {
+                <ng-container i18n="@@dashboard.processing">Processing...</ng-container>
+              } @else {
+                <ng-container i18n="@@dashboard.top-up-now">Top Up Now</ng-container>
+              }
             </button>
           </form>
         } @else {
@@ -200,22 +220,32 @@ import { CardTopupComponent } from './card-topup.component';
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
           <div>
-            <h2 class="text-base font-semibold text-slate-900">7-Day Transfer Activity</h2>
-            <p class="text-xs text-slate-500">Daily incoming and outgoing transfers (THB).</p>
+            <h2
+              class="text-base font-semibold text-slate-900"
+              i18n="@@dashboard.7-day-transfer-activity"
+            >
+              7-Day Transfer Activity
+            </h2>
+            <p
+              class="text-xs text-slate-500"
+              i18n="@@dashboard.daily-incoming-and-outgoing-transfers-thb"
+            >
+              Daily incoming and outgoing transfers (THB).
+            </p>
           </div>
           <div class="flex items-center gap-4 text-xs font-medium text-slate-600">
             <span class="inline-flex items-center gap-1.5">
               <span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>
-              In:
+              <ng-container i18n="@@dashboard.in">In:</ng-container>
               <span class="font-money font-semibold text-emerald-700">{{
-                totalIn7d() | number: '1.2-2'
+                totalIn7d() | thbCurrency: 'none'
               }}</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
               <span class="h-2.5 w-2.5 rounded-sm bg-blue-600"></span>
-              Out:
+              <ng-container i18n="@@dashboard.out">Out:</ng-container>
               <span class="font-money font-semibold text-blue-700">{{
-                totalOut7d() | number: '1.2-2'
+                totalOut7d() | thbCurrency: 'none'
               }}</span>
             </span>
           </div>
@@ -228,12 +258,12 @@ import { CardTopupComponent } from './card-topup.component';
                 <div
                   class="w-3 sm:w-4 rounded-t-md bg-emerald-500/90 transition-all"
                   [style.height.%]="barHeight(day.totalIn)"
-                  [title]="'In: ' + (day.totalIn | number: '1.2-2') + ' THB'"
+                  [title]="'In: ' + (day.totalIn | thbCurrency)"
                 ></div>
                 <div
                   class="w-3 sm:w-4 rounded-t-md bg-blue-600/90 transition-all"
                   [style.height.%]="barHeight(day.totalOut)"
-                  [title]="'Out: ' + (day.totalOut | number: '1.2-2') + ' THB'"
+                  [title]="'Out: ' + (day.totalOut | thbCurrency)"
                 ></div>
               </div>
               <span class="text-[10px] sm:text-xs text-slate-500 font-medium">
@@ -247,8 +277,14 @@ import { CardTopupComponent } from './card-topup.component';
       <!-- Recent Transactions -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 class="text-base font-semibold text-slate-900">Recent Transactions</h2>
-          <a routerLink="/history" class="text-sm font-semibold text-blue-700 hover:underline">
+          <h2 class="text-base font-semibold text-slate-900" i18n="@@dashboard.recent-transactions">
+            Recent Transactions
+          </h2>
+          <a
+            routerLink="/history"
+            class="text-sm font-semibold text-blue-700 hover:underline"
+            i18n="@@dashboard.view-all"
+          >
             View all
           </a>
         </div>
@@ -259,7 +295,10 @@ import { CardTopupComponent } from './card-topup.component';
             <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
           </div>
         } @else if (recentTransactions().length === 0) {
-          <div class="p-8 text-center text-sm text-slate-500">
+          <div
+            class="p-8 text-center text-sm text-slate-500"
+            i18n="@@dashboard.no-transactions-yet-top-up-your"
+          >
             No transactions yet. Top up your wallet to get started.
           </div>
         } @else {
@@ -284,7 +323,15 @@ import { CardTopupComponent } from './card-topup.component';
                   </div>
                   @if (tx.counterpartyEmail) {
                     <p class="text-sm text-slate-800 truncate mt-1">
-                      {{ tx.direction === 'CREDIT' ? 'From' : 'To' }} {{ tx.counterpartyEmail }}
+                      @if (tx.direction === 'CREDIT') {
+                        <ng-container i18n="@@dashboard.from-counterparty"
+                          >From {{ tx.counterpartyEmail }}</ng-container
+                        >
+                      } @else {
+                        <ng-container i18n="@@dashboard.to-counterparty"
+                          >To {{ tx.counterpartyEmail }}</ng-container
+                        >
+                      }
                     </p>
                   }
                   @if (tx.note) {
@@ -294,13 +341,15 @@ import { CardTopupComponent } from './card-topup.component';
 
                 <div class="text-right shrink-0">
                   <p
-                    [class]="tx.direction === 'CREDIT' ? 'text-emerald-600' : 'text-red-600'"
+                    [class]="tx.direction === 'CREDIT' ? 'text-emerald-700' : 'text-red-600'"
                     class="font-money text-sm sm:text-base font-semibold"
                   >
-                    {{ tx.direction === 'CREDIT' ? '+' : '-' }}{{ tx.amount | number: '1.2-2' }}
+                    {{ tx.direction === 'CREDIT' ? '+' : '-' }}{{ tx.amount | thbCurrency: 'none' }}
                   </p>
                   <p class="font-money text-xs text-slate-500">
-                    Bal: {{ tx.balanceAfter | number: '1.2-2' }}
+                    <ng-container i18n="@@dashboard.bal"
+                      >Bal: {{ tx.balanceAfter | thbCurrency: 'none' }}</ng-container
+                    >
                   </p>
                 </div>
               </li>
@@ -312,7 +361,8 @@ import { CardTopupComponent } from './card-topup.component';
   `,
 })
 export class DashboardComponent implements OnInit {
-  private readonly api = inject(WalletApiService);
+  private readonly data = inject(DashboardFacade);
+  private readonly toasts = inject(ToastService);
   private readonly notifications = inject(NotificationStreamService);
   private readonly fb = inject(FormBuilder);
   private readonly cardTopupSession = inject(CardTopupSessionService);
@@ -321,10 +371,14 @@ export class DashboardComponent implements OnInit {
   protected readonly topupMode = signal<'instant' | 'card'>(
     this.cardTopupSession.get() ? 'card' : 'instant',
   );
-  protected readonly wallet = signal<WalletSummary | null>(null);
-  protected readonly recentTransactions = signal<TransactionItem[]>([]);
-  protected readonly dailySummary = signal<DailySummaryItem[]>([]);
-  protected readonly loadingWallet = signal(true);
+  private readonly walletFacade = inject(WalletFacade);
+  protected readonly wallet = this.walletFacade.wallet;
+  protected readonly walletError = this.walletFacade.error;
+  protected readonly recentTransactions = signal<readonly TransactionEntity[]>([]);
+  protected readonly dailySummary = signal<readonly DailySummaryItemEntity[]>([]);
+  protected readonly loadingWallet = computed(
+    () => this.walletFacade.loading() && this.wallet() === null,
+  );
   protected readonly loadingTransactions = signal(true);
   protected readonly topupSubmitting = signal(false);
   protected readonly topupSuccess = signal<string | null>(null);
@@ -348,11 +402,11 @@ export class DashboardComponent implements OnInit {
     amount: [1000, [Validators.required, Validators.min(0.01)]],
   });
 
-  private topupIdempotencyKey = this.api.generateIdempotencyKey('topup');
+  private topupIdempotencyKey = this.data.generateIdempotencyKey('topup');
 
   constructor() {
     this.topupForm.valueChanges.subscribe(() => {
-      this.topupIdempotencyKey = this.api.generateIdempotencyKey('topup');
+      this.topupIdempotencyKey = this.data.generateIdempotencyKey('topup');
     });
     // Auto-refresh balance, ledger, and chart when a live SSE transfer arrives
     effect(() => {
@@ -386,17 +440,24 @@ export class DashboardComponent implements OnInit {
     this.topupError.set(null);
 
     const amount = Number(this.topupForm.controls.amount.value);
-    this.api.topup(amount, this.topupIdempotencyKey).subscribe({
+    this.data.topup(amount, this.topupIdempotencyKey).subscribe({
       next: (res) => {
         this.topupSubmitting.set(false);
-        this.topupSuccess.set(`Credited ${res.amount.toFixed(2)} THB successfully.`);
-        this.topupIdempotencyKey = this.api.generateIdempotencyKey('topup');
+        this.topupSuccess.set(`Credited ${formatThb(res.amount)} successfully.`);
+        this.topupIdempotencyKey = this.data.generateIdempotencyKey('topup');
         this.refreshData();
       },
       error: (err: unknown) => {
         this.topupSubmitting.set(false);
-        const detail =
-          err instanceof HttpErrorResponse ? (err.error as ProblemDetail | null)?.detail : null;
+        if (isOutcomeUnknown(err)) {
+          // Same Idempotency-Key is kept, so "Top up now" again credits at most once.
+          this.topupError.set(
+            'We could not confirm the top-up because the connection dropped. Press "Top up now" again ' +
+              'with the same amount to check; it will never be credited twice.',
+          );
+          return;
+        }
+        const detail = problemOf(err)?.detail;
         this.topupError.set(detail ?? 'Top-up failed. You can safely retry.');
       },
     });
@@ -409,42 +470,37 @@ export class DashboardComponent implements OnInit {
     return Math.max(10, Math.round((amount / this.maxDailyAmount()) * 100));
   }
 
-  protected formatType(type: TransactionItem['entryType']): string {
+  protected formatType(type: TransactionEntity['entryType']): string {
     switch (type) {
       case 'TOPUP':
-        return 'Top Up';
+        return $localize`:@@tx.type.topup:Top Up`;
       case 'TRANSFER_IN':
-        return 'Received';
+        return $localize`:@@tx.type.received:Received`;
       case 'TRANSFER_OUT':
-        return 'Sent';
+        return $localize`:@@tx.type.sent:Sent`;
       case 'REVERSAL_IN':
-        return 'Refund';
+        return $localize`:@@tx.type.refund:Refund`;
       case 'REVERSAL_OUT':
-        return 'Reversed';
+        return $localize`:@@tx.type.reversed:Reversed`;
     }
   }
 
   private refreshData(): void {
-    this.loadingWallet.set(true);
     this.loadingTransactions.set(true);
+    this.walletFacade.load();
 
-    this.api.getMyWallet().subscribe({
-      next: (w) => {
-        this.wallet.set(w);
-        this.loadingWallet.set(false);
-      },
-      error: () => this.loadingWallet.set(false),
-    });
-
-    this.api.getTransactions({ page: 0, size: 5 }).subscribe({
+    this.data.getTransactions({ page: 0, size: 5 }).subscribe({
       next: (res) => {
         this.recentTransactions.set(res.items);
         this.loadingTransactions.set(false);
       },
-      error: () => this.loadingTransactions.set(false),
+      error: (err: unknown) => {
+        this.loadingTransactions.set(false);
+        this.toasts.reportUnlessGlobal(err, 'Could not load recent transactions.');
+      },
     });
 
-    this.api.getDailySummary(7).subscribe({
+    this.data.getDailySummary(7).subscribe({
       next: (res) => this.dailySummary.set(res.items),
     });
   }

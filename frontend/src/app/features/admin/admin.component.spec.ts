@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AdminWallet, Page } from '../../core/models/wallet.models';
-import { AdminApiService } from '../../core/services/admin-api.service';
+import { AdminApiService } from '../../core/api/admin-api.service';
 import { AdminComponent } from './admin.component';
 
 describe('AdminComponent', () => {
@@ -29,9 +29,14 @@ describe('AdminComponent', () => {
   let api: {
     listWallets: ReturnType<typeof vi.fn>;
     listAuditLogs: ReturnType<typeof vi.fn>;
+    listRiskAlerts: ReturnType<typeof vi.fn>;
+    listWebhooks: ReturnType<typeof vi.fn>;
+    listTransactions: ReturnType<typeof vi.fn>;
     changeWalletStatus: ReturnType<typeof vi.fn>;
     changeDailyLimit: ReturnType<typeof vi.fn>;
     runReconciliation: ReturnType<typeof vi.fn>;
+    statementJobs: ReturnType<typeof vi.fn>;
+    runStatementJob: ReturnType<typeof vi.fn>;
     reverseTransfer: ReturnType<typeof vi.fn>;
   };
 
@@ -41,16 +46,33 @@ describe('AdminComponent', () => {
       listAuditLogs: vi.fn(() =>
         of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
       ),
+      listRiskAlerts: vi.fn(() =>
+        of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+      ),
+      listWebhooks: vi.fn(() =>
+        of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+      ),
+      listTransactions: vi.fn(() =>
+        of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+      ),
       changeWalletStatus: vi.fn(() =>
         of({ walletId: 'w-1', status: 'FROZEN', updatedAt: '2026-12-18T01:00:00Z' }),
       ),
       reverseTransfer: vi.fn(() => of({ reversalId: 'r-1', transferId: 't-1', amount: 200 })),
+      statementJobs: vi.fn(() => of([])),
+      runStatementJob: vi.fn(() => of({})),
       runReconciliation: vi.fn(() =>
         of({
           checkedAt: '2026-12-18T01:00:00Z',
           walletsChecked: 3,
           mismatchCount: 1,
           mismatches: [{ walletId: 'w-9', walletBalance: 150, ledgerBalance: 100 }],
+          invariants: [
+            { name: 'TRANSFER_PAIRS', description: 'pairs', violations: 0 },
+            { name: 'SYSTEM_TOTAL', description: 'total', violations: 1 },
+          ],
+          totalWalletBalance: 250,
+          totalTopups: 200,
         }),
       ),
       changeDailyLimit: vi.fn(() =>
@@ -160,6 +182,10 @@ describe('AdminComponent', () => {
     expect(api.runReconciliation).toHaveBeenCalled();
     expect(root.textContent).toContain('1 of 3 wallets are out of balance');
     expect(root.textContent).toContain('w-9');
+    const invariants = root.querySelector('[data-testid="recon-invariants"]')!.textContent!;
+    expect(invariants).toContain('TRANSFER_PAIRS: OK');
+    expect(invariants).toContain('SYSTEM_TOTAL: 1');
+    expect(root.textContent).toContain('Total balance 250.00 THB');
   });
 
   it('reverses a completed transfer from the audit log with a reason', async () => {

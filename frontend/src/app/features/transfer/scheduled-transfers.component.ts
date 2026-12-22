@@ -1,15 +1,14 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
+import { problemOf } from '../../core/errors/http-error';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { BankEntity } from '../../domain/entities/recipient/recipient.entity';
 import {
-  Bank,
-  ProblemDetail,
   ScheduleFrequency,
-  ScheduledTransfer,
-} from '../../core/models/wallet.models';
-import { RecipientApiService, recipientIcon } from '../../core/services/recipient-api.service';
-import { ScheduledTransferApiService } from '../../core/services/scheduled-transfer-api.service';
+  ScheduledTransferEntity,
+} from '../../domain/entities/scheduled/scheduled-transfer.entity';
+import { recipientIcon } from '../../shared/recipient/recipient-icon';
+import { ScheduledTransfersFacade } from './data-access/scheduled-transfers.facade';
 import {
   EMPTY_RECIPIENT,
   RecipientDraft,
@@ -17,24 +16,12 @@ import {
   validateRecipient,
 } from '../../shared/recipient/recipient-draft';
 import { RecipientFieldsComponent } from '../../shared/recipient/recipient-fields.component';
-
-/** Converts a value from <input type="datetime-local"> (local time, no zone) to a UTC ISO instant. */
-export function localInputToIso(value: string): string {
-  return new Date(value).toISOString();
-}
-
-function defaultStartLocal(): string {
-  // Next full hour, formatted for datetime-local (yyyy-MM-ddTHH:mm in local time).
-  const d = new Date();
-  d.setMinutes(0, 0, 0);
-  d.setHours(d.getHours() + 1);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
+import { defaultStartLocal, localInputToIso } from './domain/schedule-time';
 
 @Component({
   selector: 'app-scheduled-transfers',
-  imports: [ReactiveFormsModule, DecimalPipe, DatePipe, RecipientFieldsComponent],
+  imports: [ThbCurrencyPipe, ReactiveFormsModule, DatePipe, RecipientFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -43,17 +30,30 @@ function defaultStartLocal(): string {
     >
       <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-3">
         <div>
-          <h2 id="scheduled-heading" class="text-lg font-semibold text-slate-900">
+          <h2
+            id="scheduled-heading"
+            class="text-lg font-semibold text-slate-900"
+            i18n="@@scheduled-transfers.scheduled-transfers"
+          >
             Scheduled transfers
           </h2>
-          <p class="text-xs text-slate-500">One-time or recurring, run automatically.</p>
+          <p
+            class="text-xs text-slate-500"
+            i18n="@@scheduled-transfers.one-time-or-recurring-run-automatically"
+          >
+            One-time or recurring, run automatically.
+          </p>
         </div>
         <button
           type="button"
           (click)="toggleForm()"
           class="rounded-xl border border-slate-300 bg-white py-2 px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 min-h-10 cursor-pointer"
         >
-          {{ showForm() ? 'Close' : 'New schedule' }}
+          @if (showForm()) {
+            <ng-container i18n="@@scheduled-transfers.close">Close</ng-container>
+          } @else {
+            <ng-container i18n="@@scheduled-transfers.new-schedule">New schedule</ng-container>
+          }
         </button>
       </div>
 
@@ -63,6 +63,7 @@ function defaultStartLocal(): string {
           (ngSubmit)="create()"
           class="p-4 sm:p-5 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3"
           aria-label="New scheduled transfer"
+          i18n-aria-label="@@scheduled-transfers.new-scheduled-transfer"
         >
           <div class="sm:col-span-2">
             <app-recipient-fields
@@ -73,7 +74,10 @@ function defaultStartLocal(): string {
             />
           </div>
           <div>
-            <label for="sched-amount" class="block text-xs font-medium text-slate-700 mb-1"
+            <label
+              for="sched-amount"
+              class="block text-xs font-medium text-slate-700 mb-1"
+              i18n="@@scheduled-transfers.amount-thb"
               >Amount (THB)</label
             >
             <input
@@ -87,7 +91,10 @@ function defaultStartLocal(): string {
             />
           </div>
           <div>
-            <label for="sched-frequency" class="block text-xs font-medium text-slate-700 mb-1"
+            <label
+              for="sched-frequency"
+              class="block text-xs font-medium text-slate-700 mb-1"
+              i18n="@@scheduled-transfers.repeat"
               >Repeat</label
             >
             <select
@@ -101,7 +108,10 @@ function defaultStartLocal(): string {
             </select>
           </div>
           <div>
-            <label for="sched-start" class="block text-xs font-medium text-slate-700 mb-1"
+            <label
+              for="sched-start"
+              class="block text-xs font-medium text-slate-700 mb-1"
+              i18n="@@scheduled-transfers.first-run-your-local-time"
               >First run (your local time)</label
             >
             <input
@@ -112,7 +122,10 @@ function defaultStartLocal(): string {
             />
           </div>
           <div>
-            <label for="sched-note" class="block text-xs font-medium text-slate-700 mb-1"
+            <label
+              for="sched-note"
+              class="block text-xs font-medium text-slate-700 mb-1"
+              i18n="@@scheduled-transfers.note-optional"
               >Note (optional)</label
             >
             <input
@@ -127,7 +140,10 @@ function defaultStartLocal(): string {
           }
           @if (otpRequired()) {
             <div class="sm:col-span-2">
-              <label for="sched-otp" class="block text-xs font-medium text-slate-700 mb-1"
+              <label
+                for="sched-otp"
+                class="block text-xs font-medium text-slate-700 mb-1"
+                i18n="@@scheduled-transfers.authentication-code-required-for-this-amount"
                 >Authentication code (required for this amount)</label
               >
               <input
@@ -147,23 +163,36 @@ function defaultStartLocal(): string {
               [disabled]="form.invalid || saving()"
               class="btn-wallet-primary rounded-xl py-2.5 px-4 text-sm font-semibold min-h-10 cursor-pointer disabled:opacity-40"
             >
-              {{ saving() ? 'Saving…' : 'Create schedule' }}
+              @if (saving()) {
+                <ng-container i18n="@@scheduled-transfers.saving">Saving…</ng-container>
+              } @else {
+                <ng-container i18n="@@scheduled-transfers.create-schedule"
+                  >Create schedule</ng-container
+                >
+              }
             </button>
           </div>
         </form>
       }
 
       @if (loading()) {
-        <p class="p-6 text-sm text-slate-500">Loading schedules…</p>
+        <p class="p-6 text-sm text-slate-500" i18n="@@scheduled-transfers.loading-schedules">
+          Loading schedules…
+        </p>
       } @else if (items().length === 0) {
-        <p class="p-6 text-sm text-slate-500">No scheduled transfers yet.</p>
+        <p
+          class="p-6 text-sm text-slate-500"
+          i18n="@@scheduled-transfers.no-scheduled-transfers-yet"
+        >
+          No scheduled transfers yet.
+        </p>
       } @else {
         <ul class="divide-y divide-slate-100">
           @for (s of items(); track s.id) {
             <li class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
               <div class="min-w-0">
                 <p class="font-medium text-slate-900">
-                  <span class="font-money">{{ s.amount | number: '1.2-2' }} THB</span>
+                  <span class="font-money">{{ s.amount | thbCurrency }}</span>
                   →
                   <img
                     [src]="icon(s.recipientType, s.recipientBankCode)"
@@ -192,13 +221,34 @@ function defaultStartLocal(): string {
                   >{{ s.status }}</span
                 >
                 @if (s.status === 'ACTIVE') {
-                  <button type="button" (click)="pause(s)" [class]="actionButton">Pause</button>
+                  <button
+                    type="button"
+                    (click)="pause(s)"
+                    [class]="actionButton"
+                    i18n="@@scheduled-transfers.pause"
+                  >
+                    Pause
+                  </button>
                 }
                 @if (s.status === 'PAUSED') {
-                  <button type="button" (click)="resume(s)" [class]="actionButton">Resume</button>
+                  <button
+                    type="button"
+                    (click)="resume(s)"
+                    [class]="actionButton"
+                    i18n="@@scheduled-transfers.resume"
+                  >
+                    Resume
+                  </button>
                 }
                 @if (s.status === 'ACTIVE' || s.status === 'PAUSED' || s.status === 'FAILED') {
-                  <button type="button" (click)="cancel(s)" [class]="actionButton">Cancel</button>
+                  <button
+                    type="button"
+                    (click)="cancel(s)"
+                    [class]="actionButton"
+                    i18n="@@scheduled-transfers.cancel"
+                  >
+                    Cancel
+                  </button>
                 }
               </div>
             </li>
@@ -212,9 +262,8 @@ function defaultStartLocal(): string {
   `,
 })
 export class ScheduledTransfersComponent implements OnInit {
-  private readonly api = inject(ScheduledTransferApiService);
+  private readonly data = inject(ScheduledTransfersFacade);
   private readonly fb = inject(FormBuilder);
-  private readonly recipients = inject(RecipientApiService);
 
   protected readonly frequencies: { value: ScheduleFrequency; label: string }[] = [
     { value: 'ONCE', label: 'Once' },
@@ -225,13 +274,13 @@ export class ScheduledTransfersComponent implements OnInit {
   protected readonly actionButton =
     'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer';
 
-  protected readonly items = signal<ScheduledTransfer[]>([]);
+  protected readonly items = signal<readonly ScheduledTransferEntity[]>([]);
   protected readonly loading = signal(true);
   protected readonly showForm = signal(false);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly listError = signal<string | null>(null);
-  protected readonly banks = signal<Bank[]>([]);
+  protected readonly banks = signal<readonly BankEntity[]>([]);
   protected readonly recipient = signal<RecipientDraft>(EMPTY_RECIPIENT);
   protected readonly icon = recipientIcon;
   protected readonly otpRequired = signal(false);
@@ -246,7 +295,7 @@ export class ScheduledTransfersComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    this.recipients.banks().subscribe({ next: (banks) => this.banks.set(banks) });
+    this.data.banks().subscribe({ next: (banks) => this.banks.set(banks) });
   }
 
   protected toggleForm(): void {
@@ -266,7 +315,7 @@ export class ScheduledTransfersComponent implements OnInit {
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.formError.set(null);
-    this.api
+    this.data
       .create({
         recipient: toRecipientInput(this.recipient()),
         amount: Number(v.amount),
@@ -287,8 +336,7 @@ export class ScheduledTransfersComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.formError.set(this.problemText(err, 'Could not create the schedule.'));
-          const code =
-            err instanceof HttpErrorResponse ? (err.error as ProblemDetail | null)?.code : null;
+          const code = problemOf(err)?.code;
           if (code === 'MFA_REQUIRED' || code === 'MFA_INVALID') {
             this.otpRequired.set(true);
             this.otp.set('');
@@ -298,23 +346,23 @@ export class ScheduledTransfersComponent implements OnInit {
       });
   }
 
-  protected pause(s: ScheduledTransfer): void {
-    this.apply(this.api.pause(s.id));
+  protected pause(s: ScheduledTransferEntity): void {
+    this.apply(this.data.pause(s.id));
   }
 
-  protected resume(s: ScheduledTransfer): void {
-    this.apply(this.api.resume(s.id));
+  protected resume(s: ScheduledTransferEntity): void {
+    this.apply(this.data.resume(s.id));
   }
 
-  protected cancel(s: ScheduledTransfer): void {
-    this.apply(this.api.cancel(s.id));
+  protected cancel(s: ScheduledTransferEntity): void {
+    this.apply(this.data.cancel(s.id));
   }
 
   protected frequencyLabel(f: ScheduleFrequency): string {
     return this.frequencies.find((x) => x.value === f)?.label ?? f;
   }
 
-  protected statusClass(s: ScheduledTransfer): string {
+  protected statusClass(s: ScheduledTransferEntity): string {
     switch (s.status) {
       case 'ACTIVE':
         return 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -329,7 +377,7 @@ export class ScheduledTransfersComponent implements OnInit {
 
   private load(): void {
     this.loading.set(true);
-    this.api.list().subscribe({
+    this.data.list().subscribe({
       next: (list) => {
         this.items.set(list);
         this.loading.set(false);
@@ -341,7 +389,7 @@ export class ScheduledTransfersComponent implements OnInit {
     });
   }
 
-  private apply(request: ReturnType<ScheduledTransferApiService['pause']>): void {
+  private apply(request: ReturnType<ScheduledTransfersFacade['pause']>): void {
     this.listError.set(null);
     request.subscribe({
       next: (updated) =>
@@ -352,7 +400,7 @@ export class ScheduledTransfersComponent implements OnInit {
   }
 
   private problemText(err: unknown, fallback: string): string {
-    const problem = err instanceof HttpErrorResponse ? (err.error as ProblemDetail | null) : null;
+    const problem = problemOf(err);
     return problem?.detail ?? fallback;
   }
 }

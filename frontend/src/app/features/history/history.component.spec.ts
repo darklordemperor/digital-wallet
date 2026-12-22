@@ -2,15 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { onTestFinished, vi } from 'vitest';
-import { TransactionPage } from '../../core/models/wallet.models';
-import { WalletApiService } from '../../core/services/wallet-api.service';
+import { TransactionFeed } from '../../core/models/wallet.models';
+import { WalletApiService } from '../../core/api/wallet-api.service';
 import { HistoryComponent } from './history.component';
+import { signal } from '@angular/core';
+import { provideEffects } from '@ngrx/effects';
+import { provideState, provideStore } from '@ngrx/store';
+import { AuthService } from '../../core/auth/auth.service';
+import { sessionChanged } from '../../core/session/session.effects';
+import { historyEffects, historyFeature } from './data-access';
 
 describe('HistoryComponent', () => {
-  const page = (pageNumber: number, totalPages: number): TransactionPage => ({
+  const page = (id: string, nextCursor: string | null): TransactionFeed => ({
     items: [
       {
-        id: `e-${pageNumber}`,
+        id,
         entryType: 'TOPUP',
         direction: 'CREDIT',
         amount: 100,
@@ -21,23 +27,27 @@ describe('HistoryComponent', () => {
         createdAt: '2026-12-17T08:00:00Z',
       },
     ],
-    page: pageNumber,
-    size: 10,
-    totalElements: totalPages * 10,
-    totalPages,
+    nextCursor,
+    hasMore: nextCursor !== null,
   });
 
-  let getTransactions: ReturnType<typeof vi.fn>;
+  let getTransactionFeed: ReturnType<typeof vi.fn>;
   let exportTransactionsCsv: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
-    getTransactions = vi.fn((query: { page?: number }) => of(page(query.page ?? 0, 3)));
+    getTransactionFeed = vi.fn((query: { cursor?: string | null }) =>
+      of(query.cursor ? page('e-2', null) : page('e-1', 'c-1')),
+    );
     exportTransactionsCsv = vi.fn(() => of(new Blob(['csv'], { type: 'text/csv' })));
     await TestBed.configureTestingModule({
       imports: [HistoryComponent],
       providers: [
         provideRouter([]),
-        { provide: WalletApiService, useValue: { getTransactions, exportTransactionsCsv } },
+        { provide: WalletApiService, useValue: { getTransactionFeed, exportTransactionsCsv } },
+        { provide: AuthService, useValue: { user: signal({ id: 'u-1' }) } },
+        provideStore(),
+        provideState(historyFeature),
+        provideEffects(historyEffects, { sessionChanged }),
       ],
     }).compileComponents();
   });
@@ -60,39 +70,41 @@ describe('HistoryComponent', () => {
     return found;
   }
 
-  it('loads the first page without filters', () => {
+  it('loads the first keyset page without filters', () => {
     render();
 
-    expect(getTransactions).toHaveBeenCalledWith({
+    expect(getTransactionFeed).toHaveBeenCalledWith({
       type: '',
       from: undefined,
       to: undefined,
-      page: 0,
-      size: 10,
+      cursor: null,
+      limit: 10,
     });
   });
 
-  it('filters by type and resets to page 0', () => {
+  it('filters by type and starts again from the newest row', () => {
     const fixture = render();
     const root = fixture.nativeElement as HTMLElement;
 
     button(root, 'Top Up').click();
 
-    expect(getTransactions).toHaveBeenLastCalledWith(
-      expect.objectContaining({ type: 'TOPUP', page: 0 }),
+    expect(getTransactionFeed).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'TOPUP', cursor: null }),
     );
   });
 
-  it('pages forward and disables Prev on the first page', () => {
+  it('appends older rows with the cursor and hides Load more at the end', () => {
     const fixture = render();
     const root = fixture.nativeElement as HTMLElement;
-    expect(button(root, 'Prev').disabled).toBe(true);
 
-    button(root, 'Next').click();
+    button(root, 'Load more').click();
     fixture.detectChanges();
 
-    expect(getTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
-    expect(button(root, 'Prev').disabled).toBe(false);
+    expect(getTransactionFeed).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 'c-1' }));
+    expect(root.textContent).toContain('Showing 2 transactions (end of history)');
+    expect(
+      Array.from(root.querySelectorAll('button')).some((b) => b.textContent?.includes('Load more')),
+    ).toBe(false);
   });
 
   it('exports the current filters as a downloaded CSV file', () => {
@@ -124,9 +136,7 @@ describe('HistoryComponent', () => {
   });
 
   it('shows the empty state when nothing matches', () => {
-    getTransactions.mockReturnValue(
-      of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
-    );
+    getTransactionFeed.mockReturnValue(of({ items: [], nextCursor: null, hasMore: false }));
     const fixture = render();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(

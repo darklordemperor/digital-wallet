@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { AccountApiService } from '../../core/services/account-api.service';
+import { AccountApiService } from '../../core/api/account-api.service';
 import { TwoFactorComponent } from './two-factor.component';
 
 describe('TwoFactorComponent', () => {

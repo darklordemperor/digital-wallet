@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { problemOf } from '../../core/errors/http-error';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,8 +9,8 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
-import { ProblemDetail } from '../../core/models/wallet.models';
-import { AccountApiService } from '../../core/services/account-api.service';
+import { AccountFacade } from './data-access/account.facade';
+import { ToastService } from '../../core/errors/toast.service';
 
 @Component({
   selector: 'app-profile',
@@ -19,8 +19,10 @@ import { AccountApiService } from '../../core/services/account-api.service';
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
       <div>
-        <h2 class="text-lg font-bold text-slate-900">Profile</h2>
-        <p class="text-sm text-slate-600">Update your name, nickname, and profile picture.</p>
+        <h2 class="text-lg font-bold text-slate-900" i18n="@@profile.profile">Profile</h2>
+        <p class="text-sm text-slate-600" i18n="@@profile.update-your-name-nickname-and-profile">
+          Update your name, nickname, and profile picture.
+        </p>
       </div>
 
       @if (error(); as message) {
@@ -35,6 +37,7 @@ import { AccountApiService } from '../../core/services/account-api.service';
         <div
           role="status"
           class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"
+          i18n="@@profile.profile-saved"
         >
           Profile saved.
         </div>
@@ -61,7 +64,13 @@ import { AccountApiService } from '../../core/services/account-api.service';
             <label
               class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
             >
-              <span>{{ avatarUrl() ? 'Change photo' : 'Upload photo' }}</span>
+              <span>
+                @if (avatarUrl()) {
+                  <ng-container i18n="@@profile.change-photo">Change photo</ng-container>
+                } @else {
+                  <ng-container i18n="@@profile.upload-photo">Upload photo</ng-container>
+                }
+              </span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -74,12 +83,13 @@ import { AccountApiService } from '../../core/services/account-api.service';
                 type="button"
                 (click)="removePhoto()"
                 class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                i18n="@@profile.remove"
               >
                 Remove
               </button>
             }
           </div>
-          <p class="text-xs text-slate-500">
+          <p class="text-xs text-slate-500" i18n="@@profile.png-jpeg-or-webp-automatically-resized">
             PNG, JPEG, or WebP. Automatically resized to 256×256.
           </p>
         </div>
@@ -88,7 +98,11 @@ import { AccountApiService } from '../../core/services/account-api.service';
       <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4" novalidate>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label for="profile-first-name" class="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              for="profile-first-name"
+              class="block text-sm font-medium text-slate-700 mb-1"
+              i18n="@@profile.first-name"
+            >
               First name
             </label>
             <input
@@ -97,11 +111,16 @@ import { AccountApiService } from '../../core/services/account-api.service';
               maxlength="80"
               formControlName="firstName"
               placeholder="e.g. Alice"
+              i18n-placeholder="@@profile.e-g-alice"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
-            <label for="profile-last-name" class="block text-sm font-medium text-slate-700 mb-1">
+            <label
+              for="profile-last-name"
+              class="block text-sm font-medium text-slate-700 mb-1"
+              i18n="@@profile.last-name"
+            >
               Last name
             </label>
             <input
@@ -110,13 +129,18 @@ import { AccountApiService } from '../../core/services/account-api.service';
               maxlength="80"
               formControlName="lastName"
               placeholder="e.g. Somchai"
+              i18n-placeholder="@@profile.e-g-somchai"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
 
         <div>
-          <label for="profile-nickname" class="block text-sm font-medium text-slate-700 mb-1">
+          <label
+            for="profile-nickname"
+            class="block text-sm font-medium text-slate-700 mb-1"
+            i18n="@@profile.nickname-optional"
+          >
             Nickname (optional)
           </label>
           <input
@@ -125,6 +149,7 @@ import { AccountApiService } from '../../core/services/account-api.service';
             maxlength="60"
             formControlName="nickname"
             placeholder="e.g. Ali"
+            i18n-placeholder="@@profile.e-g-ali"
             class="w-full sm:max-w-xs rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -134,7 +159,11 @@ import { AccountApiService } from '../../core/services/account-api.service';
           [disabled]="saving() || loading()"
           class="btn-wallet-primary rounded-xl px-5 py-2.5 text-sm font-semibold min-h-10 cursor-pointer disabled:opacity-50"
         >
-          {{ saving() ? 'Saving…' : 'Save profile' }}
+          @if (saving()) {
+            <ng-container i18n="@@profile.saving">Saving…</ng-container>
+          } @else {
+            <ng-container i18n="@@profile.save-profile">Save profile</ng-container>
+          }
         </button>
       </form>
     </section>
@@ -142,7 +171,8 @@ import { AccountApiService } from '../../core/services/account-api.service';
 })
 export class ProfileComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
-  private readonly api = inject(AccountApiService);
+  private readonly data = inject(AccountFacade);
+  private readonly toasts = inject(ToastService);
   private readonly auth = inject(AuthService);
 
   protected readonly loading = signal(true);
@@ -167,7 +197,7 @@ export class ProfileComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.api.getProfile().subscribe({
+    this.data.getProfile().subscribe({
       next: (profile) => {
         this.form.patchValue({
           firstName: profile.firstName ?? '',
@@ -177,8 +207,9 @@ export class ProfileComponent implements OnInit {
         this.avatarUrl.set(profile.avatarUrl);
         this.loading.set(false);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.loading.set(false);
+        this.toasts.reportUnlessGlobal(err, 'Could not load your profile.');
       },
     });
   }
@@ -220,7 +251,7 @@ export class ProfileComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     this.saved.set(false);
-    this.api
+    this.data
       .updateProfile({ firstName, lastName, nickname, avatarUrl: this.avatarUrl() })
       .subscribe({
         next: (updated) => {
@@ -231,10 +262,7 @@ export class ProfileComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.saving.set(false);
-          const detail =
-            err instanceof HttpErrorResponse
-              ? ((err.error as ProblemDetail | null)?.detail ?? null)
-              : null;
+          const detail = problemOf(err)?.detail ?? null;
           this.error.set(detail ?? 'Could not save profile. Please try again.');
         },
       });

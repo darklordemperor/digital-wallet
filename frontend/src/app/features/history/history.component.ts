@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -9,29 +9,42 @@ import {
   inject,
   signal,
   viewChild,
+  effect,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import flatpickr from 'flatpickr';
 import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instance';
-import { TransactionEntryType, TransactionItem } from '../../core/models/wallet.models';
-import { WalletApiService } from '../../core/services/wallet-api.service';
+import { TransactionType } from '../../domain/entities/wallet/transaction.entity';
+import { HistoryFilesFacade } from './data-access/history-files.facade';
+import { ToastService } from '../../core/errors/toast.service';
+import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
+import { HistoryFacade } from './data-access';
 
-type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
+import { PeriodPreset, periodStart } from './domain/period';
 
 @Component({
   selector: 'app-history',
-  imports: [DecimalPipe, DatePipe, RouterLink],
+  imports: [ThbCurrencyPipe, DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
       <div>
-        <h1 class="text-2xl font-bold text-slate-900">Transaction History</h1>
-        <p class="text-sm text-slate-600">Filter by type or date range across your full ledger.</p>
+        <h1 class="text-2xl font-bold text-slate-900" i18n="@@history.transaction-history">
+          Transaction History
+        </h1>
+        <p class="text-sm text-slate-600" i18n="@@history.filter-by-type-or-date-range">
+          Filter by type or date range across your full ledger.
+        </p>
       </div>
 
       <!-- Filter Bar -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
+        <div
+          class="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Filter by type"
+          i18n-aria-label="@@history.filter-by-type"
+        >
           @for (opt of typeOptions; track opt.value) {
             <button
               type="button"
@@ -48,8 +61,15 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
           }
         </div>
 
-        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick period">
-          <span class="text-xs font-medium text-slate-500 mr-1">Period:</span>
+        <div
+          class="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Quick period"
+          i18n-aria-label="@@history.quick-period"
+        >
+          <span class="text-xs font-medium text-slate-500 mr-1" i18n="@@history.period"
+            >Period:</span
+          >
           @for (p of periodOptions; track p.value) {
             <button
               type="button"
@@ -68,7 +88,11 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div class="lg:col-span-4 min-w-0">
-            <label for="filter-from" class="block text-xs font-medium text-slate-700 mb-1">
+            <label
+              for="filter-from"
+              class="block text-xs font-medium text-slate-700 mb-1"
+              i18n="@@history.from-date-time"
+            >
               From date &amp; time
             </label>
             <input
@@ -77,11 +101,16 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
               type="text"
               readonly
               placeholder="Pick start date & time"
+              i18n-placeholder="@@history.pick-start-date-time"
               class="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div class="lg:col-span-4 min-w-0">
-            <label for="filter-to" class="block text-xs font-medium text-slate-700 mb-1">
+            <label
+              for="filter-to"
+              class="block text-xs font-medium text-slate-700 mb-1"
+              i18n="@@history.to-date-time"
+            >
               To date &amp; time
             </label>
             <input
@@ -90,6 +119,7 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
               type="text"
               readonly
               placeholder="Pick end date & time"
+              i18n-placeholder="@@history.pick-end-date-time"
               class="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -98,6 +128,7 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
               type="button"
               (click)="applyFilters()"
               class="flex-1 h-10 btn-wallet-primary rounded-xl px-4 text-sm font-semibold whitespace-nowrap cursor-pointer"
+              i18n="@@history.apply"
             >
               Apply
             </button>
@@ -105,6 +136,7 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
               type="button"
               (click)="clearFilters()"
               class="h-10 rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              i18n="@@history.reset"
             >
               Reset
             </button>
@@ -112,10 +144,15 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
               type="button"
               (click)="exportCsv()"
               [disabled]="exporting()"
-              aria-label="Export filtered transactions as CSV"
+              aria-label="Export CSV of the filtered transactions"
+              i18n-aria-label="@@history.export-csv-of-the-filtered-transactions"
               class="h-10 rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer disabled:opacity-40"
             >
-              {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+              @if (exporting()) {
+                <ng-container i18n="@@history.exporting">Exporting…</ng-container>
+              } @else {
+                <ng-container i18n="@@history.export-csv">Export CSV</ng-container>
+              }
             </button>
           </div>
         </div>
@@ -123,7 +160,11 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
           class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100"
         >
           <div class="flex items-center gap-2">
-            <label for="statement-month" class="text-xs font-medium text-slate-600">
+            <label
+              for="statement-month"
+              class="text-xs font-medium text-slate-600"
+              i18n="@@history.monthly-statement-pdf"
+            >
               Monthly Statement (PDF):
             </label>
             <input
@@ -138,10 +179,17 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
             type="button"
             (click)="downloadStatementPdf()"
             [disabled]="downloadingPdf()"
-            aria-label="Download monthly statement as PDF"
+            aria-label="Download Statement PDF for the selected month"
+            i18n-aria-label="@@history.download-statement-pdf-for-the-selected"
             class="h-9 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 whitespace-nowrap cursor-pointer disabled:opacity-40"
           >
-            {{ downloadingPdf() ? 'Generating PDF…' : 'Download Statement PDF' }}
+            @if (downloadingPdf()) {
+              <ng-container i18n="@@history.generating-pdf">Generating PDF…</ng-container>
+            } @else {
+              <ng-container i18n="@@history.download-statement-pdf"
+                >Download Statement PDF</ng-container
+              >
+            }
           </button>
         </div>
         @if (exportError()) {
@@ -158,7 +206,10 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
             <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
           </div>
         } @else if (items().length === 0) {
-          <div class="p-10 text-center text-sm text-slate-500">
+          <div
+            class="p-10 text-center text-sm text-slate-500"
+            i18n="@@history.no-transactions-match-your-filters"
+          >
             No transactions match your filters.
           </div>
         } @else {
@@ -167,11 +218,17 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="px-6 py-3 font-semibold">Date</th>
-                  <th class="px-6 py-3 font-semibold">Type</th>
-                  <th class="px-6 py-3 font-semibold">Counterparty / Note</th>
-                  <th class="px-6 py-3 font-semibold text-right">Amount (THB)</th>
-                  <th class="px-6 py-3 font-semibold text-right">Balance After</th>
+                  <th class="px-6 py-3 font-semibold" i18n="@@history.date">Date</th>
+                  <th class="px-6 py-3 font-semibold" i18n="@@history.type">Type</th>
+                  <th class="px-6 py-3 font-semibold" i18n="@@history.counterparty-note">
+                    Counterparty / Note
+                  </th>
+                  <th class="px-6 py-3 font-semibold text-right" i18n="@@history.amount-thb">
+                    Amount (THB)
+                  </th>
+                  <th class="px-6 py-3 font-semibold text-right" i18n="@@history.balance-after">
+                    Balance After
+                  </th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 text-sm">
@@ -194,7 +251,7 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
                     </td>
                     <td class="px-6 py-4">
                       <p class="text-slate-900">
-                        {{ tx.counterpartyEmail ?? 'Wallet Top Up' }}
+                        {{ tx.counterpartyEmail ?? walletTopUpLabel }}
                       </p>
                       @if (tx.note) {
                         <p class="text-xs text-slate-500">{{ tx.note }}</p>
@@ -204,18 +261,20 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
                           [routerLink]="['/transfer/receipt', tx.referenceId]"
                           [state]="{ from: '/history' }"
                           class="text-xs font-medium text-blue-700 hover:underline"
+                          i18n="@@history.view-receipt"
                           >View receipt</a
                         >
                       }
                     </td>
                     <td
-                      [class]="tx.direction === 'CREDIT' ? 'text-emerald-600' : 'text-red-600'"
+                      [class]="tx.direction === 'CREDIT' ? 'text-emerald-700' : 'text-red-600'"
                       class="px-6 py-4 text-right font-money font-semibold whitespace-nowrap"
                     >
-                      {{ tx.direction === 'CREDIT' ? '+' : '-' }}{{ tx.amount | number: '1.2-2' }}
+                      {{ tx.direction === 'CREDIT' ? '+' : '-'
+                      }}{{ tx.amount | thbCurrency: 'none' }}
                     </td>
                     <td class="px-6 py-4 text-right font-money text-slate-700 whitespace-nowrap">
-                      {{ tx.balanceAfter | number: '1.2-2' }}
+                      {{ tx.balanceAfter | thbCurrency: 'none' }}
                     </td>
                   </tr>
                 }
@@ -239,14 +298,14 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
                     {{ formatType(tx.entryType) }}
                   </span>
                   <span
-                    [class]="tx.direction === 'CREDIT' ? 'text-emerald-600' : 'text-red-600'"
+                    [class]="tx.direction === 'CREDIT' ? 'text-emerald-700' : 'text-red-600'"
                     class="font-money text-base font-bold"
                   >
-                    {{ tx.direction === 'CREDIT' ? '+' : '-' }}{{ tx.amount | number: '1.2-2' }}
+                    {{ tx.direction === 'CREDIT' ? '+' : '-' }}{{ tx.amount | thbCurrency: 'none' }}
                   </span>
                 </div>
                 <p class="text-sm font-medium text-slate-900">
-                  {{ tx.counterpartyEmail ?? 'Wallet Top Up' }}
+                  {{ tx.counterpartyEmail ?? walletTopUpLabel }}
                 </p>
                 @if (tx.note) {
                   <p class="text-xs text-slate-500">{{ tx.note }}</p>
@@ -256,12 +315,15 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
                     [routerLink]="['/transfer/receipt', tx.referenceId]"
                     [state]="{ from: '/history' }"
                     class="text-xs font-medium text-blue-700 hover:underline"
+                    i18n="@@history.view-receipt"
                     >View receipt</a
                   >
                 }
                 <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
                   <span>{{ tx.createdAt | date: 'short' }}</span>
-                  <span class="font-money">Bal: {{ tx.balanceAfter | number: '1.2-2' }}</span>
+                  <span class="font-money" i18n="@@history.bal"
+                    >Bal: {{ tx.balanceAfter | thbCurrency: 'none' }}</span
+                  >
                 </div>
               </li>
             }
@@ -272,76 +334,86 @@ type PeriodPreset = '' | 'today' | '7d' | '30d' | 'month' | 'custom';
         <div
           class="px-4 sm:px-6 py-4 border-t border-slate-200 flex items-center justify-between text-xs sm:text-sm text-slate-600"
         >
-          <span>
-            Showing {{ items().length }} of {{ totalElements() }} (Page
-            {{ totalPages() === 0 ? 0 : page() + 1 }} of {{ totalPages() }})
+          <span aria-live="polite">
+            <ng-container i18n="@@history.showing-count"
+              >Showing
+              {items().length, plural,
+                =1 {1 transaction}
+                other {{{ items().length }} transactions}
+              }</ng-container
+            >
+            @if (!hasMore()) {
+              <ng-container i18n="@@history.end-of-history"> (end of history)</ng-container>
+            }
           </span>
-          <div class="flex gap-2">
+          @if (hasMore()) {
             <button
               type="button"
-              (click)="goToPage(page() - 1)"
-              [disabled]="page() <= 0 || loading()"
+              (click)="loadMore()"
+              [disabled]="loading()"
               class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
             >
-              Prev
+              @if (loading()) {
+                <ng-container i18n="@@history.loading">Loading…</ng-container>
+              } @else {
+                <ng-container i18n="@@history.load-more">Load more</ng-container>
+              }
             </button>
-            <button
-              type="button"
-              (click)="goToPage(page() + 1)"
-              [disabled]="page() + 1 >= totalPages() || loading()"
-              class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              Next
-            </button>
-          </div>
+          }
         </div>
       </section>
     </div>
   `,
 })
 export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
-  private readonly api = inject(WalletApiService);
+  private readonly data = inject(HistoryFilesFacade);
+  private readonly toasts = inject(ToastService);
   private readonly fromInput = viewChild<ElementRef<HTMLInputElement>>('fromInput');
   private readonly toInput = viewChild<ElementRef<HTMLInputElement>>('toInput');
 
   private fromPicker: FlatpickrInstance | null = null;
   private toPicker: FlatpickrInstance | null = null;
 
-  protected readonly typeOptions: { label: string; value: TransactionEntryType | '' }[] = [
-    { label: 'All', value: '' },
-    { label: 'Top Up', value: 'TOPUP' },
-    { label: 'Received', value: 'TRANSFER_IN' },
-    { label: 'Sent', value: 'TRANSFER_OUT' },
-    { label: 'Refund', value: 'REVERSAL_IN' },
-    { label: 'Reversed', value: 'REVERSAL_OUT' },
+  protected readonly typeOptions: { label: string; value: TransactionType | '' }[] = [
+    { label: $localize`:@@history.option.all:All`, value: '' },
+    { label: $localize`:@@tx.type.topup:Top Up`, value: 'TOPUP' },
+    { label: $localize`:@@tx.type.received:Received`, value: 'TRANSFER_IN' },
+    { label: $localize`:@@tx.type.sent:Sent`, value: 'TRANSFER_OUT' },
+    { label: $localize`:@@tx.type.refund:Refund`, value: 'REVERSAL_IN' },
+    { label: $localize`:@@tx.type.reversed:Reversed`, value: 'REVERSAL_OUT' },
   ];
 
   protected readonly periodOptions: { label: string; value: Exclude<PeriodPreset, 'custom'> }[] = [
-    { label: 'All time', value: '' },
-    { label: 'Today', value: 'today' },
-    { label: 'Last 7 days', value: '7d' },
-    { label: 'Last 30 days', value: '30d' },
-    { label: 'This month', value: 'month' },
+    { label: $localize`:@@history.period.all-time:All time`, value: '' },
+    { label: $localize`:@@history.period.today:Today`, value: 'today' },
+    { label: $localize`:@@history.period.7d:Last 7 days`, value: '7d' },
+    { label: $localize`:@@history.period.30d:Last 30 days`, value: '30d' },
+    { label: $localize`:@@history.period.month:This month`, value: 'month' },
   ];
 
-  protected readonly selectedType = signal<TransactionEntryType | ''>('');
+  protected readonly selectedType = signal<TransactionType | ''>('');
   protected readonly activePeriod = signal<PeriodPreset>('');
   protected readonly fromDate = signal<Date | null>(null);
   protected readonly toDate = signal<Date | null>(null);
-  protected readonly items = signal<TransactionItem[]>([]);
-  protected readonly page = signal(0);
-  protected readonly totalElements = signal(0);
-  protected readonly totalPages = signal(0);
-  protected readonly loading = signal(true);
+  // Rows, cursor and loading state live in the NgRx history store (Entity + Effects); filters stay here.
+  private readonly history = inject(HistoryFacade);
+  protected readonly items = this.history.items;
+  protected readonly hasMore = this.history.hasMore;
+  protected readonly loading = this.history.loading;
+  protected readonly walletTopUpLabel = $localize`:@@history.wallet-top-up:Wallet Top Up`;
+  private readonly reportErrors = effect(() => {
+    const error = this.history.error();
+    if (error && !this.history.errorReported()) {
+      this.toasts.show('error', error);
+    }
+  });
   protected readonly exporting = signal(false);
   protected readonly downloadingPdf = signal(false);
   protected readonly statementMonth = signal(new Date().toISOString().slice(0, 7));
   protected readonly exportError = signal<string | null>(null);
 
-  private readonly pageSize = 10;
-
   ngOnInit(): void {
-    this.loadPage(0);
+    this.reload();
   }
 
   ngAfterViewInit(): void {
@@ -380,9 +452,9 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     this.toPicker?.destroy();
   }
 
-  protected selectType(type: TransactionEntryType | ''): void {
+  protected selectType(type: TransactionType | ''): void {
     this.selectedType.set(type);
-    this.loadPage(0);
+    this.reload();
   }
 
   protected selectPeriod(preset: Exclude<PeriodPreset, 'custom'>): void {
@@ -392,32 +464,20 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
       this.toDate.set(null);
       this.fromPicker?.clear(false);
       this.toPicker?.clear(false);
-      this.loadPage(0);
+      this.reload();
       return;
     }
     const now = new Date();
-    const start = new Date(now);
-    if (preset === 'today') {
-      start.setHours(0, 0, 0, 0);
-    } else if (preset === '7d') {
-      start.setDate(start.getDate() - 7);
-      start.setHours(0, 0, 0, 0);
-    } else if (preset === '30d') {
-      start.setDate(start.getDate() - 30);
-      start.setHours(0, 0, 0, 0);
-    } else if (preset === 'month') {
-      start.setDate(1);
-      start.setHours(0, 0, 0, 0);
-    }
+    const start = periodStart(preset, now) ?? now;
     this.fromDate.set(start);
     this.toDate.set(now);
     this.fromPicker?.setDate(start, false);
     this.toPicker?.setDate(now, false);
-    this.loadPage(0);
+    this.reload();
   }
 
   protected applyFilters(): void {
-    this.loadPage(0);
+    this.reload();
   }
 
   protected clearFilters(): void {
@@ -427,14 +487,14 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     this.toDate.set(null);
     this.fromPicker?.clear(false);
     this.toPicker?.clear(false);
-    this.loadPage(0);
+    this.reload();
   }
 
   protected exportCsv(): void {
     this.exporting.set(true);
     this.exportError.set(null);
     const { from, to } = this.dateRange();
-    this.api.exportTransactionsCsv({ type: this.selectedType(), from, to }).subscribe({
+    this.data.exportTransactionsCsv({ type: this.selectedType(), from, to }).subscribe({
       next: (blob) => {
         // Anchor download keeps the bearer-authenticated request in HttpClient instead of a plain link.
         const url = URL.createObjectURL(blob);
@@ -463,7 +523,7 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     const month = this.statementMonth();
     this.downloadingPdf.set(true);
     this.exportError.set(null);
-    this.api.downloadStatementPdf(month).subscribe({
+    this.data.downloadStatementPdf(month).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
@@ -480,25 +540,24 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  protected goToPage(nextPage: number): void {
-    if (nextPage < 0 || nextPage >= this.totalPages()) {
-      return;
+  protected loadMore(): void {
+    if (this.hasMore()) {
+      this.history.loadMore();
     }
-    this.loadPage(nextPage);
   }
 
-  protected formatType(type: TransactionEntryType): string {
+  protected formatType(type: TransactionType): string {
     switch (type) {
       case 'TOPUP':
-        return 'Top Up';
+        return $localize`:@@tx.type.topup:Top Up`;
       case 'TRANSFER_IN':
-        return 'Received';
+        return $localize`:@@tx.type.received:Received`;
       case 'TRANSFER_OUT':
-        return 'Sent';
+        return $localize`:@@tx.type.sent:Sent`;
       case 'REVERSAL_IN':
-        return 'Refund';
+        return $localize`:@@tx.type.refund:Refund`;
       case 'REVERSAL_OUT':
-        return 'Reversed';
+        return $localize`:@@tx.type.reversed:Reversed`;
     }
   }
 
@@ -509,27 +568,8 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-  private loadPage(targetPage: number): void {
-    this.loading.set(true);
-    const { from, to } = this.dateRange();
-
-    this.api
-      .getTransactions({
-        type: this.selectedType(),
-        from,
-        to,
-        page: targetPage,
-        size: this.pageSize,
-      })
-      .subscribe({
-        next: (res) => {
-          this.items.set(res.items);
-          this.page.set(res.page);
-          this.totalElements.set(res.totalElements);
-          this.totalPages.set(res.totalPages);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+  /** Filters changed: the store starts again from the newest row (and cancels an older search). */
+  private reload(): void {
+    this.history.setFilters({ type: this.selectedType(), ...this.dateRange() });
   }
 }
