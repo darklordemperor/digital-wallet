@@ -1,5 +1,38 @@
 # k6 Results
 
+## 2026-12-22 — before and after the modular monolith and the notification service
+
+**Setup**: Docker Compose stack with an empty database for each series, `dev` profile, k6 in the same Docker network, through
+nginx. `RATE_LIMIT_ENABLED=false` and `TRANSFER_DAILY_LIMIT=100000000.00`: with the default limit, long runs stop at
+50,000 THB a day. "Before" is `a6ee0ec`, "after" is `dc22097`. Three runs each, same k6 script.
+
+**The money path at full load** (`TRANSFER_OTP_REQUIRED=false`)
+
+| | Before | After |
+|---|---|---|
+| Transfer p95, runs 1 / 2 / 3 | 96 / 93 / 104 ms | 97 / 99 / 97 ms |
+| Transfer average | 43 / 47 / 51 ms | 45 / 49 / 53 ms |
+| Iterations per second | 170 / 160 / 148 | 163 / 154 / 141 |
+| Failed requests, deadlocks, ledger mismatches | 0, 0, 0 | 0, 0, 0 |
+
+No clear difference: "after" is about 4 % slower on average, while runs of the same version differ by 13–14 %. Each series
+slows down from run to run.
+
+**With emailed codes** (the default)
+
+| | Before | After |
+|---|---|---|
+| Iterations per second | 132 / 127 / 129 | 7.9 / 8.0 / 8.2 |
+| Transfer p95 | 116 / 115 / 108 ms | 35 / 30 / 18 ms |
+| Failed requests, deadlocks, ledger mismatches | 0, 0, 0 | 0, 0, 0 |
+
+This is the price of the separate service. The code used to be there in the response's own transaction; now it goes through
+the outbox (read once a second) and Kafka, so each virtual user waits about a second for it. The lower p95 only means that the
+server had less to do.
+
+**Outage**: with the notification service stopped, a top-up and a code request still succeeded (201, 200) and the mailbox
+returned 502. The email arrived after the service started again.
+
 ## 2026-12-19 — local dev stack (Step 12)
 
 **Setup**: backend jar with the `dev` profile and `RATE_LIMIT_ENABLED=false` on the host (`:8080`), Docker Postgres 18 + Kafka,

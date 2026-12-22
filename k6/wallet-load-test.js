@@ -84,13 +84,14 @@ function requestAndReadEmailOtp(token, recipient, amount) {
   if (otpBody.method === 'NONE') {
     return { challengeId: null, otp: null, status: 200 };
   }
-  // The notification service stores the email a moment after the request, so ask until it is there.
+  // The notification service stores the email a moment after the request, so ask until it is there. Several VUs
+  // share one account and emails arrive in batches, so the right one can be far from the top.
   let match = null;
   for (let attempt = 0; !match && attempt < 40; attempt++) {
     if (attempt > 0) {
       sleep(0.25);
     }
-    const mailRes = http.get(`${BASE_URL}/api/v1/mailbox?limit=5`, jsonHeaders(token));
+    const mailRes = http.get(`${BASE_URL}/api/v1/mailbox?limit=50`, jsonHeaders(token));
     if (mailRes.status !== 200) {
       return { challengeId: otpBody.challengeId, otp: null, status: mailRes.status };
     }

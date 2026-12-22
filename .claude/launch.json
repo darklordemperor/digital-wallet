@@ -17,7 +17,7 @@
       "runtimeArgs": [
         "-NoProfile",
         "-Command",
-        "New-Item -ItemType Directory -Force C:\\tmp\\jdkuds | Out-Null; $env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\\tmp\\jdkuds'; $env:RATE_LIMIT_ENABLED='false'; java -jar backend/target/wallet-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev"
+        "New-Item -ItemType Directory -Force C:\\tmp\\jdkuds | Out-Null; $env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\\tmp\\jdkuds'; $env:RATE_LIMIT_ENABLED='false'; $env:TRANSFER_DAILY_LIMIT='100000000.00'; $env:TRANSFER_OTP_REQUIRED='false'; java -jar backend/target/wallet-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev"
       ],
       "port": 8080
     },
