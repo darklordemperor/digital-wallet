@@ -1,5 +1,6 @@
 package com.example.wallet.application.usecase;
 
+import com.example.wallet.application.observability.TrackExecutionTime;
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.NotificationRepository;
@@ -58,6 +59,7 @@ public class ReverseTransferUseCase {
     }
 
     @Transactional
+    @TrackExecutionTime("reversal")
     public TransferReversal execute(
             UUID adminUserId, UUID transferId, String rawReason, String idempotencyKey, String requestId) {
         String reason = rawReason.trim();

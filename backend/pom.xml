@@ -51,6 +51,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-cache</artifactId>
 		</dependency>
+		<!-- Spring AOP + AspectJ annotations for @TrackExecutionTime (ExecutionTimingAspect). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
+		</dependency>
 		<!-- Distributed tracing: Micrometer Tracing (OTel bridge) + OTLP exporter. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -1,5 +1,6 @@
 package com.example.wallet.application.usecase;
 
+import com.example.wallet.application.observability.TrackExecutionTime;
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.OutboxEventRepository;
@@ -69,6 +70,7 @@ public class TransferUseCase {
 
     /** Transfer addressed by the recipient's email (kept for API compatibility and scheduled transfers). */
     @Transactional(noRollbackFor = TransferOtpException.class)
+    @TrackExecutionTime("transfer")
     public TransferResult execute(
             UUID senderUserId,
             String idempotencyKey,
@@ -87,6 +89,7 @@ public class TransferUseCase {
 
     /** Server-initiated transfer (scheduled runs): no step-up code is asked for. */
     @Transactional(noRollbackFor = TransferOtpException.class)
+    @TrackExecutionTime("transfer")
     public TransferResult execute(
             UUID senderUserId,
             String idempotencyKey,
@@ -104,6 +107,7 @@ public class TransferUseCase {
      * before money moves, so a replayed request needs no fresh code. A wrong code is committed as a failed attempt.
      */
     @Transactional(noRollbackFor = TransferOtpException.class)
+    @TrackExecutionTime("transfer")
     public TransferResult execute(
             UUID senderUserId,
             String idempotencyKey,

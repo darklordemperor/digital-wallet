@@ -1,5 +1,6 @@
 package com.example.wallet.application.usecase;
 
+import com.example.wallet.application.observability.TrackExecutionTime;
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.TopupRepository;
@@ -41,6 +42,7 @@ public class TopupUseCase {
     }
 
     @Transactional
+    @TrackExecutionTime("topup")
     public TopupResult execute(UUID userId, String idempotencyKey, BigDecimal rawAmount, String requestId) {
         BigDecimal amount = RequestHashUtil.normalizeMoney(rawAmount);
         String trimmedKey = idempotencyKey.trim();
