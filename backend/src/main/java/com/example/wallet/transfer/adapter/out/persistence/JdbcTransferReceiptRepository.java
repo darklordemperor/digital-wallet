@@ -1,5 +1,6 @@
 package com.example.wallet.transfer.adapter.out.persistence;
 
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import com.example.wallet.transfer.application.port.out.TransferReceiptRepository;
 import com.example.wallet.transfer.domain.model.SentTransfer;
 import java.time.OffsetDateTime;
@@ -12,9 +13,11 @@ import org.springframework.stereotype.Repository;
 public class JdbcTransferReceiptRepository implements TransferReceiptRepository {
 
     private final JdbcClient jdbcClient;
+    private final PersonalDataCipher cipher;
 
-    public JdbcTransferReceiptRepository(JdbcClient jdbcClient) {
+    public JdbcTransferReceiptRepository(JdbcClient jdbcClient, PersonalDataCipher cipher) {
         this.jdbcClient = jdbcClient;
+        this.cipher = cipher;
     }
 
     @Override
@@ -40,7 +43,7 @@ public class JdbcTransferReceiptRepository implements TransferReceiptRepository 
                             rs.getString("recipient_display"),
                             rs.getString("recipient_type"),
                             bankCode == null ? null : bankCode.trim(),
-                            rs.getString("recipient_value"));
+                            cipher.decrypt(rs.getString("recipient_value")));
                 })
                 .optional();
     }

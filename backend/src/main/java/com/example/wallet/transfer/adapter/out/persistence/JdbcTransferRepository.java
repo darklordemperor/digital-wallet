@@ -3,6 +3,7 @@ package com.example.wallet.transfer.adapter.out.persistence;
 import com.example.wallet.ledger.api.MovementSource.Movement;
 import com.example.wallet.ledger.api.TransferNotes.TransferNote;
 import com.example.wallet.recipient.api.RecipientRef;
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.domain.model.Transfer;
 import java.math.BigDecimal;
@@ -25,9 +26,11 @@ import org.springframework.stereotype.Repository;
 public class JdbcTransferRepository implements TransferRepository {
 
     private final JdbcClient jdbcClient;
+    private final PersonalDataCipher cipher;
 
-    public JdbcTransferRepository(JdbcClient jdbcClient) {
+    public JdbcTransferRepository(JdbcClient jdbcClient, PersonalDataCipher cipher) {
         this.jdbcClient = jdbcClient;
+        this.cipher = cipher;
     }
 
     @Override
@@ -93,7 +96,7 @@ public class JdbcTransferRepository implements TransferRepository {
                 .param("recipientDisplay", recipientDisplay, Types.VARCHAR)
                 .param("recipientType", recipientRef.type().name())
                 .param("recipientBankCode", recipientRef.bankCode(), Types.CHAR)
-                .param("recipientValue", recipientRef.value())
+                .param("recipientValue", cipher.encrypt(recipientRef.value()))
                 .query(this::mapTransfer)
                 .single();
     }

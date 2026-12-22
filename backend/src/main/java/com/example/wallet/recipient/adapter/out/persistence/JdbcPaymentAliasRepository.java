@@ -4,6 +4,7 @@ import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.recipient.application.port.out.PaymentAliasRepository;
 import com.example.wallet.recipient.domain.exception.AliasAlreadyLinkedException;
 import com.example.wallet.recipient.domain.model.PaymentAlias;
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -21,21 +22,25 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
     private static final String COLUMNS = "id, wallet_id, alias_type, bank_code, alias_value, created_at";
 
     private final JdbcClient jdbcClient;
+    private final PersonalDataCipher cipher;
 
-    public JdbcPaymentAliasRepository(JdbcClient jdbcClient) {
+    public JdbcPaymentAliasRepository(JdbcClient jdbcClient, PersonalDataCipher cipher) {
         this.jdbcClient = jdbcClient;
+        this.cipher = cipher;
     }
 
     @Override
     public PaymentAlias insert(UUID walletId, RecipientRef ref) {
         try {
             return jdbcClient
-                    .sql("INSERT INTO payment_aliases (wallet_id, alias_type, bank_code, alias_value)"
-                            + " VALUES (:walletId, :type, :bankCode, :value) RETURNING " + COLUMNS)
+                    .sql("INSERT INTO payment_aliases"
+                            + " (wallet_id, alias_type, bank_code, alias_value, alias_value_index)"
+                            + " VALUES (:walletId, :type, :bankCode, :value, :index) RETURNING " + COLUMNS)
                     .param("walletId", walletId)
                     .param("type", ref.type().name())
                     .param("bankCode", ref.bankCode(), Types.CHAR)
-                    .param("value", ref.value())
+                    .param("value", cipher.encrypt(ref.value()))
+                    .param("index", cipher.index(ref.value()))
                     .query(this::map)
                     .single();
         } catch (DuplicateKeyException ex) {
@@ -66,10 +71,10 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
         return jdbcClient
                 .sql("SELECT " + COLUMNS + " FROM payment_aliases"
                         + " WHERE alias_type = :type AND bank_code IS NOT DISTINCT FROM CAST(:bankCode AS CHAR(3))"
-                        + " AND alias_value = :value")
+                        + " AND alias_value_index = :index")
                 .param("type", ref.type().name())
                 .param("bankCode", ref.bankCode(), Types.CHAR)
-                .param("value", ref.value())
+                .param("index", cipher.index(ref.value()))
                 .query(this::map)
                 .optional();
     }
@@ -89,7 +94,7 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
         RecipientRef ref = new RecipientRef(
                 RecipientRef.Type.valueOf(rs.getString("alias_type")),
                 bankCode == null ? null : bankCode.trim(),
-                rs.getString("alias_value"));
+                cipher.decrypt(rs.getString("alias_value")));
         return new PaymentAlias(
                 rs.getObject("id", UUID.class),
                 rs.getObject("wallet_id", UUID.class),

@@ -1,6 +1,7 @@
 package com.example.wallet.transfer.adapter.out.persistence;
 
 import com.example.wallet.recipient.api.RecipientRef;
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import com.example.wallet.transfer.application.port.out.FavoriteTransferRepository;
 import com.example.wallet.transfer.domain.model.FavoriteTransfer;
 import java.math.BigDecimal;
@@ -20,9 +21,11 @@ public class JdbcFavoriteTransferRepository implements FavoriteTransferRepositor
             + " recipient_name, amount, note, nickname, created_at";
 
     private final JdbcClient jdbcClient;
+    private final PersonalDataCipher cipher;
 
-    public JdbcFavoriteTransferRepository(JdbcClient jdbcClient) {
+    public JdbcFavoriteTransferRepository(JdbcClient jdbcClient, PersonalDataCipher cipher) {
         this.jdbcClient = jdbcClient;
+        this.cipher = cipher;
     }
 
     @Override
@@ -43,7 +46,7 @@ public class JdbcFavoriteTransferRepository implements FavoriteTransferRepositor
                 .param("owner", ownerUserId)
                 .param("type", recipient.type().name())
                 .param("bankCode", recipient.bankCode(), Types.CHAR)
-                .param("value", recipient.value())
+                .param("value", cipher.encrypt(recipient.value()))
                 .param("name", recipientName)
                 .param("amount", amount)
                 .param("note", note, Types.VARCHAR)
@@ -89,7 +92,7 @@ public class JdbcFavoriteTransferRepository implements FavoriteTransferRepositor
                 new RecipientRef(
                         RecipientRef.Type.valueOf(rs.getString("recipient_type")),
                         bankCode == null ? null : bankCode.trim(),
-                        rs.getString("recipient_value")),
+                        cipher.decrypt(rs.getString("recipient_value"))),
                 rs.getString("recipient_name"),
                 rs.getBigDecimal("amount"),
                 rs.getString("note"),

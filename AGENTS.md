@@ -27,7 +27,7 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
 2. Flow: `Controller -> UseCase -> port.out interface -> JDBC adapter -> PostgreSQL`.
 3. No input-port interfaces; controllers call use cases directly. The exception is a module's `api` package (rule 7).
 4. All domain exceptions extend `DomainException` (which extends `RuntimeException`) so Spring transactions roll back cleanly.
-5. Never log passwords, raw JWTs, or raw refresh tokens.
+5. Never log passwords, raw JWTs, or raw refresh tokens. Store phone and account numbers only through `PersonalDataCipher`: `encrypt` for the value, `index` for lookups and unique constraints. Hashes that cover such a number must be keyed too.
 6. All API errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
 7. The backend is a **modular monolith** (one Maven module, one deployment, one database). Each module is `com.example.wallet.<module>`; rules 1–6 apply inside it.
    - Modules: `shared` (outbox, events, metrics port, `AuthenticatedUser`, `RequestIdFilter`), `audit`, `ledger`, `identity`, `notification`, `recipient`, `payment`, `transfer`, `risk`, `scheduling`, `reporting`, `admin`. `config` is the composition root (security, rate limits, error responses): it may use every module, and no module may use it.

@@ -1,5 +1,6 @@
 package com.example.wallet.config;
 
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -58,15 +59,18 @@ public class DevDataSeeder implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final int transferCount;
+    private final PersonalDataCipher cipher;
 
     public DevDataSeeder(
             JdbcClient jdbcClient,
             PasswordEncoder passwordEncoder,
             Clock clock,
+            PersonalDataCipher cipher,
             @Value("${wallet.seed.transfer-count:450}") int transferCount) {
         this.jdbcClient = jdbcClient;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.cipher = cipher;
         this.transferCount = transferCount;
     }
 
@@ -152,8 +156,9 @@ public class DevDataSeeder implements ApplicationRunner {
         for (String[] alias : aliases) {
             added += jdbcClient
                     .sql("""
-                            INSERT INTO payment_aliases (wallet_id, alias_type, bank_code, alias_value)
-                            SELECT w.id, :type, :bankCode, :value
+                            INSERT INTO payment_aliases
+                                (wallet_id, alias_type, bank_code, alias_value, alias_value_index)
+                            SELECT w.id, :type, :bankCode, :value, :index
                             FROM wallets w JOIN users u ON u.id = w.user_id
                             WHERE u.email = :email
                             ON CONFLICT ON CONSTRAINT payment_aliases_unique DO NOTHING
@@ -161,7 +166,8 @@ public class DevDataSeeder implements ApplicationRunner {
                     .param("email", alias[0])
                     .param("type", alias[1])
                     .param("bankCode", alias[2], java.sql.Types.CHAR)
-                    .param("value", alias[3])
+                    .param("value", cipher.encrypt(alias[3]))
+                    .param("index", cipher.index(alias[3]))
                     .update();
         }
         String[][] saved = {
@@ -172,14 +178,16 @@ public class DevDataSeeder implements ApplicationRunner {
             jdbcClient
                     .sql("""
                             INSERT INTO saved_recipients
-                                (owner_user_id, recipient_type, bank_code, recipient_value, nickname)
-                            SELECT u.id, :type, :bankCode, :value, :nickname FROM users u WHERE u.email = :email
+                                (owner_user_id, recipient_type, bank_code, recipient_value, recipient_value_index,
+                                 nickname)
+                            SELECT u.id, :type, :bankCode, :value, :index, :nickname FROM users u WHERE u.email = :email
                             ON CONFLICT ON CONSTRAINT saved_recipients_unique DO NOTHING
                             """)
                     .param("email", "alice@wallet.demo")
                     .param("type", entry[0])
                     .param("bankCode", entry[1], java.sql.Types.CHAR)
-                    .param("value", entry[2])
+                    .param("value", cipher.encrypt(entry[2]))
+                    .param("index", cipher.index(entry[2]))
                     .param("nickname", entry[3])
                     .update();
         }

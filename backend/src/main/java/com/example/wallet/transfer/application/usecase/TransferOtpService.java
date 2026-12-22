@@ -10,6 +10,7 @@ import com.example.wallet.recipient.api.RecipientDirectory;
 import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.recipient.api.ResolvedRecipient;
 import com.example.wallet.recipient.api.SelfTransferNotAllowedException;
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
@@ -47,6 +48,7 @@ public class TransferOtpService {
     private final RecipientDirectory recipientDirectory;
     private final MfaVerification mfaVerification;
     private final StepUpCheck stepUpCheck;
+    private final PersonalDataCipher personalDataCipher;
     private final Clock clock;
     private final boolean otpRequired;
     private final SecureRandom random = new SecureRandom();
@@ -58,6 +60,7 @@ public class TransferOtpService {
             RecipientDirectory recipientDirectory,
             MfaVerification mfaVerification,
             StepUpCheck stepUpCheck,
+            PersonalDataCipher personalDataCipher,
             Clock clock,
             @Value("${wallet.transfer.otp-required:true}") boolean otpRequired) {
         this.otpRepository = otpRepository;
@@ -66,6 +69,7 @@ public class TransferOtpService {
         this.recipientDirectory = recipientDirectory;
         this.mfaVerification = mfaVerification;
         this.stepUpCheck = stepUpCheck;
+        this.personalDataCipher = personalDataCipher;
         this.clock = clock;
         this.otpRequired = otpRequired;
     }
@@ -163,9 +167,9 @@ public class TransferOtpService {
         return RequestHashUtil.sha256Hex("OTP|" + challengeId + "|" + code);
     }
 
-    private static String fingerprint(RecipientRef recipient, BigDecimal amount) {
-        return RequestHashUtil.sha256Hex(recipient.canonical() + "|"
-                + RequestHashUtil.normalizeMoney(amount).toPlainString());
+    private String fingerprint(RecipientRef recipient, BigDecimal amount) {
+        return personalDataCipher.index(RequestHashUtil.sha256Hex(recipient.canonical() + "|"
+                + RequestHashUtil.normalizeMoney(amount).toPlainString()));
     }
 
     private String reference() {

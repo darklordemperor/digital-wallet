@@ -3,6 +3,7 @@ package com.example.wallet.scheduling.adapter.out.persistence;
 import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.scheduling.application.port.out.ScheduledTransferRepository;
 import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -26,9 +27,11 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
             """;
 
     private final JdbcClient jdbcClient;
+    private final PersonalDataCipher cipher;
 
-    public JdbcScheduledTransferRepository(JdbcClient jdbcClient) {
+    public JdbcScheduledTransferRepository(JdbcClient jdbcClient, PersonalDataCipher cipher) {
         this.jdbcClient = jdbcClient;
+        this.cipher = cipher;
     }
 
     @Override
@@ -52,7 +55,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
                 .param("owner", ownerUserId)
                 .param("recipientType", recipient.type().name())
                 .param("recipientBankCode", recipient.bankCode(), Types.CHAR)
-                .param("recipient", recipient.value())
+                .param("recipient", cipher.encrypt(recipient.value()))
                 .param("amount", amount)
                 .param("note", note, Types.VARCHAR)
                 .param("frequency", frequency.name())
@@ -164,12 +167,12 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
         return value == null ? null : value.toInstant();
     }
 
-    private static RecipientRef recipient(ResultSet rs) throws SQLException {
+    private RecipientRef recipient(ResultSet rs) throws SQLException {
         String bankCode = rs.getString("recipient_bank_code");
         return new RecipientRef(
                 RecipientRef.Type.valueOf(rs.getString("recipient_type")),
                 bankCode == null ? null : bankCode.trim(),
-                rs.getString("recipient_value"));
+                cipher.decrypt(rs.getString("recipient_value")));
     }
 
     private ScheduledTransfer map(ResultSet rs, int rowNum) throws SQLException {

@@ -50,8 +50,8 @@ class TableOwnershipTest {
      */
     private static final String READ_MODEL = "JdbcAdminQueryRepository.java";
 
-    /** Fills every module with demo data in the dev profile, so it writes to all of them. */
-    private static final String DEV_SEEDER = "DevDataSeeder.java";
+    /** The seeder fills every module with demo data; the migration changes several modules, like the SQL ones do. */
+    private static final Set<String> EXEMPT = Set.of("DevDataSeeder.java", "EncryptRecipientNumbersMigration.java");
 
     private static final Pattern COMMENTS = Pattern.compile("(?s:/\\*.*?\\*/)|(?m:^\\s*(?://|--).*$)");
     private static final Pattern READ = tableAfter("FROM|JOIN");
@@ -84,7 +84,7 @@ class TableOwnershipTest {
         Set<String> allTables =
                 OWNED_TABLES.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
         return files(SOURCES, ".java")
-                .filter(file -> !file.endsWith(DEV_SEEDER) && !exempt.test(file))
+                .filter(file -> !EXEMPT.contains(file.getFileName().toString()) && !exempt.test(file))
                 .flatMap(file -> {
                     String module = SOURCES.relativize(file).getName(0).toString();
                     Set<String> own = OWNED_TABLES.getOrDefault(module, Set.of());

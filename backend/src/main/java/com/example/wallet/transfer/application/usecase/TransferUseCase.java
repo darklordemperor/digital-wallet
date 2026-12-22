@@ -15,6 +15,7 @@ import com.example.wallet.recipient.api.ResolvedRecipient;
 import com.example.wallet.recipient.api.SelfTransferNotAllowedException;
 import com.example.wallet.shared.application.observability.TrackExecutionTime;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
+import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
@@ -48,6 +49,7 @@ public class TransferUseCase implements TransferExecution {
     private final DailyTransferLimitPolicy dailyTransferLimitPolicy;
     private final RecipientDirectory recipientDirectory;
     private final TransferOtpService transferOtpService;
+    private final PersonalDataCipher personalDataCipher;
 
     public TransferUseCase(
             UserDirectory userDirectory,
@@ -59,7 +61,9 @@ public class TransferUseCase implements TransferExecution {
             WalletMetrics walletMetrics,
             DailyTransferLimitPolicy dailyTransferLimitPolicy,
             RecipientDirectory recipientDirectory,
-            TransferOtpService transferOtpService) {
+            TransferOtpService transferOtpService,
+            PersonalDataCipher personalDataCipher) {
+        this.personalDataCipher = personalDataCipher;
         this.transferOtpService = transferOtpService;
         this.dailyTransferLimitPolicy = dailyTransferLimitPolicy;
         this.recipientDirectory = recipientDirectory;
@@ -129,8 +133,9 @@ public class TransferUseCase implements TransferExecution {
         String canonicalNote = normalizedNote != null ? normalizedNote : "";
         // Email keeps its original hash format so keys used before alias support still replay correctly.
         String recipientKey = recipient.type() == RecipientRef.Type.EMAIL ? recipient.value() : recipient.canonical();
-        String requestHash = RequestHashUtil.sha256Hex(
-                "TRANSFER|" + recipientKey + "|" + amount.toPlainString() + "|" + canonicalNote);
+        // Keyed, because the amount and note are readable in the same row: a plain hash would give the number away.
+        String requestHash = personalDataCipher.index(RequestHashUtil.sha256Hex(
+                "TRANSFER|" + recipientKey + "|" + amount.toPlainString() + "|" + canonicalNote));
 
         UserAccount senderUser = userDirectory
                 .findById(senderUserId)
