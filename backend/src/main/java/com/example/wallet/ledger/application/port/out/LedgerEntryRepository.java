@@ -1,5 +1,6 @@
 package com.example.wallet.ledger.application.port.out;
 
+import com.example.wallet.ledger.api.LedgerTotals.Totals;
 import com.example.wallet.ledger.domain.model.HistoryEntry;
 import com.example.wallet.ledger.domain.model.LedgerEntry;
 import com.example.wallet.shared.domain.model.HistoryCursor;
@@ -34,6 +35,9 @@ public interface LedgerEntryRepository {
      */
     List<HistoryEntry> findTransactionsBefore(
             UUID walletId, Instant from, Instant to, String entryType, HistoryCursor after, int limit);
+
+    /** Totals from {@code start} (inclusive) to {@code end} (exclusive). */
+    Totals sumBetween(UUID walletId, Instant start, Instant end);
 
     /** Streams matching rows newest first to {@code consumer}, at most {@code maxRows}; returns rows streamed. */
     int streamTransactions(

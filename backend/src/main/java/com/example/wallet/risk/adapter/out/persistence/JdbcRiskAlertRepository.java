@@ -5,9 +5,7 @@ import com.example.wallet.risk.application.port.out.RiskAlertRepository;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,11 +16,10 @@ import org.springframework.stereotype.Repository;
 public class JdbcRiskAlertRepository implements RiskAlertRepository {
 
     private static final String SELECT = """
-            SELECT ra.id, ra.user_id, u.email AS user_email, ra.wallet_id, ra.transfer_id,
+            SELECT ra.id, ra.user_id, ra.wallet_id, ra.transfer_id,
                    ra.rule_code, ra.severity, ra.summary, ra.status, ra.resolved_by,
                    ra.resolved_at, ra.created_at
             FROM risk_alerts ra
-            JOIN users u ON u.id = ra.user_id
             """;
 
     private final JdbcClient jdbcClient;
@@ -45,22 +42,6 @@ public class JdbcRiskAlertRepository implements RiskAlertRepository {
                 .param("severity", severity)
                 .param("summary", summary)
                 .update();
-    }
-
-    @Override
-    public long countTransfersBetween(UUID fromWalletId, Instant from, Instant to) {
-        // Uses idx on transfers(from_wallet_id, created_at) from V6.
-        Long count = jdbcClient
-                .sql("""
-                        SELECT COUNT(*) FROM transfers
-                        WHERE from_wallet_id = :walletId AND created_at >= :from AND created_at <= :to
-                        """)
-                .param("walletId", fromWalletId)
-                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
-                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
-                .query(Long.class)
-                .single();
-        return count != null ? count : 0L;
     }
 
     @Override
@@ -112,7 +93,7 @@ public class JdbcRiskAlertRepository implements RiskAlertRepository {
         return new RiskAlert(
                 rs.getObject("id", UUID.class),
                 rs.getObject("user_id", UUID.class),
-                rs.getString("user_email"),
+                null,
                 rs.getObject("wallet_id", UUID.class),
                 rs.getObject("transfer_id", UUID.class),
                 rs.getString("rule_code"),

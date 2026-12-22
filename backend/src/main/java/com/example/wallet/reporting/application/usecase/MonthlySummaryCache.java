@@ -1,7 +1,7 @@
 package com.example.wallet.reporting.application.usecase;
 
+import com.example.wallet.ledger.api.LedgerTotals;
 import com.example.wallet.reporting.api.MonthlySummaryEviction;
-import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;
 import com.example.wallet.reporting.domain.model.MonthlySummary;
 import com.example.wallet.shared.domain.model.BangkokMonth;
 import java.time.Clock;
@@ -20,25 +20,25 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class MonthlySummaryCache implements MonthlySummaryEviction {
 
-    private final MonthlySummaryRepository repository;
+    private final LedgerTotals ledgerTotals;
     private final Clock clock;
 
-    public MonthlySummaryCache(MonthlySummaryRepository repository, Clock clock) {
-        this.repository = repository;
+    public MonthlySummaryCache(LedgerTotals ledgerTotals, Clock clock) {
+        this.ledgerTotals = ledgerTotals;
         this.clock = clock;
     }
 
     @Cacheable(cacheNames = CACHE, key = "#walletId + ':' + #month.month()")
     @Transactional(readOnly = true)
     public MonthlySummary get(UUID walletId, BangkokMonth month) {
-        return repository.summarize(walletId, month, clock.instant());
+        return MonthlySummary.of(walletId, month, ledgerTotals, clock.instant());
     }
 
     /** Recomputes from the ledger and overwrites the cached entry. */
     @CachePut(cacheNames = CACHE, key = "#walletId + ':' + #month.month()")
     @Transactional(readOnly = true)
     public MonthlySummary refresh(UUID walletId, BangkokMonth month) {
-        return repository.summarize(walletId, month, clock.instant());
+        return MonthlySummary.of(walletId, month, ledgerTotals, clock.instant());
     }
 
     @Override

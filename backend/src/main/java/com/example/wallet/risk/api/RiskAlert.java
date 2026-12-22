@@ -15,4 +15,21 @@ public record RiskAlert(
         String status,
         UUID resolvedBy,
         Instant resolvedAt,
-        Instant createdAt) {}
+        Instant createdAt) {
+
+    public RiskAlert withUserEmail(String email) {
+        return new RiskAlert(
+                id,
+                userId,
+                email,
+                walletId,
+                transferId,
+                ruleCode,
+                severity,
+                summary,
+                status,
+                resolvedBy,
+                resolvedAt,
+                createdAt);
+    }
+}

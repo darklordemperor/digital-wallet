@@ -1,5 +1,6 @@
 package com.example.wallet.ledger.adapter.out.persistence;
 
+import com.example.wallet.ledger.api.LedgerTotals.Totals;
 import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
 import com.example.wallet.ledger.domain.model.HistoryEntry;
 import com.example.wallet.ledger.domain.model.LedgerEntry;
@@ -169,6 +170,28 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
             count[0]++;
         });
         return count[0];
+    }
+
+    @Override
+    public Totals sumBetween(UUID walletId, Instant start, Instant end) {
+        return jdbcClient
+                .sql("""
+                        SELECT COALESCE(SUM(amount) FILTER (WHERE direction = 'CREDIT'), 0) AS total_in,
+                               COALESCE(SUM(amount) FILTER (WHERE direction = 'DEBIT'), 0)  AS total_out,
+                               COALESCE(SUM(amount) FILTER (WHERE entry_type = 'TOPUP'), 0) AS topups,
+                               COUNT(*) AS entry_count
+                        FROM ledger_entries
+                        WHERE wallet_id = :walletId AND created_at >= :start AND created_at < :end
+                        """)
+                .param("walletId", walletId)
+                .param("start", OffsetDateTime.ofInstant(start, ZoneOffset.UTC))
+                .param("end", OffsetDateTime.ofInstant(end, ZoneOffset.UTC))
+                .query((rs, rowNum) -> new Totals(
+                        rs.getBigDecimal("total_in"),
+                        rs.getBigDecimal("total_out"),
+                        rs.getBigDecimal("topups"),
+                        rs.getLong("entry_count")))
+                .single();
     }
 
     private static String buildTransactionFilter(

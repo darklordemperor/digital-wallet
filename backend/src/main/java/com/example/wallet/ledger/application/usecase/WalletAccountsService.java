@@ -35,6 +35,11 @@ public class WalletAccountsService implements WalletAccounts {
     }
 
     @Override
+    public List<UUID> findIdsAfter(UUID afterId, int limit) {
+        return walletRepository.findIdsAfter(afterId, limit);
+    }
+
+    @Override
     public Optional<Wallet> lock(UUID walletId) {
         return walletRepository.findByIdForUpdate(walletId);
     }

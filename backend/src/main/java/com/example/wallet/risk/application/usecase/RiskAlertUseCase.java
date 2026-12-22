@@ -2,6 +2,8 @@ package com.example.wallet.risk.application.usecase;
 
 import com.example.wallet.audit.api.AuditLog;
 import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.identity.api.UserAccount;
+import com.example.wallet.identity.api.UserDirectory;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.ledger.api.WalletStatusControl;
 import com.example.wallet.risk.api.RiskAlert;
@@ -9,10 +11,13 @@ import com.example.wallet.risk.api.RiskAlerts;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.PagedResult;
+import com.example.wallet.transfer.api.TransferActivity;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -32,6 +37,8 @@ public class RiskAlertUseCase implements RiskAlerts {
     private final WalletStatusControl walletStatusControl;
     private final AuditTrail auditTrail;
     private final WalletAccounts walletAccounts;
+    private final TransferActivity transferActivity;
+    private final UserDirectory userDirectory;
     private final BigDecimal defaultDailyLimit;
 
     public RiskAlertUseCase(
@@ -39,11 +46,15 @@ public class RiskAlertUseCase implements RiskAlerts {
             WalletStatusControl walletStatusControl,
             AuditTrail auditTrail,
             WalletAccounts walletAccounts,
+            TransferActivity transferActivity,
+            UserDirectory userDirectory,
             @Value("${wallet.transfer.daily-limit:50000.00}") BigDecimal defaultDailyLimit) {
         this.riskAlertRepository = riskAlertRepository;
         this.walletStatusControl = walletStatusControl;
         this.auditTrail = auditTrail;
         this.walletAccounts = walletAccounts;
+        this.transferActivity = transferActivity;
+        this.userDirectory = userDirectory;
         this.defaultDailyLimit = defaultDailyLimit;
     }
 
@@ -69,8 +80,8 @@ public class RiskAlertUseCase implements RiskAlerts {
                             + effectiveLimit.toPlainString() + " THB).");
         }
 
-        long recentCount = riskAlertRepository.countTransfersBetween(
-                senderWalletId, occurredAt.minus(VELOCITY_WINDOW), occurredAt);
+        long recentCount =
+                transferActivity.countSentBetween(senderWalletId, occurredAt.minus(VELOCITY_WINDOW), occurredAt);
         if (recentCount >= VELOCITY_BURST_COUNT) {
             riskAlertRepository.insert(
                     senderUserId,
@@ -87,7 +98,21 @@ public class RiskAlertUseCase implements RiskAlerts {
     public PagedResult<RiskAlert> list(String status, int page, int size) {
         String normalized =
                 (status == null || status.isBlank()) ? null : status.trim().toUpperCase(Locale.ROOT);
-        return riskAlertRepository.findByStatus(normalized, page, size);
+        PagedResult<RiskAlert> alerts = riskAlertRepository.findByStatus(normalized, page, size);
+        return new PagedResult<>(
+                withEmails(alerts.items()), alerts.page(), alerts.size(), alerts.totalElements(), alerts.totalPages());
+    }
+
+    private List<RiskAlert> withEmails(List<RiskAlert> alerts) {
+        Map<UUID, UserAccount> users = userDirectory.findByIds(
+                alerts.stream().map(RiskAlert::userId).distinct().toList());
+        return alerts.stream()
+                .map(alert -> alert.withUserEmail(users.get(alert.userId()).email()))
+                .toList();
+    }
+
+    private RiskAlert withEmail(RiskAlert alert) {
+        return withEmails(List.of(alert)).getFirst();
     }
 
     @Override
@@ -97,11 +122,11 @@ public class RiskAlertUseCase implements RiskAlerts {
                 .findById(alertId)
                 .orElseThrow(() -> new ResourceNotFoundException("RISK_ALERT_NOT_FOUND", "Risk alert not found."));
         if (!"OPEN".equals(alert.status())) {
-            return alert;
+            return withEmail(alert);
         }
         RiskAlert resolved = riskAlertRepository.resolve(alertId, "DISMISSED", adminUserId);
         auditTrail.record(new AuditLog(adminUserId, "RISK_ALERT_DISMISSED", "RISK_ALERT", alertId, requestId, "{}"));
-        return resolved;
+        return withEmail(resolved);
     }
 
     @Override
@@ -114,6 +139,6 @@ public class RiskAlertUseCase implements RiskAlerts {
                 adminUserId, alert.walletId(), "FROZEN", "Frozen via risk alert " + alert.ruleCode(), requestId);
         RiskAlert resolved = riskAlertRepository.resolve(alertId, "ACTIONED", adminUserId);
         auditTrail.record(new AuditLog(adminUserId, "RISK_ALERT_ACTIONED", "RISK_ALERT", alertId, requestId, "{}"));
-        return resolved;
+        return withEmail(resolved);
     }
 }

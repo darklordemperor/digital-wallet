@@ -2,13 +2,13 @@ package com.example.wallet.reporting.application.usecase;
 
 import com.example.wallet.identity.api.UserAccount;
 import com.example.wallet.identity.api.UserDirectory;
+import com.example.wallet.ledger.api.LedgerTotals;
 import com.example.wallet.ledger.api.TransactionHistory;
 import com.example.wallet.ledger.api.TransactionItem;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.notification.api.UserNotifier;
 import com.example.wallet.reporting.application.port.out.MonthlyStatementRepository;
-import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;
 import com.example.wallet.reporting.domain.model.MonthlyStatement;
 import com.example.wallet.reporting.domain.model.MonthlySummary;
 import com.example.wallet.reporting.domain.model.StatementDraft;
@@ -35,7 +35,7 @@ public class MonthlyStatementService {
 
     private final WalletAccounts walletAccounts;
     private final UserDirectory userDirectory;
-    private final MonthlySummaryRepository summaryRepository;
+    private final LedgerTotals ledgerTotals;
     private final TransactionHistory transactionHistory;
     private final MonthlyStatementRepository statementRepository;
     private final UserNotifier userNotifier;
@@ -44,14 +44,14 @@ public class MonthlyStatementService {
     public MonthlyStatementService(
             WalletAccounts walletAccounts,
             UserDirectory userDirectory,
-            MonthlySummaryRepository summaryRepository,
+            LedgerTotals ledgerTotals,
             TransactionHistory transactionHistory,
             MonthlyStatementRepository statementRepository,
             UserNotifier userNotifier,
             Clock clock) {
         this.walletAccounts = walletAccounts;
         this.userDirectory = userDirectory;
-        this.summaryRepository = summaryRepository;
+        this.ledgerTotals = ledgerTotals;
         this.transactionHistory = transactionHistory;
         this.statementRepository = statementRepository;
         this.userNotifier = userNotifier;
@@ -67,7 +67,7 @@ public class MonthlyStatementService {
         if (statementRepository.exists(walletId, month.month())) {
             return Optional.empty();
         }
-        MonthlySummary summary = summaryRepository.summarize(walletId, month, clock.instant());
+        MonthlySummary summary = MonthlySummary.of(walletId, month, ledgerTotals, clock.instant());
         if (summary.entryCount() == 0) {
             return Optional.empty();
         }

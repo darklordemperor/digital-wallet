@@ -34,6 +34,9 @@ public interface TransferRepository {
     /** Sum of completed (not reversed) transfers sent by the wallet at or after {@code since}; zero when none. */
     BigDecimal sumOutgoingSince(UUID fromWalletId, Instant since);
 
+    /** Transfers sent in {@code [from, to]}, both inclusive. */
+    long countSentBetween(UUID fromWalletId, Instant from, Instant to);
+
     /** For reconciliation: rows in id order after {@code afterId}; null starts from the first one. */
     List<Movement> findMovementsAfter(UUID afterId, int limit);
 

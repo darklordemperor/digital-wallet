@@ -136,6 +136,22 @@ public class JdbcTransferRepository implements TransferRepository {
     }
 
     @Override
+    public long countSentBetween(UUID fromWalletId, Instant from, Instant to) {
+        // Uses idx_transfers_from_wallet_created.
+        return jdbcClient
+                .sql("""
+                        SELECT COUNT(*)
+                        FROM transfers
+                        WHERE from_wallet_id = :walletId AND created_at >= :from AND created_at <= :to
+                        """)
+                .param("walletId", fromWalletId)
+                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
+                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
+                .query(Long.class)
+                .single();
+    }
+
+    @Override
     public List<Movement> findMovementsAfter(UUID afterId, int limit) {
         return jdbcClient
                 .sql("""

@@ -142,6 +142,22 @@ public class JdbcWalletRepository implements WalletRepository {
     }
 
     @Override
+    public List<UUID> findIdsAfter(UUID afterId, int limit) {
+        return jdbcClient
+                .sql("""
+                        SELECT id
+                        FROM wallets
+                        WHERE (:afterId::uuid IS NULL OR id > :afterId::uuid)
+                        ORDER BY id
+                        LIMIT :limit
+                        """)
+                .param("afterId", afterId, java.sql.Types.OTHER)
+                .param("limit", limit)
+                .query(UUID.class)
+                .list();
+    }
+
+    @Override
     public Optional<BigDecimal> findDailyTransferLimit(UUID walletId) {
         return jdbcClient
                 .sql("SELECT daily_transfer_limit FROM wallets WHERE id = :id AND daily_transfer_limit IS NOT NULL")

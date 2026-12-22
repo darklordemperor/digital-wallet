@@ -18,6 +18,9 @@ public interface WalletAccounts {
 
     Optional<Wallet> findByUserId(UUID userId);
 
+    /** Wallet ids in ascending order, after {@code afterId}; null starts from the first one. */
+    List<UUID> findIdsAfter(UUID afterId, int limit);
+
     Optional<Wallet> lock(UUID walletId);
 
     Optional<Wallet> lockByUserId(UUID userId);

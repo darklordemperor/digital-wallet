@@ -5,8 +5,11 @@ import com.example.wallet.identity.api.UserDirectory;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.identity.domain.model.UserProfile;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /** Gives other modules the user's public fields only. */
@@ -22,6 +25,12 @@ public class UserDirectoryService implements UserDirectory {
     @Override
     public Optional<UserAccount> findById(UUID userId) {
         return userRepository.findById(userId).map(UserDirectoryService::toAccount);
+    }
+
+    @Override
+    public Map<UUID, UserAccount> findByIds(Collection<UUID> userIds) {
+        return userRepository.findByIds(userIds).stream()
+                .collect(Collectors.toMap(User::id, UserDirectoryService::toAccount));
     }
 
     @Override

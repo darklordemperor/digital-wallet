@@ -35,7 +35,7 @@ class ModuleArchitectureTest {
             entry("recipient", List.of("shared", "audit", "ledger", "identity")),
             entry("payment", List.of("shared", "audit", "ledger", "identity", "notification")),
             entry("transfer", List.of("shared", "audit", "ledger", "identity", "notification", "recipient")),
-            entry("risk", List.of("shared", "audit", "ledger")),
+            entry("risk", List.of("shared", "audit", "ledger", "identity", "transfer")),
             entry("scheduling", List.of("shared", "audit", "identity", "recipient", "transfer")),
             entry("reporting", List.of("shared", "audit", "ledger", "identity", "notification")),
             entry("admin", List.of("shared", "audit", "ledger", "payment", "transfer", "risk", "reporting")));

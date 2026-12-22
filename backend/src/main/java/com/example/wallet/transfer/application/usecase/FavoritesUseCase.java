@@ -7,7 +7,6 @@ import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
 import com.example.wallet.transfer.application.port.out.FavoriteTransferRepository;
-import com.example.wallet.transfer.application.port.out.TransferReceiptRepository;
 import com.example.wallet.transfer.domain.model.FavoriteTransfer;
 import com.example.wallet.transfer.domain.model.TransferReceiptRow;
 import java.util.List;
@@ -22,13 +21,11 @@ public class FavoritesUseCase {
     public static final int MAX_FAVORITES = 10;
 
     private final FavoriteTransferRepository favorites;
-    private final TransferReceiptRepository transfers;
+    private final TransferParties transfers;
     private final RecipientDirectory recipientDirectory;
 
     public FavoritesUseCase(
-            FavoriteTransferRepository favorites,
-            TransferReceiptRepository transfers,
-            RecipientDirectory recipientDirectory) {
+            FavoriteTransferRepository favorites, TransferParties transfers, RecipientDirectory recipientDirectory) {
         this.favorites = favorites;
         this.transfers = transfers;
         this.recipientDirectory = recipientDirectory;

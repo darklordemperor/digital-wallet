@@ -1,13 +1,12 @@
 package com.example.wallet.reporting.adapter.in.batch;
 
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.reporting.adapter.in.web.StatementPdfWriter;
 import com.example.wallet.reporting.application.usecase.MonthlyStatementService;
 import com.example.wallet.reporting.domain.model.MonthlyStatement;
 import com.example.wallet.shared.domain.model.BangkokMonth;
 import java.time.YearMonth;
-import java.util.Map;
 import java.util.UUID;
-import javax.sql.DataSource;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
@@ -16,9 +15,6 @@ import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.item.ItemProcessor;
 import org.springframework.batch.infrastructure.item.ItemWriter;
-import org.springframework.batch.infrastructure.item.database.JdbcPagingItemReader;
-import org.springframework.batch.infrastructure.item.database.Order;
-import org.springframework.batch.infrastructure.item.database.builder.JdbcPagingItemReaderBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,7 +45,7 @@ public class MonthlyStatementJobConfig {
     Step monthlyStatementStep(
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
-            JdbcPagingItemReader<UUID> statementWalletReader,
+            WalletIdReader statementWalletReader,
             ItemProcessor<UUID, MonthlyStatement> statementProcessor,
             ItemWriter<MonthlyStatement> statementWriter) {
         return new StepBuilder("monthlyStatementStep", jobRepository)
@@ -67,17 +63,8 @@ public class MonthlyStatementJobConfig {
 
     @Bean
     @StepScope
-    JdbcPagingItemReader<UUID> statementWalletReader(DataSource dataSource) throws Exception {
-        return new JdbcPagingItemReaderBuilder<UUID>()
-                .name("statementWalletReader")
-                .dataSource(dataSource)
-                .selectClause("SELECT id")
-                .fromClause("FROM wallets")
-                .sortKeys(Map.of("id", Order.ASCENDING))
-                .rowMapper((rs, rowNum) -> rs.getObject("id", UUID.class))
-                .pageSize(CHUNK_SIZE)
-                .saveState(true)
-                .build();
+    WalletIdReader statementWalletReader(WalletAccounts walletAccounts) {
+        return new WalletIdReader(walletAccounts, CHUNK_SIZE);
     }
 
     @Bean

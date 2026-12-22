@@ -24,6 +24,9 @@ public interface WalletRepository {
 
     Optional<Wallet> findById(UUID walletId);
 
+    /** Wallet ids in ascending order, after {@code afterId}; null starts from the first one. */
+    List<UUID> findIdsAfter(UUID afterId, int limit);
+
     Optional<BigDecimal> findDailyTransferLimit(UUID walletId);
 
     /** {@code null} clears the override so the application default applies. */

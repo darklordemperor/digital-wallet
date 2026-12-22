@@ -1,8 +1,8 @@
 package com.example.wallet.transfer.application.usecase;
 
+import com.example.wallet.ledger.api.LedgerPosting;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
-import com.example.wallet.transfer.application.port.out.TransferReceiptRepository;
 import com.example.wallet.transfer.domain.model.TransferReceiptRow;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -15,10 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class GetTransferReceiptUseCase {
 
-    private final TransferReceiptRepository repository;
+    private final TransferParties transfers;
+    private final LedgerPosting ledgerPosting;
 
-    public GetTransferReceiptUseCase(TransferReceiptRepository repository) {
-        this.repository = repository;
+    public GetTransferReceiptUseCase(TransferParties transfers, LedgerPosting ledgerPosting) {
+        this.transfers = transfers;
+        this.ledgerPosting = ledgerPosting;
     }
 
     public enum Role {
@@ -49,7 +51,7 @@ public class GetTransferReceiptUseCase {
 
     @Transactional(readOnly = true)
     public Receipt get(UUID viewerUserId, UUID transferId) {
-        TransferReceiptRow row = repository
+        TransferReceiptRow row = transfers
                 .find(transferId)
                 .filter(r -> r.senderUserId().equals(viewerUserId)
                         || r.recipientUserId().equals(viewerUserId))
@@ -76,7 +78,9 @@ public class GetTransferReceiptUseCase {
                 display,
                 type,
                 row.recipientBankCode(),
-                repository.balanceAfter(row.transferId(), viewerWallet).orElse(null));
+                ledgerPosting
+                        .findBalanceAfterTransfer(row.transferId(), viewerWallet)
+                        .orElse(null));
     }
 
     /** Short human reference: the last 12 hex digits of the (time-ordered) transfer id. */

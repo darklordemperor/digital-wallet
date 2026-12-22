@@ -8,11 +8,11 @@ import static org.mockito.Mockito.doAnswer;
 
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.api.LedgerTotals;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.reporting.adapter.in.batch.StatementJobRunner;
-import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;
 import com.example.wallet.reporting.application.usecase.MonthlyStatementService;
 import com.example.wallet.reporting.domain.model.MonthlyStatement;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
@@ -47,7 +47,7 @@ class MonthlyStatementJobIntegrationTest {
     private MonthlyStatementService service;
 
     @MockitoSpyBean
-    private MonthlySummaryRepository summaryRepository;
+    private LedgerTotals ledgerTotals;
 
     @Autowired
     private TopupUseCase topupUseCase;
@@ -83,8 +83,8 @@ class MonthlyStatementJobIntegrationTest {
                     }
                     return invocation.callRealMethod();
                 })
-                .when(summaryRepository)
-                .summarize(eq(bobWallet.id()), any(), any());
+                .when(ledgerTotals)
+                .between(eq(bobWallet.id()), any(), any());
 
         JobExecution failed = runner.run(month.month());
         assertThat(failed.getStatus()).isEqualTo(BatchStatus.FAILED);

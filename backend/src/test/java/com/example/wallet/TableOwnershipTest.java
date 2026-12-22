@@ -50,19 +50,6 @@ class TableOwnershipTest {
      */
     private static final String READ_MODEL = "JdbcAdminQueryRepository.java";
 
-    /**
-     * Reads of another module's table that are still there, as "module -> table". The list must match the code exactly,
-     * so a new one fails the build and a removed one has to be deleted here.
-     */
-    private static final Set<String> KNOWN_FOREIGN_READS = Set.of(
-            "reporting -> ledger_entries",
-            "reporting -> wallets",
-            "risk -> transfers",
-            "risk -> users",
-            "transfer -> ledger_entries",
-            "transfer -> users",
-            "transfer -> wallets");
-
     /** Fills every module with demo data in the dev profile, so it writes to all of them. */
     private static final String DEV_SEEDER = "DevDataSeeder.java";
 
@@ -89,9 +76,8 @@ class TableOwnershipTest {
     }
 
     @Test
-    void modulesShouldOnlyReadTheirOwnTablesExceptTheKnownOnes() {
-        assertThat(foreignTables(READ, file -> file.endsWith(READ_MODEL)))
-                .containsExactlyInAnyOrderElementsOf(KNOWN_FOREIGN_READS);
+    void modulesShouldOnlyReadTheirOwnTables() {
+        assertThat(foreignTables(READ, file -> file.endsWith(READ_MODEL))).isEmpty();
     }
 
     private static Set<String> foreignTables(Pattern pattern, Predicate<Path> exempt) {
