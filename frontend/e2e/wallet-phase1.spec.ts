@@ -42,7 +42,7 @@ test.describe('Digital Wallet Phase 1 E2E', () => {
     // 2. Top up 1,000.00 THB on Dashboard
     await page.getByLabel('Amount (THB)').fill('1000');
     await page.getByRole('button', { name: /top up now/i }).click();
-    await expect(page.getByText(/credited 1000\.00 thb/i)).toBeVisible();
+    await expect(page.getByText(/credited 1,000\.00 thb/i)).toBeVisible();
     await expect(page.getByText('1,000.00').first()).toBeVisible();
 
     // 3. Transfer 250.50 THB to recipient with Confirm step
@@ -101,10 +101,10 @@ test.describe('Digital Wallet Phase 1 E2E', () => {
       .getByRole('group', { name: /filter by type/i })
       .getByRole('button', { name: 'Top Up' })
       .click();
-    await expect(page.getByText(/showing 1 of 1/i)).toBeVisible();
+    await expect(page.getByText(/showing 1 transaction/i)).toBeVisible();
 
     await page.getByRole('button', { name: 'Reset' }).click();
-    await expect(page.getByText(/showing 2 of 2/i)).toBeVisible();
+    await expect(page.getByText(/showing 2 transactions/i)).toBeVisible();
   });
 
   test('renders mobile bottom navigation and stacked layout cleanly on small viewports', async ({

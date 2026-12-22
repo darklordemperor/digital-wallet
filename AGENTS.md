@@ -30,6 +30,15 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
 5. Never log passwords, raw JWTs, or raw refresh tokens.
 6. All API errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
 
+## Frontend Architecture Rules (Enforced by the ESLint rule `architecture/boundaries`)
+Full guide: [docs/frontend-architecture.md](./docs/frontend-architecture.md). Pattern follows the AIS Flutter modules (Entity, Repository, UseCase, Either, Adapter, injection).
+1. Flow: `Component -> Facade (adapter, data-access/) -> UseCase (domain/usecases) -> Repository interface (domain/repositories) -> RepositoryImpl (data/repositories) -> core/api service -> REST`.
+2. Layers in `frontend/src/app`: `domain/` imports only `domain` and no `@angular/*`; `data/` imports `data`, `domain`, `core`; `core/` imports `core`, `domain`; `shared/`, `layout/` and `features/<x>/` import `core`, `shared`, `domain` (a feature never imports another feature; nothing but the composition root imports `data/`).
+3. Only `data/` (plus `core`, the composition root and spec files) may import `core/api`. UI code (features, shared, layout) uses domain entities, never `core/models` DTOs; the `auth` feature is the only exception (session and tokens are core infrastructure).
+4. A new backend call: DTO in `core/models` + method in `core/api` -> entity in `domain/entities` -> repository method + `RepositoryImpl` and mapper -> one thin use case -> register it in `injection.ts` (admin area: `injection.admin.ts`) -> facade method. Repositories never error their Observable: they emit `Either<FailureEntity, Entity>`; facades unwrap with `foldOrThrow()`.
+5. Containers own state; `ui/` components are presentational (`input()` / `model()` / `output()`, no service injection); screen rules live as pure functions in `features/<x>/domain/`.
+6. Unit tests get the domain providers from `src/test-providers.ts` (angular.json `providersFile`); specs mock at the `core/api` boundary.
+
 ## Non-Negotiable Money & Transfer Rules
 1. Money is always `NUMERIC(19,2)` / `BigDecimal` (normalized to scale 2). `wallets.balance >= 0`, amounts `> 0`.
 2. Take the acting user/sender from the JWT (`@AuthenticationPrincipal AuthenticatedUser`), never from the request body. Reject self-transfer.
@@ -48,5 +57,5 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
 - **API contract stability**: Keep request/response JSON shapes aligned with `PROGRESS.md` and Swagger/OpenAPI annotations. If a contract changes, update backend DTOs, tests, frontend models, and `PROGRESS.md` together.
 - **Definition of Done before handoff**:
   - Backend: `.\mvnw.cmd spotless:apply checkstyle:check verify` (Windows) or `./mvnw spotless:apply checkstyle:check verify` (Linux/macOS) must exit 0 with all ArchUnit and Testcontainers tests passing.
-  - Frontend: `npm run lint`, `npm run format:check`, `npm test -- --watch=false`, and `npm run build` must exit 0.
+  - Frontend: `npm run lint` (includes `architecture/boundaries`), `npm run format:check`, `npm run api:check`, `npm test -- --watch=false`, and `npm run build` must exit 0; after changing i18n markers also `npm run i18n:th`.
   - Update `PROGRESS.md` with newly completed items and latest verification results.
