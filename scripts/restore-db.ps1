@@ -66,7 +66,9 @@ UNION ALL SELECT 'ledger_entries', count(*) FROM ledger_entries
 UNION ALL SELECT 'transfers', count(*) FROM transfers
 UNION ALL SELECT 'topups', count(*) FROM topups;
 "@
-$rows = docker exec $Container psql -U $User -d $TargetDatabase -At -F '=' -c $checkSql
+# Tables are in one schema per module since V20; older backups have them all in public.
+$searchPath = 'PGOPTIONS=-c search_path=ledger,identity,transfer,payment,public'
+$rows = docker exec -e $searchPath $Container psql -U $User -d $TargetDatabase -At -F '=' -c $checkSql
 if ($LASTEXITCODE -ne 0) { throw 'verification query failed' }
 $rows | ForEach-Object { Write-Host "  $_" }
 

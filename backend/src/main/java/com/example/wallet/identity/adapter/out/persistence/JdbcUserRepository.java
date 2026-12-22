@@ -31,7 +31,7 @@ public class JdbcUserRepository implements UserRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, email, password_hash, full_name, role, created_at, updated_at
-                        FROM users
+                        FROM identity.users
                         WHERE email = :email
                         """)
                 .param("email", normalizedEmail)
@@ -43,7 +43,7 @@ public class JdbcUserRepository implements UserRepository {
     public Optional<User> findById(UUID id) {
         return jdbcClient.sql("""
                         SELECT id, email, password_hash, full_name, role, created_at, updated_at
-                        FROM users
+                        FROM identity.users
                         WHERE id = :id
                         """).param("id", id).query(this::mapUser).optional();
     }
@@ -55,7 +55,7 @@ public class JdbcUserRepository implements UserRepository {
         }
         return jdbcClient.sql("""
                         SELECT id, email, password_hash, full_name, role, created_at, updated_at
-                        FROM users
+                        FROM identity.users
                         WHERE id IN (:ids)
                         """).param("ids", ids).query(this::mapUser).list();
     }
@@ -69,7 +69,7 @@ public class JdbcUserRepository implements UserRepository {
         try {
             return jdbcClient
                     .sql("""
-                            INSERT INTO users (email, password_hash, full_name, first_name, last_name)
+                            INSERT INTO identity.users (email, password_hash, full_name, first_name, last_name)
                             VALUES (:email, :passwordHash, :fullName, :firstName, :lastName)
                             RETURNING id, email, password_hash, full_name, role, created_at, updated_at
                             """)
@@ -88,7 +88,7 @@ public class JdbcUserRepository implements UserRepository {
     @Override
     public Optional<Instant> findLockedUntil(UUID userId) {
         return jdbcClient
-                .sql("SELECT locked_until FROM users WHERE id = :id AND locked_until IS NOT NULL")
+                .sql("SELECT locked_until FROM identity.users WHERE id = :id AND locked_until IS NOT NULL")
                 .param("id", userId)
                 .query((rs, rowNum) ->
                         rs.getObject("locked_until", OffsetDateTime.class).toInstant())
@@ -100,7 +100,7 @@ public class JdbcUserRepository implements UserRepository {
         // The counter only returns to 0 on the increment that reaches maxAttempts, so 0 means "locked now".
         Integer newCount = jdbcClient
                 .sql("""
-                        UPDATE users
+                        UPDATE identity.users
                         SET failed_login_count = CASE
                                 WHEN failed_login_count + 1 >= :maxAttempts THEN 0
                                 ELSE failed_login_count + 1
@@ -123,7 +123,7 @@ public class JdbcUserRepository implements UserRepository {
     @Override
     public void resetFailedLogins(UUID userId) {
         jdbcClient.sql("""
-                        UPDATE users
+                        UPDATE identity.users
                         SET failed_login_count = 0, locked_until = NULL
                         WHERE id = :id AND (failed_login_count > 0 OR locked_until IS NOT NULL)
                         """).param("id", userId).update();
@@ -132,7 +132,7 @@ public class JdbcUserRepository implements UserRepository {
     @Override
     public void updatePasswordHash(UUID userId, String passwordHash) {
         jdbcClient
-                .sql("UPDATE users SET password_hash = :passwordHash, updated_at = NOW() WHERE id = :id")
+                .sql("UPDATE identity.users SET password_hash = :passwordHash, updated_at = NOW() WHERE id = :id")
                 .param("id", userId)
                 .param("passwordHash", passwordHash)
                 .update();
@@ -142,7 +142,7 @@ public class JdbcUserRepository implements UserRepository {
     public Optional<UserProfile> findProfileById(UUID userId) {
         return jdbcClient.sql("""
                         SELECT id, email, first_name, last_name, nickname, full_name, avatar_url
-                        FROM users
+                        FROM identity.users
                         WHERE id = :id
                         """).param("id", userId).query(this::mapProfile).optional();
     }
@@ -152,7 +152,7 @@ public class JdbcUserRepository implements UserRepository {
             UUID userId, String firstName, String lastName, String nickname, String fullName, String avatarUrl) {
         return jdbcClient
                 .sql("""
-                        UPDATE users
+                        UPDATE identity.users
                         SET first_name = :firstName,
                             last_name = :lastName,
                             nickname = :nickname,

@@ -18,7 +18,8 @@ public class JdbcAuditLogRepository implements AuditTrail {
     public void record(AuditLog auditLog) {
         jdbcClient
                 .sql("""
-                        INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, request_id, metadata)
+                        INSERT INTO audit.audit_logs
+                            (actor_user_id, action, entity_type, entity_id, request_id, metadata)
                         VALUES (:actorUserId, :action, :entityType, :entityId, :requestId, CAST(:metadata AS jsonb))
                         """)
                 .param("actorUserId", auditLog.actorUserId())

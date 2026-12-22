@@ -147,7 +147,7 @@ class KafkaEventContractTest {
 
     private String outboxPayload(String eventType, UUID aggregateId) {
         return jdbcClient
-                .sql("SELECT payload::text FROM outbox_events WHERE event_type = :type AND aggregate_id = :id")
+                .sql("SELECT payload::text FROM shared.outbox_events WHERE event_type = :type AND aggregate_id = :id")
                 .param("type", eventType)
                 .param("id", aggregateId)
                 .query(String.class)

@@ -60,7 +60,7 @@ class ExpiredDataCleanupIntegrationTest {
     private UUID insertUser() {
         return jdbcClient
                 .sql("""
-                        INSERT INTO users (email, password_hash, full_name)
+                        INSERT INTO identity.users (email, password_hash, full_name)
                         VALUES (:email, 'x', 'Cleanup Test')
                         RETURNING id
                         """)
@@ -72,7 +72,8 @@ class ExpiredDataCleanupIntegrationTest {
     private UUID insertTransferOtp(UUID userId, OffsetDateTime expiresAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO transfer_otp_challenges (user_id, code_hash, fingerprint, reference, expires_at)
+                        INSERT INTO transfer.transfer_otp_challenges
+                            (user_id, code_hash, fingerprint, reference, expires_at)
                         VALUES (:userId, :hash, :hash, 'ABCD1234', :expiresAt)
                         RETURNING id
                         """)
@@ -86,7 +87,7 @@ class ExpiredDataCleanupIntegrationTest {
     private UUID insertMfaChallenge(UUID userId, OffsetDateTime expiresAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO mfa_challenges (user_id, token_hash, expires_at)
+                        INSERT INTO identity.mfa_challenges (user_id, token_hash, expires_at)
                         VALUES (:userId, :hash, :expiresAt)
                         RETURNING id
                         """)
@@ -100,7 +101,7 @@ class ExpiredDataCleanupIntegrationTest {
     private UUID insertMockEmail(UUID userId, OffsetDateTime createdAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO mock_emails (user_id, to_email, subject, body, created_at)
+                        INSERT INTO notification.mock_emails (user_id, to_email, subject, body, created_at)
                         VALUES (:userId, 'cleanup@test.local', 'Test', 'Body', :createdAt)
                         RETURNING id
                         """)

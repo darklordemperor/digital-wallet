@@ -28,7 +28,7 @@ public class JdbcMockEmailRepository implements EmailSender, MockMailboxReposito
     @Override
     public void send(UUID userId, String toEmail, String subject, String body) {
         jdbcClient
-                .sql("INSERT INTO mock_emails (user_id, to_email, subject, body)"
+                .sql("INSERT INTO notification.mock_emails (user_id, to_email, subject, body)"
                         + " VALUES (:userId, :to, :subject, :body)")
                 .param("userId", userId)
                 .param("to", toEmail)
@@ -42,7 +42,7 @@ public class JdbcMockEmailRepository implements EmailSender, MockMailboxReposito
     @Override
     public List<MockEmail> findRecent(UUID userId, int limit) {
         return jdbcClient
-                .sql("SELECT id, user_id, to_email, subject, body, created_at FROM mock_emails"
+                .sql("SELECT id, user_id, to_email, subject, body, created_at FROM notification.mock_emails"
                         + " WHERE user_id = :userId ORDER BY created_at DESC, id DESC LIMIT :limit")
                 .param("userId", userId)
                 .param("limit", limit)
@@ -60,10 +60,10 @@ public class JdbcMockEmailRepository implements EmailSender, MockMailboxReposito
     public int deleteCreatedBefore(Instant cutoff, int limit) {
         return jdbcClient
                 .sql("""
-                        DELETE FROM mock_emails
+                        DELETE FROM notification.mock_emails
                         WHERE id IN (
                             SELECT id
-                            FROM mock_emails
+                            FROM notification.mock_emails
                             WHERE created_at < :cutoff
                             ORDER BY created_at ASC
                             LIMIT :limit

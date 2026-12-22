@@ -30,7 +30,7 @@ public class JdbcWalletRepository implements WalletRepository {
     public Wallet insert(UUID userId) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO wallets (user_id)
+                        INSERT INTO ledger.wallets (user_id)
                         VALUES (:userId)
                         RETURNING id, user_id, balance, currency, status, created_at, updated_at
                         """)
@@ -44,7 +44,7 @@ public class JdbcWalletRepository implements WalletRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
-                        FROM wallets
+                        FROM ledger.wallets
                         WHERE user_id = :userId
                         """)
                 .param("userId", userId)
@@ -57,7 +57,7 @@ public class JdbcWalletRepository implements WalletRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
-                        FROM wallets
+                        FROM ledger.wallets
                         WHERE user_id = :userId
                         FOR UPDATE
                         """)
@@ -76,7 +76,7 @@ public class JdbcWalletRepository implements WalletRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
-                        FROM wallets
+                        FROM ledger.wallets
                         WHERE id IN (:firstId, :secondId)
                         ORDER BY id ASC
                         FOR UPDATE
@@ -96,7 +96,7 @@ public class JdbcWalletRepository implements WalletRepository {
     private Wallet writeBalance(UUID walletId, BigDecimal newBalance) {
         return jdbcClient
                 .sql("""
-                        UPDATE wallets
+                        UPDATE ledger.wallets
                         SET balance = :balance, updated_at = NOW()
                         WHERE id = :id
                         RETURNING id, user_id, balance, currency, status, created_at, updated_at
@@ -111,7 +111,7 @@ public class JdbcWalletRepository implements WalletRepository {
     public Optional<Wallet> findByIdForUpdate(UUID walletId) {
         return jdbcClient.sql("""
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
-                        FROM wallets
+                        FROM ledger.wallets
                         WHERE id = :id
                         FOR UPDATE
                         """).param("id", walletId).query(this::mapWallet).optional();
@@ -121,7 +121,7 @@ public class JdbcWalletRepository implements WalletRepository {
     public Wallet updateStatus(UUID walletId, String status) {
         return jdbcClient
                 .sql("""
-                        UPDATE wallets
+                        UPDATE ledger.wallets
                         SET status = :status, updated_at = NOW()
                         WHERE id = :id
                         RETURNING id, user_id, balance, currency, status, created_at, updated_at
@@ -136,7 +136,7 @@ public class JdbcWalletRepository implements WalletRepository {
     public Optional<Wallet> findById(UUID walletId) {
         return jdbcClient.sql("""
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
-                        FROM wallets
+                        FROM ledger.wallets
                         WHERE id = :id
                         """).param("id", walletId).query(this::mapWallet).optional();
     }
@@ -146,7 +146,7 @@ public class JdbcWalletRepository implements WalletRepository {
         return jdbcClient
                 .sql("""
                         SELECT id
-                        FROM wallets
+                        FROM ledger.wallets
                         WHERE (:afterId::uuid IS NULL OR id > :afterId::uuid)
                         ORDER BY id
                         LIMIT :limit
@@ -160,7 +160,8 @@ public class JdbcWalletRepository implements WalletRepository {
     @Override
     public Optional<BigDecimal> findDailyTransferLimit(UUID walletId) {
         return jdbcClient
-                .sql("SELECT daily_transfer_limit FROM wallets WHERE id = :id AND daily_transfer_limit IS NOT NULL")
+                .sql("SELECT daily_transfer_limit FROM ledger.wallets WHERE id = :id"
+                        + " AND daily_transfer_limit IS NOT NULL")
                 .param("id", walletId)
                 .query(BigDecimal.class)
                 .optional();
@@ -169,7 +170,7 @@ public class JdbcWalletRepository implements WalletRepository {
     @Override
     public void updateDailyTransferLimit(UUID walletId, BigDecimal dailyLimit) {
         jdbcClient
-                .sql("UPDATE wallets SET daily_transfer_limit = :limit, updated_at = NOW() WHERE id = :id")
+                .sql("UPDATE ledger.wallets SET daily_transfer_limit = :limit, updated_at = NOW() WHERE id = :id")
                 .param("id", walletId)
                 .param("limit", dailyLimit, java.sql.Types.NUMERIC)
                 .update();

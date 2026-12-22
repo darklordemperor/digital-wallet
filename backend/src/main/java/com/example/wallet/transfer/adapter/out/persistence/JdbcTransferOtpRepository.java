@@ -28,7 +28,8 @@ public class JdbcTransferOtpRepository implements TransferOtpRepository {
     public void insert(UUID id, UUID userId, String codeHash, String fingerprint, String reference, Instant expiresAt) {
         jdbcClient
                 .sql("""
-                        INSERT INTO transfer_otp_challenges (id, user_id, code_hash, fingerprint, reference, expires_at)
+                        INSERT INTO transfer.transfer_otp_challenges
+                            (id, user_id, code_hash, fingerprint, reference, expires_at)
                         VALUES (:id, :userId, :codeHash, :fingerprint, :reference, :expiresAt)
                         """)
                 .param("id", id)
@@ -45,7 +46,7 @@ public class JdbcTransferOtpRepository implements TransferOtpRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, user_id, code_hash, fingerprint, reference, expires_at, attempts, consumed_at
-                        FROM transfer_otp_challenges
+                        FROM transfer.transfer_otp_challenges
                         WHERE id = :id AND user_id = :userId
                         FOR UPDATE
                         """)
@@ -69,7 +70,7 @@ public class JdbcTransferOtpRepository implements TransferOtpRepository {
     @Override
     public void incrementAttempts(UUID id) {
         jdbcClient
-                .sql("UPDATE transfer_otp_challenges SET attempts = attempts + 1 WHERE id = :id")
+                .sql("UPDATE transfer.transfer_otp_challenges SET attempts = attempts + 1 WHERE id = :id")
                 .param("id", id)
                 .update();
     }
@@ -77,7 +78,7 @@ public class JdbcTransferOtpRepository implements TransferOtpRepository {
     @Override
     public void consume(UUID id, Instant at) {
         jdbcClient
-                .sql("UPDATE transfer_otp_challenges SET consumed_at = :at WHERE id = :id")
+                .sql("UPDATE transfer.transfer_otp_challenges SET consumed_at = :at WHERE id = :id")
                 .param("id", id)
                 .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
                 .update();
@@ -88,10 +89,10 @@ public class JdbcTransferOtpRepository implements TransferOtpRepository {
     public int deleteExpiredBefore(Instant cutoff, int limit) {
         return jdbcClient
                 .sql("""
-                        DELETE FROM transfer_otp_challenges
+                        DELETE FROM transfer.transfer_otp_challenges
                         WHERE id IN (
                             SELECT id
-                            FROM transfer_otp_challenges
+                            FROM transfer.transfer_otp_challenges
                             WHERE expires_at < :cutoff
                             ORDER BY expires_at ASC
                             LIMIT :limit

@@ -33,7 +33,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
     @Override
     public Optional<CardTopupIntent> findByWalletIdAndIdempotencyKey(UUID walletId, String idempotencyKey) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM card_topup_intents"
+                .sql("SELECT " + COLUMNS + " FROM payment.card_topup_intents"
                         + " WHERE wallet_id = :walletId AND idempotency_key = :key")
                 .param("walletId", walletId)
                 .param("key", idempotencyKey)
@@ -44,7 +44,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
     @Override
     public Optional<CardTopupIntent> findByIdAndUserId(UUID id, UUID userId) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM card_topup_intents WHERE id = :id AND user_id = :userId")
+                .sql("SELECT " + COLUMNS + " FROM payment.card_topup_intents WHERE id = :id AND user_id = :userId")
                 .param("id", id)
                 .param("userId", userId)
                 .query(this::mapRow)
@@ -54,7 +54,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
     @Override
     public Optional<CardTopupIntent> findByIdForUpdate(UUID id) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM card_topup_intents WHERE id = :id FOR UPDATE")
+                .sql("SELECT " + COLUMNS + " FROM payment.card_topup_intents WHERE id = :id FOR UPDATE")
                 .param("id", id)
                 .query(this::mapRow)
                 .optional();
@@ -79,7 +79,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
             Instant expiresAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO card_topup_intents (
+                        INSERT INTO payment.card_topup_intents (
                             wallet_id, user_id, idempotency_key, request_hash, amount,
                             card_brand, card_last4, exp_month, exp_year, holder_name,
                             save_card, card_nickname, otp_hash, otp_ref, expires_at
@@ -114,7 +114,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
     public int incrementOtpAttempts(UUID id) {
         Integer attempts =
                 jdbcClient.sql("""
-                        UPDATE card_topup_intents
+                        UPDATE payment.card_topup_intents
                         SET otp_attempts = otp_attempts + 1, updated_at = NOW()
                         WHERE id = :id
                         RETURNING otp_attempts
@@ -126,7 +126,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
     public CardTopupIntent markSucceeded(UUID id, String providerEventId, UUID topupId) {
         return jdbcClient
                 .sql("""
-                        UPDATE card_topup_intents
+                        UPDATE payment.card_topup_intents
                         SET status = 'SUCCEEDED',
                             provider_event_id = :eventId,
                             topup_id = :topupId,
@@ -146,7 +146,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
     public CardTopupIntent markFailed(UUID id, String providerEventId, String failureReason) {
         return jdbcClient
                 .sql("""
-                        UPDATE card_topup_intents
+                        UPDATE payment.card_topup_intents
                         SET status = 'FAILED',
                             provider_event_id = :eventId,
                             failure_reason = :reason,
@@ -164,7 +164,7 @@ public class JdbcCardTopupIntentRepository implements CardTopupIntentRepository 
     @Override
     public CardTopupIntent markExpired(UUID id) {
         return jdbcClient.sql("""
-                        UPDATE card_topup_intents
+                        UPDATE payment.card_topup_intents
                         SET status = 'EXPIRED', updated_at = NOW()
                         WHERE id = :id
                         RETURNING

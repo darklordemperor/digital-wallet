@@ -24,7 +24,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public Optional<UserTotp> findTotp(UUID userId) {
         return jdbcClient
-                .sql("SELECT user_id, secret_ciphertext, enabled_at, last_used_step FROM user_totp"
+                .sql("SELECT user_id, secret_ciphertext, enabled_at, last_used_step FROM identity.user_totp"
                         + " WHERE user_id = :userId")
                 .param("userId", userId)
                 .query((rs, rowNum) -> {
@@ -43,7 +43,7 @@ public class JdbcMfaRepository implements MfaRepository {
     public void savePendingTotp(UUID userId, String secretCiphertext) {
         jdbcClient
                 .sql("""
-                        INSERT INTO user_totp (user_id, secret_ciphertext)
+                        INSERT INTO identity.user_totp (user_id, secret_ciphertext)
                         VALUES (:userId, :secret)
                         ON CONFLICT (user_id) DO UPDATE
                         SET secret_ciphertext = EXCLUDED.secret_ciphertext, enabled_at = NULL, last_used_step = NULL,
@@ -58,7 +58,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public void enableTotp(UUID userId, Instant enabledAt) {
         jdbcClient
-                .sql("UPDATE user_totp SET enabled_at = :enabledAt WHERE user_id = :userId")
+                .sql("UPDATE identity.user_totp SET enabled_at = :enabledAt WHERE user_id = :userId")
                 .param("userId", userId)
                 .param("enabledAt", utc(enabledAt))
                 .update();
@@ -67,11 +67,11 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public void deleteTotp(UUID userId) {
         jdbcClient
-                .sql("DELETE FROM totp_recovery_codes WHERE user_id = :userId")
+                .sql("DELETE FROM identity.totp_recovery_codes WHERE user_id = :userId")
                 .param("userId", userId)
                 .update();
         jdbcClient
-                .sql("DELETE FROM user_totp WHERE user_id = :userId")
+                .sql("DELETE FROM identity.user_totp WHERE user_id = :userId")
                 .param("userId", userId)
                 .update();
     }
@@ -79,7 +79,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public boolean markStepUsed(UUID userId, long step) {
         return jdbcClient
-                        .sql("UPDATE user_totp SET last_used_step = :step WHERE user_id = :userId"
+                        .sql("UPDATE identity.user_totp SET last_used_step = :step WHERE user_id = :userId"
                                 + " AND (last_used_step IS NULL OR last_used_step < :step)")
                         .param("userId", userId)
                         .param("step", step)
@@ -90,12 +90,12 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public void replaceRecoveryCodes(UUID userId, List<String> codeHashes) {
         jdbcClient
-                .sql("DELETE FROM totp_recovery_codes WHERE user_id = :userId")
+                .sql("DELETE FROM identity.totp_recovery_codes WHERE user_id = :userId")
                 .param("userId", userId)
                 .update();
         for (String hash : codeHashes) {
             jdbcClient
-                    .sql("INSERT INTO totp_recovery_codes (user_id, code_hash) VALUES (:userId, :hash)")
+                    .sql("INSERT INTO identity.totp_recovery_codes (user_id, code_hash) VALUES (:userId, :hash)")
                     .param("userId", userId)
                     .param("hash", hash)
                     .update();
@@ -105,7 +105,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public boolean useRecoveryCode(UUID userId, String codeHash, Instant usedAt) {
         return jdbcClient
-                        .sql("UPDATE totp_recovery_codes SET used_at = :usedAt"
+                        .sql("UPDATE identity.totp_recovery_codes SET used_at = :usedAt"
                                 + " WHERE user_id = :userId AND code_hash = :hash AND used_at IS NULL")
                         .param("userId", userId)
                         .param("hash", codeHash)
@@ -117,7 +117,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public int countUnusedRecoveryCodes(UUID userId) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM totp_recovery_codes WHERE user_id = :userId AND used_at IS NULL")
+                .sql("SELECT COUNT(*) FROM identity.totp_recovery_codes WHERE user_id = :userId AND used_at IS NULL")
                 .param("userId", userId)
                 .query(Integer.class)
                 .single();
@@ -126,7 +126,8 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public void insertChallenge(UUID userId, String tokenHash, Instant expiresAt) {
         jdbcClient
-                .sql("INSERT INTO mfa_challenges (user_id, token_hash, expires_at) VALUES (:userId, :hash, :expiresAt)")
+                .sql("INSERT INTO identity.mfa_challenges (user_id, token_hash, expires_at)"
+                        + " VALUES (:userId, :hash, :expiresAt)")
                 .param("userId", userId)
                 .param("hash", tokenHash)
                 .param("expiresAt", utc(expiresAt))
@@ -136,7 +137,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public Optional<MfaChallenge> findChallengeForUpdate(String tokenHash) {
         return jdbcClient
-                .sql("SELECT id, user_id, expires_at, attempts, consumed_at FROM mfa_challenges"
+                .sql("SELECT id, user_id, expires_at, attempts, consumed_at FROM identity.mfa_challenges"
                         + " WHERE token_hash = :hash FOR UPDATE")
                 .param("hash", tokenHash)
                 .query((rs, rowNum) -> {
@@ -154,7 +155,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public void incrementChallengeAttempts(UUID challengeId) {
         jdbcClient
-                .sql("UPDATE mfa_challenges SET attempts = attempts + 1 WHERE id = :id")
+                .sql("UPDATE identity.mfa_challenges SET attempts = attempts + 1 WHERE id = :id")
                 .param("id", challengeId)
                 .update();
     }
@@ -162,7 +163,7 @@ public class JdbcMfaRepository implements MfaRepository {
     @Override
     public void consumeChallenge(UUID challengeId, Instant consumedAt) {
         jdbcClient
-                .sql("UPDATE mfa_challenges SET consumed_at = :at WHERE id = :id")
+                .sql("UPDATE identity.mfa_challenges SET consumed_at = :at WHERE id = :id")
                 .param("id", challengeId)
                 .param("at", utc(consumedAt))
                 .update();
@@ -177,10 +178,10 @@ public class JdbcMfaRepository implements MfaRepository {
     public int deleteChallengesExpiredBefore(Instant cutoff, int limit) {
         return jdbcClient
                 .sql("""
-                        DELETE FROM mfa_challenges
+                        DELETE FROM identity.mfa_challenges
                         WHERE id IN (
                             SELECT id
-                            FROM mfa_challenges
+                            FROM identity.mfa_challenges
                             WHERE expires_at < :cutoff
                             ORDER BY expires_at ASC
                             LIMIT :limit

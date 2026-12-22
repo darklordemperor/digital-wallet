@@ -33,7 +33,7 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
     public PaymentAlias insert(UUID walletId, RecipientRef ref) {
         try {
             return jdbcClient
-                    .sql("INSERT INTO payment_aliases"
+                    .sql("INSERT INTO recipient.payment_aliases"
                             + " (wallet_id, alias_type, bank_code, alias_value, alias_value_index)"
                             + " VALUES (:walletId, :type, :bankCode, :value, :index) RETURNING " + COLUMNS)
                     .param("walletId", walletId)
@@ -51,7 +51,8 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
     @Override
     public List<PaymentAlias> findByWallet(UUID walletId) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM payment_aliases WHERE wallet_id = :walletId ORDER BY created_at")
+                .sql("SELECT " + COLUMNS
+                        + " FROM recipient.payment_aliases WHERE wallet_id = :walletId ORDER BY created_at")
                 .param("walletId", walletId)
                 .query(this::map)
                 .list();
@@ -60,7 +61,7 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
     @Override
     public int countByWallet(UUID walletId) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM payment_aliases WHERE wallet_id = :walletId")
+                .sql("SELECT COUNT(*) FROM recipient.payment_aliases WHERE wallet_id = :walletId")
                 .param("walletId", walletId)
                 .query(Integer.class)
                 .single();
@@ -69,7 +70,7 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
     @Override
     public Optional<PaymentAlias> findByRef(RecipientRef ref) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM payment_aliases"
+                .sql("SELECT " + COLUMNS + " FROM recipient.payment_aliases"
                         + " WHERE alias_type = :type AND bank_code IS NOT DISTINCT FROM CAST(:bankCode AS CHAR(3))"
                         + " AND alias_value_index = :index")
                 .param("type", ref.type().name())
@@ -82,7 +83,7 @@ public class JdbcPaymentAliasRepository implements PaymentAliasRepository {
     @Override
     public boolean delete(UUID walletId, UUID aliasId) {
         return jdbcClient
-                        .sql("DELETE FROM payment_aliases WHERE id = :id AND wallet_id = :walletId")
+                        .sql("DELETE FROM recipient.payment_aliases WHERE id = :id AND wallet_id = :walletId")
                         .param("id", aliasId)
                         .param("walletId", walletId)
                         .update()

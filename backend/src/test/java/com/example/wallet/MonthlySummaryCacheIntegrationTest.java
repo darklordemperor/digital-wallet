@@ -180,7 +180,8 @@ class MonthlySummaryCacheIntegrationTest {
         var result = topupUseCase.execute(user.id(), "cache-" + UUID.randomUUID(), new BigDecimal(amount), "req");
         // Move this top-up's ledger entry into the closed month (middle of the month, Bangkok time).
         jdbcClient
-                .sql("UPDATE ledger_entries SET created_at = :at WHERE reference_type = 'TOPUP' AND reference_id = :id")
+                .sql("UPDATE ledger.ledger_entries SET created_at = :at WHERE reference_type = 'TOPUP'"
+                        + " AND reference_id = :id")
                 .param("at", OffsetDateTime.ofInstant(month.start().plusSeconds(86_400 * 10), ZoneOffset.UTC))
                 .param("id", result.topupId())
                 .update();

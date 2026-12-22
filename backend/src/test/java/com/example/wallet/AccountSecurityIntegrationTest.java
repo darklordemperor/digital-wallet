@@ -61,12 +61,12 @@ class AccountSecurityIntegrationTest {
 
         // Once the lock has expired the account works again and the counter is cleared.
         jdbcClient
-                .sql("UPDATE users SET locked_until = NOW() - INTERVAL '1 second' WHERE id = :id")
+                .sql("UPDATE identity.users SET locked_until = NOW() - INTERVAL '1 second' WHERE id = :id")
                 .param("id", userId)
                 .update();
         login(email, PASSWORD).andExpect(status().isOk());
         assertThat(jdbcClient
-                        .sql("SELECT failed_login_count FROM users WHERE id = :id")
+                        .sql("SELECT failed_login_count FROM identity.users WHERE id = :id")
                         .param("id", userId)
                         .query(Integer.class)
                         .single())
@@ -165,7 +165,7 @@ class AccountSecurityIntegrationTest {
 
     private int countAudit(UUID userId, String action) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id AND action = :action")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id AND action = :action")
                 .param("id", userId)
                 .param("action", action)
                 .query(Integer.class)

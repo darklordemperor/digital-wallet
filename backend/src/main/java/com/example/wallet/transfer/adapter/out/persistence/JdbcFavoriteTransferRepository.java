@@ -38,7 +38,7 @@ public class JdbcFavoriteTransferRepository implements FavoriteTransferRepositor
             String nickname) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO favorite_transfers
+                        INSERT INTO transfer.favorite_transfers
                             (owner_user_id, recipient_type, bank_code, recipient_value, recipient_name, amount, note,
                              nickname)
                         VALUES (:owner, :type, :bankCode, :value, :name, :amount, :note, :nickname)
@@ -58,7 +58,7 @@ public class JdbcFavoriteTransferRepository implements FavoriteTransferRepositor
     @Override
     public List<FavoriteTransfer> findByOwner(UUID ownerUserId) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM favorite_transfers WHERE owner_user_id = :owner"
+                .sql("SELECT " + COLUMNS + " FROM transfer.favorite_transfers WHERE owner_user_id = :owner"
                         + " ORDER BY created_at DESC, id DESC")
                 .param("owner", ownerUserId)
                 .query(this::map)
@@ -68,7 +68,7 @@ public class JdbcFavoriteTransferRepository implements FavoriteTransferRepositor
     @Override
     public int countByOwner(UUID ownerUserId) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM favorite_transfers WHERE owner_user_id = :owner")
+                .sql("SELECT COUNT(*) FROM transfer.favorite_transfers WHERE owner_user_id = :owner")
                 .param("owner", ownerUserId)
                 .query(Integer.class)
                 .single();
@@ -77,7 +77,7 @@ public class JdbcFavoriteTransferRepository implements FavoriteTransferRepositor
     @Override
     public boolean delete(UUID ownerUserId, UUID id) {
         return jdbcClient
-                        .sql("DELETE FROM favorite_transfers WHERE id = :id AND owner_user_id = :owner")
+                        .sql("DELETE FROM transfer.favorite_transfers WHERE id = :id AND owner_user_id = :owner")
                         .param("id", id)
                         .param("owner", ownerUserId)
                         .update()

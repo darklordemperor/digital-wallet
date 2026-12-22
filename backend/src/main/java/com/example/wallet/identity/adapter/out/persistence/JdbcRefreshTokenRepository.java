@@ -25,7 +25,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     public RefreshToken insert(UUID userId, String tokenHash, Instant expiresAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+                        INSERT INTO identity.refresh_tokens (user_id, token_hash, expires_at)
                         VALUES (:userId, :tokenHash, :expiresAt)
                         RETURNING id, user_id, token_hash, expires_at, revoked_at, created_at
                         """)
@@ -41,7 +41,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, user_id, token_hash, expires_at, revoked_at, created_at
-                        FROM refresh_tokens
+                        FROM identity.refresh_tokens
                         WHERE token_hash = :tokenHash
                         FOR UPDATE
                         """)
@@ -54,7 +54,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     public void revoke(UUID tokenId, Instant revokedAt) {
         jdbcClient
                 .sql("""
-                        UPDATE refresh_tokens
+                        UPDATE identity.refresh_tokens
                         SET revoked_at = :revokedAt
                         WHERE id = :id
                         """)
@@ -67,7 +67,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     public int revokeAllActiveForUser(UUID userId, Instant revokedAt) {
         return jdbcClient
                 .sql("""
-                        UPDATE refresh_tokens
+                        UPDATE identity.refresh_tokens
                         SET revoked_at = :revokedAt
                         WHERE user_id = :userId
                           AND revoked_at IS NULL

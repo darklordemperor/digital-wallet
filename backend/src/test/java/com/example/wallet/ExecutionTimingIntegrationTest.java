@@ -75,7 +75,7 @@ class ExecutionTimingIntegrationTest {
 
         // The failed transfer rolled back as before: the sender's balance only reflects the first transfer.
         BigDecimal balance = jdbcClient
-                .sql("SELECT balance FROM wallets WHERE user_id = :id")
+                .sql("SELECT balance FROM ledger.wallets WHERE user_id = :id")
                 .param("id", sender.id())
                 .query(BigDecimal.class)
                 .single();

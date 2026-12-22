@@ -27,7 +27,7 @@ public class JdbcNotificationRepository implements NotificationRepository {
     public Optional<Notification> insertIfAbsent(
             UUID userId, String type, String title, String body, UUID referenceId) {
         return jdbcClient
-                .sql("INSERT INTO notifications (user_id, type, title, body, reference_id)"
+                .sql("INSERT INTO notification.notifications (user_id, type, title, body, reference_id)"
                         + " VALUES (:userId, :type, :title, :body, :referenceId)"
                         + " ON CONFLICT ON CONSTRAINT notifications_dedupe_unique DO NOTHING"
                         + " RETURNING " + COLUMNS)
@@ -43,7 +43,7 @@ public class JdbcNotificationRepository implements NotificationRepository {
     @Override
     public List<Notification> findRecent(UUID userId, int limit) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM notifications WHERE user_id = :userId"
+                .sql("SELECT " + COLUMNS + " FROM notification.notifications WHERE user_id = :userId"
                         + " ORDER BY created_at DESC, id DESC LIMIT :limit")
                 .param("userId", userId)
                 .param("limit", limit)
@@ -54,7 +54,7 @@ public class JdbcNotificationRepository implements NotificationRepository {
     @Override
     public long countUnread(UUID userId) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM notifications WHERE user_id = :userId AND read_at IS NULL")
+                .sql("SELECT COUNT(*) FROM notification.notifications WHERE user_id = :userId AND read_at IS NULL")
                 .param("userId", userId)
                 .query(Long.class)
                 .single();
@@ -64,7 +64,7 @@ public class JdbcNotificationRepository implements NotificationRepository {
     public boolean markRead(UUID userId, UUID notificationId) {
         // Owner check in the WHERE clause; already-read rows count as success (idempotent).
         return jdbcClient
-                        .sql("UPDATE notifications SET read_at = COALESCE(read_at, NOW())"
+                        .sql("UPDATE notification.notifications SET read_at = COALESCE(read_at, NOW())"
                                 + " WHERE id = :id AND user_id = :userId")
                         .param("id", notificationId)
                         .param("userId", userId)
@@ -75,7 +75,8 @@ public class JdbcNotificationRepository implements NotificationRepository {
     @Override
     public int markAllRead(UUID userId) {
         return jdbcClient
-                .sql("UPDATE notifications SET read_at = NOW() WHERE user_id = :userId AND read_at IS NULL")
+                .sql("UPDATE notification.notifications SET read_at = NOW() WHERE user_id = :userId"
+                        + " AND read_at IS NULL")
                 .param("userId", userId)
                 .update();
     }

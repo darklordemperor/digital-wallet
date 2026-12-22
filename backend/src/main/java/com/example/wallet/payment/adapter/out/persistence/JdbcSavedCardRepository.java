@@ -26,7 +26,7 @@ public class JdbcSavedCardRepository implements SavedCardRepository {
         return jdbcClient.sql("""
                         SELECT id, user_id, card_token, brand, last4, exp_month, exp_year,
                                holder_name, nickname, created_at
-                        FROM saved_cards
+                        FROM payment.saved_cards
                         WHERE user_id = :userId
                         ORDER BY created_at DESC, id DESC
                         """).param("userId", userId).query(this::mapRow).list();
@@ -38,7 +38,7 @@ public class JdbcSavedCardRepository implements SavedCardRepository {
                 .sql("""
                         SELECT id, user_id, card_token, brand, last4, exp_month, exp_year,
                                holder_name, nickname, created_at
-                        FROM saved_cards
+                        FROM payment.saved_cards
                         WHERE id = :id AND user_id = :userId
                         """)
                 .param("id", id)
@@ -50,7 +50,7 @@ public class JdbcSavedCardRepository implements SavedCardRepository {
     @Override
     public int countByUserId(UUID userId) {
         Integer count = jdbcClient
-                .sql("SELECT COUNT(*) FROM saved_cards WHERE user_id = :userId")
+                .sql("SELECT COUNT(*) FROM payment.saved_cards WHERE user_id = :userId")
                 .param("userId", userId)
                 .query(Integer.class)
                 .single();
@@ -69,7 +69,7 @@ public class JdbcSavedCardRepository implements SavedCardRepository {
             String nickname) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO saved_cards
+                        INSERT INTO payment.saved_cards
                             (user_id, card_token, brand, last4, exp_month, exp_year, holder_name, nickname)
                         VALUES (:userId, :cardToken, :brand, :last4, :expMonth, :expYear, :holderName, :nickname)
                         ON CONFLICT ON CONSTRAINT saved_cards_user_card_unique
@@ -94,7 +94,7 @@ public class JdbcSavedCardRepository implements SavedCardRepository {
     @Override
     public boolean delete(UUID id, UUID userId) {
         int deleted = jdbcClient
-                .sql("DELETE FROM saved_cards WHERE id = :id AND user_id = :userId")
+                .sql("DELETE FROM payment.saved_cards WHERE id = :id AND user_id = :userId")
                 .param("id", id)
                 .param("userId", userId)
                 .update();

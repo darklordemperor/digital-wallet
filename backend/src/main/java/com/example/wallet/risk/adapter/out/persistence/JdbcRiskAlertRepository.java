@@ -19,7 +19,7 @@ public class JdbcRiskAlertRepository implements RiskAlertRepository {
             SELECT ra.id, ra.user_id, ra.wallet_id, ra.transfer_id,
                    ra.rule_code, ra.severity, ra.summary, ra.status, ra.resolved_by,
                    ra.resolved_at, ra.created_at
-            FROM risk_alerts ra
+            FROM risk.risk_alerts ra
             """;
 
     private final JdbcClient jdbcClient;
@@ -32,7 +32,7 @@ public class JdbcRiskAlertRepository implements RiskAlertRepository {
     public void insert(UUID userId, UUID walletId, UUID transferId, String ruleCode, String severity, String summary) {
         jdbcClient
                 .sql("""
-                        INSERT INTO risk_alerts (user_id, wallet_id, transfer_id, rule_code, severity, summary)
+                        INSERT INTO risk.risk_alerts (user_id, wallet_id, transfer_id, rule_code, severity, summary)
                         VALUES (:userId, :walletId, :transferId, :ruleCode, :severity, :summary)
                         """)
                 .param("userId", userId)
@@ -57,7 +57,7 @@ public class JdbcRiskAlertRepository implements RiskAlertRepository {
     public RiskAlert resolve(UUID id, String status, UUID resolvedBy) {
         jdbcClient
                 .sql("""
-                        UPDATE risk_alerts
+                        UPDATE risk.risk_alerts
                         SET status = :status, resolved_by = :resolvedBy, resolved_at = NOW()
                         WHERE id = :id
                         """)
@@ -72,7 +72,7 @@ public class JdbcRiskAlertRepository implements RiskAlertRepository {
     public PagedResult<RiskAlert> findByStatus(String status, int page, int size) {
         boolean filterStatus = status != null && !status.isBlank();
         String where = filterStatus ? " WHERE ra.status = :status" : "";
-        var countSpec = jdbcClient.sql("SELECT COUNT(*) FROM risk_alerts ra" + where);
+        var countSpec = jdbcClient.sql("SELECT COUNT(*) FROM risk.risk_alerts ra" + where);
         var dataSpec =
                 jdbcClient.sql(SELECT + where + " ORDER BY ra.created_at DESC, ra.id DESC LIMIT :limit OFFSET :offset");
         if (filterStatus) {

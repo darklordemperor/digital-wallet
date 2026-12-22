@@ -29,8 +29,8 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
             SELECT le.id, le.wallet_id, le.counterparty_wallet_id, le.entry_type, le.direction,
                    le.amount, le.balance_after, le.reference_type, le.reference_id, le.created_at,
                    cw.user_id AS counterparty_user_id
-            FROM ledger_entries le
-            LEFT JOIN wallets cw ON cw.id = le.counterparty_wallet_id
+            FROM ledger.ledger_entries le
+            LEFT JOIN ledger.wallets cw ON cw.id = le.counterparty_wallet_id
             """;
 
     private final JdbcClient jdbcClient;
@@ -51,7 +51,7 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
             UUID referenceId) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO ledger_entries (
+                        INSERT INTO ledger.ledger_entries (
                             wallet_id,
                             counterparty_wallet_id,
                             entry_type,
@@ -92,7 +92,7 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
                 .sql("""
                         SELECT id, wallet_id, counterparty_wallet_id, entry_type, direction,
                                amount, balance_after, reference_type, reference_id, created_at
-                        FROM ledger_entries
+                        FROM ledger.ledger_entries
                         WHERE reference_type = :referenceType
                           AND reference_id = :referenceId
                           AND wallet_id = :walletId
@@ -110,7 +110,7 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
         Map<String, Object> params = new LinkedHashMap<>();
         String where = buildTransactionFilter(walletId, from, to, entryType, params);
 
-        String countSql = "SELECT COUNT(*) FROM ledger_entries le" + where;
+        String countSql = "SELECT COUNT(*) FROM ledger.ledger_entries le" + where;
         JdbcClient.StatementSpec countSpec = jdbcClient.sql(countSql);
         for (Map.Entry<String, Object> entry : params.entrySet()) {
             countSpec = countSpec.param(entry.getKey(), entry.getValue());
@@ -180,7 +180,7 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
                                COALESCE(SUM(amount) FILTER (WHERE direction = 'DEBIT'), 0)  AS total_out,
                                COALESCE(SUM(amount) FILTER (WHERE entry_type = 'TOPUP'), 0) AS topups,
                                COUNT(*) AS entry_count
-                        FROM ledger_entries
+                        FROM ledger.ledger_entries
                         WHERE wallet_id = :walletId AND created_at >= :start AND created_at < :end
                         """)
                 .param("walletId", walletId)

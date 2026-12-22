@@ -122,14 +122,15 @@ class TransferIntegrationTest {
 
         // Verify 2 ledger entries (TRANSFER_OUT + TRANSFER_IN), 1 audit log, 1 unpublished outbox event
         Integer ledgerCount = jdbcClient
-                .sql("SELECT COUNT(*) FROM ledger_entries WHERE reference_type = 'TRANSFER' AND reference_id = :id")
+                .sql("SELECT COUNT(*) FROM ledger.ledger_entries WHERE reference_type = 'TRANSFER'"
+                        + " AND reference_id = :id")
                 .param("id", transferId)
                 .query(Integer.class)
                 .single();
         assertThat(ledgerCount).isEqualTo(2);
 
         Integer auditCount = jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE action = 'TRANSFER_COMPLETED' AND entity_id = :id")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE action = 'TRANSFER_COMPLETED' AND entity_id = :id")
                 .param("id", transferId)
                 .query(Integer.class)
                 .single();
@@ -137,7 +138,7 @@ class TransferIntegrationTest {
 
         Integer outboxCount =
                 jdbcClient.sql("""
-                        SELECT COUNT(*) FROM outbox_events
+                        SELECT COUNT(*) FROM shared.outbox_events
                         WHERE aggregate_id = :id
                           AND event_type = 'wallet.transfer.completed'
                           AND published_at IS NULL
@@ -327,7 +328,7 @@ class TransferIntegrationTest {
 
     private BigDecimal walletBalance(UUID walletId) {
         return jdbcClient
-                .sql("SELECT balance FROM wallets WHERE id = :id")
+                .sql("SELECT balance FROM ledger.wallets WHERE id = :id")
                 .param("id", walletId)
                 .query(BigDecimal.class)
                 .single();

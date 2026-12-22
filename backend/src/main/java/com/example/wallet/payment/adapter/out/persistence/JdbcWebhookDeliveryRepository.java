@@ -37,7 +37,7 @@ public class JdbcWebhookDeliveryRepository implements WebhookDeliveryRepository 
             String errorMessage) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO webhook_deliveries
+                        INSERT INTO payment.webhook_deliveries
                             (intent_id, event_id, event_type, http_status, delivery_status, error_message)
                         VALUES (:intentId, :eventId, :eventType, :httpStatus, :deliveryStatus, :errorMessage)
                         RETURNING
@@ -55,7 +55,7 @@ public class JdbcWebhookDeliveryRepository implements WebhookDeliveryRepository 
     @Override
     public Optional<WebhookDelivery> findById(UUID id) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM webhook_deliveries WHERE id = :id")
+                .sql("SELECT " + COLUMNS + " FROM payment.webhook_deliveries WHERE id = :id")
                 .param("id", id)
                 .query(this::mapRow)
                 .optional();
@@ -65,7 +65,7 @@ public class JdbcWebhookDeliveryRepository implements WebhookDeliveryRepository 
     public WebhookDelivery recordRetry(UUID id, int httpStatus, String deliveryStatus, String errorMessage) {
         return jdbcClient
                 .sql("""
-                        UPDATE webhook_deliveries
+                        UPDATE payment.webhook_deliveries
                         SET attempt_count = attempt_count + 1,
                             http_status = :httpStatus,
                             delivery_status = :deliveryStatus,
@@ -85,11 +85,11 @@ public class JdbcWebhookDeliveryRepository implements WebhookDeliveryRepository 
     @Override
     public PagedResult<WebhookDelivery> findRecent(int page, int size) {
         long total = jdbcClient
-                .sql("SELECT COUNT(*) FROM webhook_deliveries")
+                .sql("SELECT COUNT(*) FROM payment.webhook_deliveries")
                 .query(Long.class)
                 .single();
         List<WebhookDelivery> items = jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM webhook_deliveries ORDER BY created_at DESC, id DESC"
+                .sql("SELECT " + COLUMNS + " FROM payment.webhook_deliveries ORDER BY created_at DESC, id DESC"
                         + " LIMIT :limit OFFSET :offset")
                 .param("limit", size)
                 .param("offset", (long) page * size)

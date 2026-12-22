@@ -29,7 +29,7 @@ public class JdbcTransferReversalRepository implements TransferReversalRepositor
     @Override
     public Optional<TransferReversal> findByIdempotencyKey(UUID adminUserId, String idempotencyKey) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM transfer_reversals"
+                .sql("SELECT " + COLUMNS + " FROM transfer.transfer_reversals"
                         + " WHERE admin_user_id = :admin AND idempotency_key = :key")
                 .param("admin", adminUserId)
                 .param("key", idempotencyKey)
@@ -40,7 +40,7 @@ public class JdbcTransferReversalRepository implements TransferReversalRepositor
     @Override
     public Optional<TransferReversal> findByTransferId(UUID transferId) {
         return jdbcClient
-                .sql("SELECT " + COLUMNS + " FROM transfer_reversals WHERE transfer_id = :transferId")
+                .sql("SELECT " + COLUMNS + " FROM transfer.transfer_reversals WHERE transfer_id = :transferId")
                 .param("transferId", transferId)
                 .query(this::map)
                 .optional();
@@ -56,7 +56,7 @@ public class JdbcTransferReversalRepository implements TransferReversalRepositor
             String reason) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO transfer_reversals
+                        INSERT INTO transfer.transfer_reversals
                             (transfer_id, admin_user_id, idempotency_key, request_hash, amount, reason)
                         VALUES (:transferId, :admin, :key, :hash, :amount, :reason)
                         RETURNING """ + " " + COLUMNS)
@@ -75,8 +75,8 @@ public class JdbcTransferReversalRepository implements TransferReversalRepositor
         return jdbcClient
                 .sql("""
                         SELECT r.id, r.amount, t.to_wallet_id AS debit_wallet_id, t.from_wallet_id AS credit_wallet_id
-                        FROM transfer_reversals r
-                        JOIN transfers t ON t.id = r.transfer_id
+                        FROM transfer.transfer_reversals r
+                        JOIN transfer.transfers t ON t.id = r.transfer_id
                         WHERE (:afterId::uuid IS NULL OR r.id > :afterId::uuid)
                         ORDER BY r.id
                         LIMIT :limit
@@ -91,9 +91,9 @@ public class JdbcTransferReversalRepository implements TransferReversalRepositor
     public long countStatusMismatches() {
         return jdbcClient.sql("""
                         SELECT COUNT(*)
-                        FROM transfers t
+                        FROM transfer.transfers t
                         WHERE (t.status = 'REVERSED')
-                              <> EXISTS (SELECT 1 FROM transfer_reversals r WHERE r.transfer_id = t.id)
+                              <> EXISTS (SELECT 1 FROM transfer.transfer_reversals r WHERE r.transfer_id = t.id)
                         """).query(Long.class).single();
     }
 

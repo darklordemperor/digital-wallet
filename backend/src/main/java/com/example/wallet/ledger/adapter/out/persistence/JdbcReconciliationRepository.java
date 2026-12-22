@@ -19,11 +19,11 @@ import org.springframework.stereotype.Repository;
 public class JdbcReconciliationRepository implements ReconciliationRepository {
 
     private static final String MISMATCH_FROM = """
-             FROM wallets w
+             FROM ledger.wallets w
             LEFT JOIN (
                 SELECT wallet_id,
                        SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END) AS net
-                FROM ledger_entries
+                FROM ledger.ledger_entries
                 GROUP BY wallet_id
             ) l ON l.wallet_id = w.id
             WHERE w.balance <> COALESCE(l.net, 0)
@@ -37,7 +37,10 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
 
     @Override
     public long countWallets() {
-        return jdbcClient.sql("SELECT COUNT(*) FROM wallets").query(Long.class).single();
+        return jdbcClient
+                .sql("SELECT COUNT(*) FROM ledger.wallets")
+                .query(Long.class)
+                .single();
     }
 
     @Override
@@ -80,7 +83,7 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
                                    COUNT(*) FILTER (WHERE le.direction = 'CREDIT' AND le.wallet_id = m.credit_wallet
                                                       AND le.amount = m.amount) AS credits,
                                    CASE WHEN m.debit_wallet IS NULL THEN 0 ELSE 1 END AS expected_debits
-                            FROM ledger_entries le
+                            FROM ledger.ledger_entries le
                             WHERE le.reference_type = :referenceType AND le.reference_id = m.id
                         ) l
                         """)
@@ -100,7 +103,8 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
     @Override
     public long countReferences(String referenceType) {
         return jdbcClient
-                .sql("SELECT COUNT(DISTINCT reference_id) FROM ledger_entries WHERE reference_type = :referenceType")
+                .sql("SELECT COUNT(DISTINCT reference_id) FROM ledger.ledger_entries"
+                        + " WHERE reference_type = :referenceType")
                 .param("referenceType", referenceType)
                 .query(Long.class)
                 .single();
@@ -109,7 +113,7 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
     @Override
     public BigDecimal sumWalletBalances() {
         return jdbcClient
-                .sql("SELECT COALESCE(SUM(balance), 0) FROM wallets")
+                .sql("SELECT COALESCE(SUM(balance), 0) FROM ledger.wallets")
                 .query(BigDecimal.class)
                 .single();
     }

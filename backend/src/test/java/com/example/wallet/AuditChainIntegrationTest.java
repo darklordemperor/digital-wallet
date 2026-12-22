@@ -42,21 +42,21 @@ class AuditChainIntegrationTest {
         assertThat(clean.unsealedRows()).isZero();
 
         long victimSeq = jdbcClient
-                .sql("SELECT chain_seq FROM audit_logs WHERE entity_id = :id AND request_id = 'req-1'")
+                .sql("SELECT chain_seq FROM audit.audit_logs WHERE entity_id = :id AND request_id = 'req-1'")
                 .param("id", entityId)
                 .query(Long.class)
                 .single();
 
         // The trigger stops the application role from editing or deleting sealed rows.
         assertThatThrownBy(() -> jdbcClient
-                        .sql("UPDATE audit_logs SET metadata = '{\"step\":99}' WHERE chain_seq = :seq")
+                        .sql("UPDATE audit.audit_logs SET metadata = '{\"step\":99}' WHERE chain_seq = :seq")
                         .param("seq", victimSeq)
                         .update())
                 .isInstanceOf(DataAccessException.class)
                 .rootCause()
                 .hasMessageContaining("append-only");
         assertThatThrownBy(() -> jdbcClient
-                        .sql("DELETE FROM audit_logs WHERE chain_seq = :seq")
+                        .sql("DELETE FROM audit.audit_logs WHERE chain_seq = :seq")
                         .param("seq", victimSeq)
                         .update())
                 .isInstanceOf(DataAccessException.class)
@@ -66,7 +66,7 @@ class AuditChainIntegrationTest {
         // Someone with enough privileges to bypass the trigger is still caught by the chain.
         withGuardDisabled(() -> {
             jdbcClient
-                    .sql("UPDATE audit_logs SET metadata = '{\"step\":99}' WHERE chain_seq = :seq")
+                    .sql("UPDATE audit.audit_logs SET metadata = '{\"step\":99}' WHERE chain_seq = :seq")
                     .param("seq", victimSeq)
                     .update();
             try {
@@ -76,17 +76,18 @@ class AuditChainIntegrationTest {
                 assertThat(edited.reason()).isEqualTo("HASH_MISMATCH");
             } finally {
                 jdbcClient
-                        .sql("UPDATE audit_logs SET metadata = '{\"step\":1}' WHERE chain_seq = :seq")
+                        .sql("UPDATE audit.audit_logs SET metadata = '{\"step\":1}' WHERE chain_seq = :seq")
                         .param("seq", victimSeq)
                         .update();
             }
 
             jdbcClient
-                    .sql("CREATE TABLE audit_chain_test_backup AS SELECT * FROM audit_logs WHERE chain_seq = :seq")
+                    .sql("CREATE TABLE audit_chain_test_backup AS SELECT * FROM audit.audit_logs"
+                            + " WHERE chain_seq = :seq")
                     .param("seq", victimSeq)
                     .update();
             jdbcClient
-                    .sql("DELETE FROM audit_logs WHERE chain_seq = :seq")
+                    .sql("DELETE FROM audit.audit_logs WHERE chain_seq = :seq")
                     .param("seq", victimSeq)
                     .update();
             try {
@@ -95,7 +96,7 @@ class AuditChainIntegrationTest {
                 assertThat(deleted.reason()).isEqualTo("SEQUENCE_GAP");
             } finally {
                 jdbcClient
-                        .sql("INSERT INTO audit_logs SELECT * FROM audit_chain_test_backup")
+                        .sql("INSERT INTO audit.audit_logs SELECT * FROM audit_chain_test_backup")
                         .update();
                 jdbcClient.sql("DROP TABLE audit_chain_test_backup").update();
             }
@@ -117,7 +118,7 @@ class AuditChainIntegrationTest {
 
     private long head() {
         return jdbcClient
-                .sql("SELECT COALESCE(MAX(chain_seq), 0) FROM audit_logs")
+                .sql("SELECT COALESCE(MAX(chain_seq), 0) FROM audit.audit_logs")
                 .query(Long.class)
                 .single();
     }
@@ -125,13 +126,13 @@ class AuditChainIntegrationTest {
     /** Simulates an attacker with table-owner privileges (pooled connections, so no session-local state). */
     private void withGuardDisabled(Runnable body) {
         jdbcClient
-                .sql("ALTER TABLE audit_logs DISABLE TRIGGER trg_audit_logs_guard")
+                .sql("ALTER TABLE audit.audit_logs DISABLE TRIGGER trg_audit_logs_guard")
                 .update();
         try {
             body.run();
         } finally {
             jdbcClient
-                    .sql("ALTER TABLE audit_logs ENABLE TRIGGER trg_audit_logs_guard")
+                    .sql("ALTER TABLE audit.audit_logs ENABLE TRIGGER trg_audit_logs_guard")
                     .update();
         }
     }

@@ -87,14 +87,19 @@ class BackupRestoreDrillIntegrationTest {
 
         try (Connection restored = connect(RESTORE_DB)) {
             assertThat(fingerprint(restored)).isEqualTo(source);
-            assertThat(source).containsKeys("wallets", "ledger_entries", "topups", "flyway_schema_history");
+            assertThat(source)
+                    .containsKeys(
+                            "ledger.wallets",
+                            "ledger.ledger_entries",
+                            "payment.topups",
+                            "public.flyway_schema_history");
             try (Statement statement = restored.createStatement()) {
                 // Every wallet balance must still equal the sum of its ledger entries.
                 assertThat(singleLong(statement, """
-                        SELECT count(*) FROM wallets w
+                        SELECT count(*) FROM ledger.wallets w
                         WHERE w.balance <> COALESCE((SELECT SUM(CASE WHEN l.direction = 'CREDIT' THEN l.amount
                                                                     ELSE -l.amount END)
-                                                     FROM ledger_entries l WHERE l.wallet_id = w.id), 0)
+                                                     FROM ledger.ledger_entries l WHERE l.wallet_id = w.id), 0)
                         """)).isZero();
                 assertThat(singleLong(statement, "SELECT count(*) FROM flyway_schema_history WHERE NOT success"))
                         .isZero();
@@ -104,12 +109,12 @@ class BackupRestoreDrillIntegrationTest {
         }
     }
 
-    /** Row count plus an order-independent md5 of every row, per table in the public schema. */
+    /** Row count plus an order-independent md5 of every row, per table in every schema. */
     private static Map<String, String> fingerprint(Connection connection) throws SQLException {
         List<String> tables = new ArrayList<>();
         try (Statement statement = connection.createStatement();
-                ResultSet rs = statement.executeQuery(
-                        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")) {
+                ResultSet rs = statement.executeQuery("SELECT schemaname || '.' || tablename FROM pg_tables"
+                        + " WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1")) {
             while (rs.next()) {
                 tables.add(rs.getString(1));
             }
@@ -122,7 +127,7 @@ class BackupRestoreDrillIntegrationTest {
                         singleString(
                                 statement,
                                 "SELECT count(*) || ':' || COALESCE(md5(string_agg(t::text,"
-                                        + " '|' ORDER BY t::text)), '-') FROM public.\"" + table + "\" t"));
+                                        + " '|' ORDER BY t::text)), '-') FROM " + table + " t"));
             }
         }
         return result;

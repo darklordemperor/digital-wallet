@@ -28,7 +28,7 @@ public class JdbcTopupRepository implements TopupRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, wallet_id, idempotency_key, request_hash, amount, status, created_at
-                        FROM topups
+                        FROM payment.topups
                         WHERE wallet_id = :walletId AND idempotency_key = :idempotencyKey
                         """)
                 .param("walletId", walletId)
@@ -41,7 +41,7 @@ public class JdbcTopupRepository implements TopupRepository {
     public Topup insert(UUID walletId, String idempotencyKey, String requestHash, BigDecimal amount) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO topups (wallet_id, idempotency_key, request_hash, amount)
+                        INSERT INTO payment.topups (wallet_id, idempotency_key, request_hash, amount)
                         VALUES (:walletId, :idempotencyKey, :requestHash, :amount)
                         RETURNING id, wallet_id, idempotency_key, request_hash, amount, status, created_at
                         """)
@@ -58,7 +58,7 @@ public class JdbcTopupRepository implements TopupRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, amount, NULL::uuid AS debit_wallet_id, wallet_id AS credit_wallet_id
-                        FROM topups
+                        FROM payment.topups
                         WHERE (:afterId::uuid IS NULL OR id > :afterId::uuid)
                         ORDER BY id
                         LIMIT :limit

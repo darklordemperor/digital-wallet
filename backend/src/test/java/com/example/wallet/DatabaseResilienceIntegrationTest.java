@@ -69,7 +69,7 @@ class DatabaseResilienceIntegrationTest {
         CompletableFuture<Void> holder =
                 CompletableFuture.runAsync(() -> transactionTemplate.executeWithoutResult(tx -> {
                     jdbcClient
-                            .sql("SELECT id FROM wallets WHERE id = :id FOR UPDATE")
+                            .sql("SELECT id FROM ledger.wallets WHERE id = :id FOR UPDATE")
                             .param("id", walletId)
                             .query(UUID.class)
                             .single();
@@ -96,7 +96,7 @@ class DatabaseResilienceIntegrationTest {
         mockMvc.perform(topup(bearer, key)).andExpect(status().isCreated());
         mockMvc.perform(topup(bearer, key)).andExpect(status().isCreated());
         BigDecimal balance = jdbcClient
-                .sql("SELECT balance FROM wallets WHERE id = :id")
+                .sql("SELECT balance FROM ledger.wallets WHERE id = :id")
                 .param("id", walletId)
                 .query(BigDecimal.class)
                 .single();

@@ -79,7 +79,7 @@ class MfaIntegrationTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MFA_ALREADY_ENABLED"));
         assertThat(jdbcClient
-                        .sql("SELECT secret_ciphertext FROM user_totp WHERE user_id = :id")
+                        .sql("SELECT secret_ciphertext FROM identity.user_totp WHERE user_id = :id")
                         .param("id", aliceId)
                         .query(String.class)
                         .single())
@@ -136,7 +136,7 @@ class MfaIntegrationTest {
                 .andExpect(jsonPath("$.accessToken").exists());
 
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id"
+                        .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id"
                                 + " AND action IN ('MFA_ENABLED', 'MFA_DISABLED', 'MFA_FAILED')")
                         .param("id", aliceId)
                         .query(Integer.class)

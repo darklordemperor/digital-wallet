@@ -421,6 +421,7 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 | 9 | No module reads another module's table, except the `admin` read model | Done |
 | 10 | Refresh token in an `HttpOnly` cookie with CSRF protection on `/refresh` and `/logout` | Done |
 | 11 | Phone and account numbers encrypted in the database (V19, Java migration), keyed index for lookups | Done |
+| 12 | One PostgreSQL schema per module (V20); every query names it, checked by `TableOwnershipTest` | Done |
 
 **Notes for the next steps**
 - `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.

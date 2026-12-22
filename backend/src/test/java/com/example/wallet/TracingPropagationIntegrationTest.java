@@ -122,7 +122,7 @@ class TracingPropagationIntegrationTest {
             assertThat(traceId).matches(HEX32);
 
             String stored = jdbcClient
-                    .sql("SELECT trace_parent FROM outbox_events WHERE aggregate_id = :id")
+                    .sql("SELECT trace_parent FROM shared.outbox_events WHERE aggregate_id = :id")
                     .param("id", UUID.fromString(transferId))
                     .query(String.class)
                     .single();

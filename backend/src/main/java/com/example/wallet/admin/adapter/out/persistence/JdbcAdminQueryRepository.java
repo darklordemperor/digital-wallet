@@ -41,7 +41,7 @@ public class JdbcAdminQueryRepository implements AdminQueryRepository {
             where.append(" AND w.status = :status");
             params.put("status", status);
         }
-        String from = " FROM wallets w JOIN users u ON u.id = w.user_id";
+        String from = " FROM ledger.wallets w JOIN identity.users u ON u.id = w.user_id";
         String select = """
                 SELECT w.id AS wallet_id, u.id AS user_id, u.email, u.full_name, u.role,
                        w.balance, w.currency, w.status, w.daily_transfer_limit, w.updated_at
@@ -76,7 +76,7 @@ public class JdbcAdminQueryRepository implements AdminQueryRepository {
             where.append(" AND a.created_at <= :toTs");
             params.put("toTs", OffsetDateTime.ofInstant(toTs, ZoneOffset.UTC));
         }
-        String from = " FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id";
+        String from = " FROM audit.audit_logs a LEFT JOIN identity.users u ON u.id = a.actor_user_id";
         String select = """
                 SELECT a.id, a.actor_user_id, u.email AS actor_email, a.action, a.entity_type, a.entity_id,
                        a.request_id, a.metadata::text AS metadata, a.created_at
@@ -104,12 +104,12 @@ public class JdbcAdminQueryRepository implements AdminQueryRepository {
             params.put("entryType", entryType);
         }
         String from = """
-                 FROM ledger_entries le
-                 JOIN wallets w ON w.id = le.wallet_id
-                 JOIN users u ON u.id = w.user_id
-                 LEFT JOIN wallets cw ON cw.id = le.counterparty_wallet_id
-                 LEFT JOIN users cu ON cu.id = cw.user_id
-                 LEFT JOIN transfers t ON le.reference_type = 'TRANSFER' AND t.id = le.reference_id
+                 FROM ledger.ledger_entries le
+                 JOIN ledger.wallets w ON w.id = le.wallet_id
+                 JOIN identity.users u ON u.id = w.user_id
+                 LEFT JOIN ledger.wallets cw ON cw.id = le.counterparty_wallet_id
+                 LEFT JOIN identity.users cu ON cu.id = cw.user_id
+                 LEFT JOIN transfer.transfers t ON le.reference_type = 'TRANSFER' AND t.id = le.reference_id
                 """;
         String select = """
                 SELECT le.id AS entry_id, le.reference_id, le.entry_type, le.direction,

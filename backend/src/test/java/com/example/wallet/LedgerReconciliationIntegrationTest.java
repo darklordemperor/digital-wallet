@@ -121,7 +121,7 @@ class LedgerReconciliationIntegrationTest {
         // A TRANSFER_IN credit that belongs to no transfer (half of a double entry).
         UUID orphanLedgerId = jdbcClient
                 .sql("""
-                        INSERT INTO ledger_entries
+                        INSERT INTO ledger.ledger_entries
                             (wallet_id, entry_type, direction, amount, balance_after, reference_type, reference_id)
                         VALUES (:walletId, 'TRANSFER_IN', 'CREDIT', 5.00, 45.00, 'TRANSFER', :ref)
                         RETURNING id
@@ -133,7 +133,7 @@ class LedgerReconciliationIntegrationTest {
         // A completed top-up that never credited the ledger.
         UUID uncreditedTopupId = jdbcClient
                 .sql("""
-                        INSERT INTO topups (wallet_id, idempotency_key, request_hash, amount)
+                        INSERT INTO payment.topups (wallet_id, idempotency_key, request_hash, amount)
                         VALUES (:walletId, :key, :hash, 7.00)
                         RETURNING id
                         """)
@@ -158,11 +158,11 @@ class LedgerReconciliationIntegrationTest {
                     .isEqualTo(report.invariantViolations());
         } finally {
             jdbcClient
-                    .sql("DELETE FROM ledger_entries WHERE id = :id")
+                    .sql("DELETE FROM ledger.ledger_entries WHERE id = :id")
                     .param("id", orphanLedgerId)
                     .update();
             jdbcClient
-                    .sql("DELETE FROM topups WHERE id = :id")
+                    .sql("DELETE FROM payment.topups WHERE id = :id")
                     .param("id", uncreditedTopupId)
                     .update();
         }
@@ -174,11 +174,12 @@ class LedgerReconciliationIntegrationTest {
     /** Each row breaks one transfer in a different way; every one must be counted. */
     @ParameterizedTest
     @CsvSource({
-        "a debit for another amount, UPDATE ledger_entries SET amount = 1.00 WHERE direction = 'DEBIT'",
-        "a credit for another amount, UPDATE ledger_entries SET amount = 1.00 WHERE direction = 'CREDIT'",
-        "both on one wallet, UPDATE ledger_entries SET wallet_id = counterparty_wallet_id WHERE direction = 'DEBIT'",
-        "a missing credit, DELETE FROM ledger_entries WHERE direction = 'CREDIT'",
-        "no entries at all, DELETE FROM ledger_entries WHERE TRUE",
+        "a debit for another amount, UPDATE ledger.ledger_entries SET amount = 1.00 WHERE direction = 'DEBIT'",
+        "a credit for another amount, UPDATE ledger.ledger_entries SET amount = 1.00 WHERE direction = 'CREDIT'",
+        "both on one wallet, UPDATE ledger.ledger_entries SET wallet_id = counterparty_wallet_id"
+                + " WHERE direction = 'DEBIT'",
+        "a missing credit, DELETE FROM ledger.ledger_entries WHERE direction = 'CREDIT'",
+        "no entries at all, DELETE FROM ledger.ledger_entries WHERE TRUE",
     })
     void wronglyRecordedTransferShouldBeReported(String damage, String sql) {
         User sender = userRepository.insert("pair-a-" + UUID.randomUUID() + "@example.com", "hash", "Pair A");
@@ -218,7 +219,7 @@ class LedgerReconciliationIntegrationTest {
 
     private void setBalance(UUID walletId, BigDecimal balance) {
         jdbcClient
-                .sql("UPDATE wallets SET balance = :balance WHERE id = :id")
+                .sql("UPDATE ledger.wallets SET balance = :balance WHERE id = :id")
                 .param("balance", balance)
                 .param("id", walletId)
                 .update();

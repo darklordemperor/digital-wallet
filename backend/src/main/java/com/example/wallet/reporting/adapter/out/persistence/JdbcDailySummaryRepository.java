@@ -24,7 +24,8 @@ public class JdbcDailySummaryRepository implements DailySummaryRepository {
     public void recordTransferOut(UUID walletId, LocalDate date, BigDecimal amount) {
         jdbcClient
                 .sql("""
-                        INSERT INTO daily_wallet_summaries (wallet_id, summary_date, total_out, transfer_count)
+                        INSERT INTO reporting.daily_wallet_summaries
+                            (wallet_id, summary_date, total_out, transfer_count)
                         VALUES (:walletId, :summaryDate, :amount, 1)
                         ON CONFLICT (wallet_id, summary_date)
                         DO UPDATE SET
@@ -42,7 +43,7 @@ public class JdbcDailySummaryRepository implements DailySummaryRepository {
     public void recordTransferIn(UUID walletId, LocalDate date, BigDecimal amount) {
         jdbcClient
                 .sql("""
-                        INSERT INTO daily_wallet_summaries (wallet_id, summary_date, total_in, transfer_count)
+                        INSERT INTO reporting.daily_wallet_summaries (wallet_id, summary_date, total_in, transfer_count)
                         VALUES (:walletId, :summaryDate, :amount, 1)
                         ON CONFLICT (wallet_id, summary_date)
                         DO UPDATE SET
@@ -60,7 +61,7 @@ public class JdbcDailySummaryRepository implements DailySummaryRepository {
     public void subtractTransferOut(UUID walletId, LocalDate date, BigDecimal amount) {
         jdbcClient
                 .sql("""
-                        UPDATE daily_wallet_summaries
+                        UPDATE reporting.daily_wallet_summaries
                         SET total_out = GREATEST(0, total_out - :amount),
                             updated_at = NOW()
                         WHERE wallet_id = :walletId AND summary_date = :summaryDate
@@ -75,7 +76,7 @@ public class JdbcDailySummaryRepository implements DailySummaryRepository {
     public void subtractTransferIn(UUID walletId, LocalDate date, BigDecimal amount) {
         jdbcClient
                 .sql("""
-                        UPDATE daily_wallet_summaries
+                        UPDATE reporting.daily_wallet_summaries
                         SET total_in = GREATEST(0, total_in - :amount),
                             updated_at = NOW()
                         WHERE wallet_id = :walletId AND summary_date = :summaryDate
@@ -91,7 +92,7 @@ public class JdbcDailySummaryRepository implements DailySummaryRepository {
         return jdbcClient
                 .sql("""
                         SELECT summary_date, total_in, total_out, transfer_count
-                        FROM daily_wallet_summaries
+                        FROM reporting.daily_wallet_summaries
                         WHERE wallet_id = :walletId
                           AND summary_date >= :fromDate
                           AND summary_date <= :toDate

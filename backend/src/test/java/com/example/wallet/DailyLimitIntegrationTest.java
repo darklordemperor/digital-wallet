@@ -126,7 +126,7 @@ class DailyLimitIntegrationTest {
                 .andExpect(status().isForbidden());
 
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id AND action = :action")
+                        .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id AND action = :action")
                         .param("id", carol.walletId())
                         .param("action", "WALLET_DAILY_LIMIT_CHANGED")
                         .query(Long.class)
@@ -136,7 +136,7 @@ class DailyLimitIntegrationTest {
 
     private void setLimitDirectly(UUID walletId, BigDecimal limit) {
         jdbcClient
-                .sql("UPDATE wallets SET daily_transfer_limit = :limit WHERE id = :id")
+                .sql("UPDATE ledger.wallets SET daily_transfer_limit = :limit WHERE id = :id")
                 .param("limit", limit)
                 .param("id", walletId)
                 .update();
@@ -145,7 +145,7 @@ class DailyLimitIntegrationTest {
     private Account registerAdmin() throws Exception {
         Account account = register("limit-admin");
         jdbcClient
-                .sql("UPDATE users SET role = 'ADMIN' WHERE id = :id")
+                .sql("UPDATE identity.users SET role = 'ADMIN' WHERE id = :id")
                 .param("id", account.userId())
                 .update();
         MvcResult login = mockMvc.perform(post("/api/v1/auth/login")

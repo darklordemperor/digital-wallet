@@ -145,7 +145,7 @@ class MonthlyStatementJobIntegrationTest {
 
     private long countNotifications(User user) {
         return jdbcClient
-                .sql("SELECT count(*) FROM notifications WHERE user_id = :id AND type = 'STATEMENT_READY'")
+                .sql("SELECT count(*) FROM notification.notifications WHERE user_id = :id AND type = 'STATEMENT_READY'")
                 .param("id", user.id())
                 .query(Long.class)
                 .single();
@@ -154,7 +154,8 @@ class MonthlyStatementJobIntegrationTest {
     private void topupInMonth(User user, String amount, BangkokMonth month) {
         var result = topupUseCase.execute(user.id(), "stmt-" + UUID.randomUUID(), new BigDecimal(amount), "req");
         jdbcClient
-                .sql("UPDATE ledger_entries SET created_at = :at WHERE reference_type = 'TOPUP' AND reference_id = :id")
+                .sql("UPDATE ledger.ledger_entries SET created_at = :at WHERE reference_type = 'TOPUP'"
+                        + " AND reference_id = :id")
                 .param("at", OffsetDateTime.ofInstant(month.start().plusSeconds(3_600), ZoneOffset.UTC))
                 .param("id", result.topupId())
                 .update();

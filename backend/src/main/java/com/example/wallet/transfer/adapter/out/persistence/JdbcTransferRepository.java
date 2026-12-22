@@ -39,7 +39,7 @@ public class JdbcTransferRepository implements TransferRepository {
                 .sql("""
                         SELECT id, from_wallet_id, to_wallet_id, idempotency_key, request_hash,
                                amount, note, status, created_at
-                        FROM transfers
+                        FROM transfer.transfers
                         WHERE from_wallet_id = :fromWalletId AND idempotency_key = :idempotencyKey
                         """)
                 .param("fromWalletId", fromWalletId)
@@ -60,7 +60,7 @@ public class JdbcTransferRepository implements TransferRepository {
             RecipientRef recipientRef) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO transfers (
+                        INSERT INTO transfer.transfers (
                             from_wallet_id,
                             to_wallet_id,
                             idempotency_key,
@@ -107,7 +107,7 @@ public class JdbcTransferRepository implements TransferRepository {
                 .sql("""
                         SELECT id, from_wallet_id, to_wallet_id, idempotency_key, request_hash,
                                amount, note, status, created_at
-                        FROM transfers
+                        FROM transfer.transfers
                         WHERE id = :id
                         """)
                 .param("id", transferId)
@@ -118,7 +118,7 @@ public class JdbcTransferRepository implements TransferRepository {
     @Override
     public void markReversed(UUID transferId) {
         jdbcClient
-                .sql("UPDATE transfers SET status = 'REVERSED' WHERE id = :id AND status = 'COMPLETED'")
+                .sql("UPDATE transfer.transfers SET status = 'REVERSED' WHERE id = :id AND status = 'COMPLETED'")
                 .param("id", transferId)
                 .update();
     }
@@ -129,7 +129,7 @@ public class JdbcTransferRepository implements TransferRepository {
         return jdbcClient
                 .sql("""
                         SELECT COALESCE(SUM(amount), 0)
-                        FROM transfers
+                        FROM transfer.transfers
                         WHERE from_wallet_id = :fromWalletId AND created_at >= :since AND status = 'COMPLETED'
                         """)
                 .param("fromWalletId", fromWalletId)
@@ -144,7 +144,7 @@ public class JdbcTransferRepository implements TransferRepository {
         return jdbcClient
                 .sql("""
                         SELECT COUNT(*)
-                        FROM transfers
+                        FROM transfer.transfers
                         WHERE from_wallet_id = :walletId AND created_at >= :from AND created_at <= :to
                         """)
                 .param("walletId", fromWalletId)
@@ -159,7 +159,7 @@ public class JdbcTransferRepository implements TransferRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, amount, from_wallet_id AS debit_wallet_id, to_wallet_id AS credit_wallet_id
-                        FROM transfers
+                        FROM transfer.transfers
                         WHERE (:afterId::uuid IS NULL OR id > :afterId::uuid)
                         ORDER BY id
                         LIMIT :limit
@@ -174,7 +174,7 @@ public class JdbcTransferRepository implements TransferRepository {
     public Map<UUID, TransferNote> findNotes(Collection<UUID> transferIds) {
         Map<UUID, TransferNote> notes = new HashMap<>();
         jdbcClient
-                .sql("SELECT id, note, recipient_display FROM transfers WHERE id IN (:ids)")
+                .sql("SELECT id, note, recipient_display FROM transfer.transfers WHERE id IN (:ids)")
                 .param("ids", transferIds)
                 .query((ResultSet rs) -> {
                     notes.put(

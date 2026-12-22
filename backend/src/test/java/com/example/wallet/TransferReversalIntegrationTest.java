@@ -69,20 +69,20 @@ class TransferReversalIntegrationTest {
         assertThat(balance(alice.walletId())).isEqualByComparingTo("500.00");
         assertThat(balance(bob.walletId())).isEqualByComparingTo("0.00");
         assertThat(jdbcClient
-                        .sql("SELECT status FROM transfers WHERE id = :id")
+                        .sql("SELECT status FROM transfer.transfers WHERE id = :id")
                         .param("id", transfer.transferId())
                         .query(String.class)
                         .single())
                 .isEqualTo("REVERSED");
         // Original rows stay; two compensating rows were added.
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM ledger_entries WHERE reference_id = :id")
+                        .sql("SELECT COUNT(*) FROM ledger.ledger_entries WHERE reference_id = :id")
                         .param("id", transfer.transferId())
                         .query(Integer.class)
                         .single())
                 .isEqualTo(2);
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM ledger_entries WHERE reference_type = 'REVERSAL'"
+                        .sql("SELECT COUNT(*) FROM ledger.ledger_entries WHERE reference_type = 'REVERSAL'"
                                 + " AND wallet_id IN (:a, :b)")
                         .param("a", alice.walletId())
                         .param("b", bob.walletId())
@@ -112,7 +112,8 @@ class TransferReversalIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1));
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id AND action = 'TRANSFER_REVERSED'")
+                        .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id"
+                                + " AND action = 'TRANSFER_REVERSED'")
                         .param("id", transfer.transferId())
                         .query(Integer.class)
                         .single())
@@ -172,7 +173,7 @@ class TransferReversalIntegrationTest {
 
     private BigDecimal balance(UUID walletId) {
         return jdbcClient
-                .sql("SELECT balance FROM wallets WHERE id = :id")
+                .sql("SELECT balance FROM ledger.wallets WHERE id = :id")
                 .param("id", walletId)
                 .query(BigDecimal.class)
                 .single();
@@ -181,7 +182,7 @@ class TransferReversalIntegrationTest {
     private Account registerAdmin() throws Exception {
         Account account = register("rev-admin");
         jdbcClient
-                .sql("UPDATE users SET role = 'ADMIN' WHERE id = :id")
+                .sql("UPDATE identity.users SET role = 'ADMIN' WHERE id = :id")
                 .param("id", account.userId())
                 .update();
         MvcResult login = mockMvc.perform(post("/api/v1/auth/login")

@@ -81,7 +81,7 @@ class TransferOtpIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("OTP_INVALID"));
         assertThat(jdbcClient
-                        .sql("SELECT attempts FROM transfer_otp_challenges WHERE id = :id")
+                        .sql("SELECT attempts FROM transfer.transfer_otp_challenges WHERE id = :id")
                         .param("id", UUID.fromString(challengeId))
                         .query(Integer.class)
                         .single())

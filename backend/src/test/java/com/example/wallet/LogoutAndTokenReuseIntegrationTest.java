@@ -163,7 +163,7 @@ class LogoutAndTokenReuseIntegrationTest {
                 .andExpect(status().isUnauthorized());
 
         Long active = jdbcClient
-                .sql("SELECT COUNT(*) FROM refresh_tokens WHERE user_id = :userId AND revoked_at IS NULL")
+                .sql("SELECT COUNT(*) FROM identity.refresh_tokens WHERE user_id = :userId AND revoked_at IS NULL")
                 .param("userId", userId)
                 .query(Long.class)
                 .single();
@@ -189,7 +189,7 @@ class LogoutAndTokenReuseIntegrationTest {
 
     private long countAudit(UUID userId, String action) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE actor_user_id = :userId AND action = :action")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE actor_user_id = :userId AND action = :action")
                 .param("userId", userId)
                 .param("action", action)
                 .query(Long.class)

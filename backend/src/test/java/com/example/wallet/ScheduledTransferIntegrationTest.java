@@ -122,7 +122,7 @@ class ScheduledTransferIntegrationTest {
         assertThat(column(id, "run_count")).isEqualTo("0");
         assertThat(nextRunAt(id)).isAfter(Instant.now());
         assertThat(count(
-                        "SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id AND action = :a",
+                        "SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id AND action = :a",
                         id,
                         "SCHEDULED_TRANSFER_FAILED"))
                 .isEqualTo(1);
@@ -191,7 +191,8 @@ class ScheduledTransferIntegrationTest {
                 .andExpect(jsonPath("$.status").value("PAUSED"));
         // A paused schedule is never picked up, even when its time has come.
         jdbcClient
-                .sql("UPDATE scheduled_transfers SET next_run_at = NOW() - INTERVAL '1 minute' WHERE id = :id")
+                .sql("UPDATE scheduling.scheduled_transfers SET next_run_at = NOW() - INTERVAL '1 minute'"
+                        + " WHERE id = :id")
                 .param("id", id)
                 .update();
         runDue.runDue();
@@ -240,7 +241,7 @@ class ScheduledTransferIntegrationTest {
     private Instant makeDue(UUID id) {
         return jdbcClient
                 .sql("""
-                        UPDATE scheduled_transfers
+                        UPDATE scheduling.scheduled_transfers
                         SET start_at = date_trunc('second', NOW()) - INTERVAL '1 hour',
                             next_run_at = date_trunc('second', NOW()) - INTERVAL '1 hour'
                         WHERE id = :id
@@ -264,7 +265,7 @@ class ScheduledTransferIntegrationTest {
 
     private BigDecimal balance(Account who) {
         return jdbcClient
-                .sql("SELECT balance FROM wallets WHERE user_id = :id")
+                .sql("SELECT balance FROM ledger.wallets WHERE user_id = :id")
                 .param("id", who.userId())
                 .query(BigDecimal.class)
                 .single();
@@ -272,7 +273,7 @@ class ScheduledTransferIntegrationTest {
 
     private String column(UUID id, String column) {
         return jdbcClient
-                .sql("SELECT " + column + "::text FROM scheduled_transfers WHERE id = :id")
+                .sql("SELECT " + column + "::text FROM scheduling.scheduled_transfers WHERE id = :id")
                 .param("id", id)
                 .query(String.class)
                 .optional()
@@ -281,7 +282,7 @@ class ScheduledTransferIntegrationTest {
 
     private Instant nextRunAt(UUID id) {
         return jdbcClient
-                .sql("SELECT next_run_at FROM scheduled_transfers WHERE id = :id")
+                .sql("SELECT next_run_at FROM scheduling.scheduled_transfers WHERE id = :id")
                 .param("id", id)
                 .query(OffsetDateTime.class)
                 .single()

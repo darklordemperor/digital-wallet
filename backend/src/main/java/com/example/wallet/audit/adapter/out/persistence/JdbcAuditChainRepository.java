@@ -20,7 +20,7 @@ public class JdbcAuditChainRepository implements AuditChainRepository {
     private static final String SELECT = """
             SELECT id, chain_seq, actor_user_id, action, entity_type, entity_id, request_id,
                    metadata::text AS metadata, created_at, prev_hash, row_hash
-            FROM audit_logs
+            FROM audit.audit_logs
             """;
 
     private final JdbcClient jdbcClient;
@@ -59,7 +59,7 @@ public class JdbcAuditChainRepository implements AuditChainRepository {
     public void seal(AuditChainRow row, long chainSeq, byte[] prevHash, byte[] rowHash) {
         int updated = jdbcClient
                 .sql("""
-                        UPDATE audit_logs SET chain_seq = :seq, prev_hash = :prev, row_hash = :hash
+                        UPDATE audit.audit_logs SET chain_seq = :seq, prev_hash = :prev, row_hash = :hash
                         WHERE id = :id AND chain_seq IS NULL
                         """)
                 .param("seq", chainSeq)
@@ -85,7 +85,7 @@ public class JdbcAuditChainRepository implements AuditChainRepository {
     @Override
     public long countUnsealed() {
         return jdbcClient
-                .sql("SELECT count(*) FROM audit_logs WHERE chain_seq IS NULL")
+                .sql("SELECT count(*) FROM audit.audit_logs WHERE chain_seq IS NULL")
                 .query(Long.class)
                 .single();
     }

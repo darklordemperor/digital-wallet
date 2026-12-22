@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,8 +28,8 @@ class TableOwnershipTest {
     private static final Path SOURCES = Path.of("src/main/java/com/example/wallet");
     private static final Path MIGRATIONS = Path.of("src/main/resources/db/migration");
 
-    /** Each module and the tables it owns. Add new tables here. */
-    private static final Map<String, Set<String>> OWNED_TABLES = Map.ofEntries(
+    /** Each module and the tables it owns, in the schema with the module's name. Add new tables here. */
+    static final Map<String, Set<String>> OWNED_TABLES = Map.ofEntries(
             entry("shared", Set.of("outbox_events", "processed_events")),
             entry("audit", Set.of("audit_logs")),
             entry("ledger", Set.of("wallets", "ledger_entries")),
@@ -56,8 +57,8 @@ class TableOwnershipTest {
     private static final Pattern COMMENTS = Pattern.compile("(?s:/\\*.*?\\*/)|(?m:^\\s*(?://|--).*$)");
     private static final Pattern READ = tableAfter("FROM|JOIN");
     private static final Pattern WRITE = tableAfter("INSERT\\s+INTO|UPDATE|DELETE\\s+FROM");
-    private static final Pattern CREATE_TABLE =
-            Pattern.compile("CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?(\\w+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CREATE_TABLE = Pattern.compile(
+            "CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?(?:\\w+\\.)?(\\w+)", Pattern.CASE_INSENSITIVE);
 
     @Test
     void everyTableShouldHaveExactlyOneOwner() {
@@ -78,6 +79,25 @@ class TableOwnershipTest {
     @Test
     void modulesShouldOnlyReadTheirOwnTables() {
         assertThat(foreignTables(READ, file -> file.endsWith(READ_MODEL))).isEmpty();
+    }
+
+    @Test
+    void everyQueryShouldNameTheSchemaOfItsTable() {
+        Map<String, String> owners = new HashMap<>();
+        OWNED_TABLES.forEach((module, tables) -> tables.forEach(table -> owners.put(table, module)));
+        Pattern anyTable = Pattern.compile("\\b(?:FROM|JOIN|INTO|UPDATE)\\s+(?:(\\w+)\\.)?(\\w+)");
+
+        Set<String> wrong = files(SOURCES, ".java")
+                .filter(file ->
+                        !file.endsWith("EncryptRecipientNumbersMigration.java")) // runs before the schemas exist
+                .flatMap(file -> anyTable.matcher(COMMENTS.matcher(read(file)).replaceAll(""))
+                        .results()
+                        .filter(match -> owners.containsKey(match.group(2)))
+                        .filter(match -> !owners.get(match.group(2)).equals(match.group(1)))
+                        .map(match -> file.getFileName() + ": " + match.group()))
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(wrong).isEmpty();
     }
 
     private static Set<String> foreignTables(Pattern pattern, Predicate<Path> exempt) {

@@ -44,7 +44,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
             Instant startAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO scheduled_transfers
+                        INSERT INTO scheduling.scheduled_transfers
                             (owner_user_id, recipient_type, recipient_bank_code, recipient_value, amount, note,
                              frequency,
                              start_at, next_run_at)
@@ -68,7 +68,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
     public List<ScheduledTransfer> findByOwner(UUID ownerUserId, int limit) {
         return jdbcClient
                 .sql("SELECT " + COLUMNS + """
-                         FROM scheduled_transfers
+                         FROM scheduling.scheduled_transfers
                         WHERE owner_user_id = :owner
                         ORDER BY created_at DESC, id DESC
                         LIMIT :limit
@@ -83,7 +83,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
     public int countOpenByOwner(UUID ownerUserId) {
         return jdbcClient
                 .sql("""
-                        SELECT COUNT(*) FROM scheduled_transfers
+                        SELECT COUNT(*) FROM scheduling.scheduled_transfers
                         WHERE owner_user_id = :owner AND status IN ('ACTIVE', 'PAUSED')
                         """)
                 .param("owner", ownerUserId)
@@ -95,7 +95,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
     public Optional<ScheduledTransfer> findByIdAndOwnerForUpdate(UUID id, UUID ownerUserId) {
         return jdbcClient
                 .sql("SELECT " + COLUMNS + """
-                         FROM scheduled_transfers
+                         FROM scheduling.scheduled_transfers
                         WHERE id = :id AND owner_user_id = :owner
                         FOR UPDATE
                         """)
@@ -109,7 +109,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
     public List<UUID> findDueIds(Instant now, int limit) {
         return jdbcClient
                 .sql("""
-                        SELECT id FROM scheduled_transfers
+                        SELECT id FROM scheduling.scheduled_transfers
                         WHERE status = 'ACTIVE' AND next_run_at <= :now
                         ORDER BY next_run_at ASC
                         LIMIT :limit
@@ -124,7 +124,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
     public Optional<ScheduledTransfer> lockIfDue(UUID id, Instant now) {
         return jdbcClient
                 .sql("SELECT " + COLUMNS + """
-                         FROM scheduled_transfers
+                         FROM scheduling.scheduled_transfers
                         WHERE id = :id AND status = 'ACTIVE' AND next_run_at <= :now
                         FOR UPDATE SKIP LOCKED
                         """)
@@ -144,7 +144,7 @@ public class JdbcScheduledTransferRepository implements ScheduledTransferReposit
             String lastErrorCode) {
         jdbcClient
                 .sql("""
-                        UPDATE scheduled_transfers
+                        UPDATE scheduling.scheduled_transfers
                         SET status = :status, next_run_at = :nextRunAt, run_count = :runCount,
                             last_run_at = :lastRunAt, last_error_code = :lastErrorCode, updated_at = NOW()
                         WHERE id = :id

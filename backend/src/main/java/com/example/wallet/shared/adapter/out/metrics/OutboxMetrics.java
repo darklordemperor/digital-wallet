@@ -24,7 +24,7 @@ public class OutboxMetrics {
 
     private static double pendingCount(JdbcClient jdbcClient) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM outbox_events WHERE published_at IS NULL")
+                .sql("SELECT COUNT(*) FROM shared.outbox_events WHERE published_at IS NULL")
                 .query(Long.class)
                 .single();
     }
@@ -32,7 +32,7 @@ public class OutboxMetrics {
     private static double oldestPendingAgeSeconds(JdbcClient jdbcClient) {
         Double age = jdbcClient.sql("""
                         SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MIN(created_at))), 0)::float8
-                        FROM outbox_events
+                        FROM shared.outbox_events
                         WHERE published_at IS NULL
                         """).query(Double.class).single();
         return age == null ? 0 : age;

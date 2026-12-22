@@ -33,7 +33,7 @@ public class JdbcSavedRecipientRepository implements SavedRecipientRepository {
     public SavedRecipient upsert(UUID ownerUserId, RecipientRef ref, String nickname) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO saved_recipients
+                        INSERT INTO recipient.saved_recipients
                             (owner_user_id, recipient_type, bank_code, recipient_value, recipient_value_index,
                              nickname)
                         VALUES (:owner, :type, :bankCode, :value, :index, :nickname)
@@ -54,7 +54,8 @@ public class JdbcSavedRecipientRepository implements SavedRecipientRepository {
     public List<SavedRecipient> findByOwner(UUID ownerUserId) {
         return jdbcClient
                 .sql("SELECT " + COLUMNS
-                        + " FROM saved_recipients WHERE owner_user_id = :owner ORDER BY created_at DESC, id DESC")
+                        + " FROM recipient.saved_recipients WHERE owner_user_id = :owner"
+                        + " ORDER BY created_at DESC, id DESC")
                 .param("owner", ownerUserId)
                 .query(this::map)
                 .list();
@@ -79,7 +80,7 @@ public class JdbcSavedRecipientRepository implements SavedRecipientRepository {
     @Override
     public int countByOwner(UUID ownerUserId) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM saved_recipients WHERE owner_user_id = :owner")
+                .sql("SELECT COUNT(*) FROM recipient.saved_recipients WHERE owner_user_id = :owner")
                 .param("owner", ownerUserId)
                 .query(Integer.class)
                 .single();
@@ -88,7 +89,7 @@ public class JdbcSavedRecipientRepository implements SavedRecipientRepository {
     @Override
     public boolean delete(UUID ownerUserId, UUID id) {
         return jdbcClient
-                        .sql("DELETE FROM saved_recipients WHERE id = :id AND owner_user_id = :owner")
+                        .sql("DELETE FROM recipient.saved_recipients WHERE id = :id AND owner_user_id = :owner")
                         .param("id", id)
                         .param("owner", ownerUserId)
                         .update()

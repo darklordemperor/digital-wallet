@@ -65,7 +65,8 @@ class AuthAndWalletIntegrationTest {
         UUID userId = UUID.fromString(json.get("user").get("id").asText());
 
         Integer auditCount = jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE actor_user_id = :userId AND action = 'USER_REGISTERED'")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE actor_user_id = :userId"
+                        + " AND action = 'USER_REGISTERED'")
                 .param("userId", userId)
                 .query(Integer.class)
                 .single();

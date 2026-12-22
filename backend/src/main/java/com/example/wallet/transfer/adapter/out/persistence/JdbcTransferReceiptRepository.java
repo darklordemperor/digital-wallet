@@ -26,7 +26,7 @@ public class JdbcTransferReceiptRepository implements TransferReceiptRepository 
                 .sql("""
                         SELECT id, from_wallet_id, to_wallet_id, status, amount, note, created_at,
                                recipient_display, recipient_type, recipient_bank_code, recipient_value
-                        FROM transfers
+                        FROM transfer.transfers
                         WHERE id = :id
                         """)
                 .param("id", transferId)

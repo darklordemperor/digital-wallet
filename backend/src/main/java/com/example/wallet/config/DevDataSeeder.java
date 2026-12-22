@@ -78,7 +78,7 @@ public class DevDataSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         Integer existing = jdbcClient
-                .sql("SELECT COUNT(*) FROM users WHERE email = :email")
+                .sql("SELECT COUNT(*) FROM identity.users WHERE email = :email")
                 .param("email", DEMO_EMAIL_MARKER)
                 .query(Integer.class)
                 .single();
@@ -109,7 +109,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
         for (SeedAccount account : accounts) {
             jdbcClient
-                    .sql("UPDATE wallets SET balance = :balance, updated_at = :updatedAt WHERE id = :id")
+                    .sql("UPDATE ledger.wallets SET balance = :balance, updated_at = :updatedAt WHERE id = :id")
                     .param("balance", balances.get(account.walletId()))
                     .param("updatedAt", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
                     .param("id", account.walletId())
@@ -156,10 +156,10 @@ public class DevDataSeeder implements ApplicationRunner {
         for (String[] alias : aliases) {
             added += jdbcClient
                     .sql("""
-                            INSERT INTO payment_aliases
+                            INSERT INTO recipient.payment_aliases
                                 (wallet_id, alias_type, bank_code, alias_value, alias_value_index)
                             SELECT w.id, :type, :bankCode, :value, :index
-                            FROM wallets w JOIN users u ON u.id = w.user_id
+                            FROM ledger.wallets w JOIN identity.users u ON u.id = w.user_id
                             WHERE u.email = :email
                             ON CONFLICT ON CONSTRAINT payment_aliases_unique DO NOTHING
                             """)
@@ -177,10 +177,11 @@ public class DevDataSeeder implements ApplicationRunner {
         for (String[] entry : saved) {
             jdbcClient
                     .sql("""
-                            INSERT INTO saved_recipients
+                            INSERT INTO recipient.saved_recipients
                                 (owner_user_id, recipient_type, bank_code, recipient_value, recipient_value_index,
                                  nickname)
-                            SELECT u.id, :type, :bankCode, :value, :index, :nickname FROM users u WHERE u.email = :email
+                            SELECT u.id, :type, :bankCode, :value, :index, :nickname FROM identity.users u
+                                WHERE u.email = :email
                             ON CONFLICT ON CONSTRAINT saved_recipients_unique DO NOTHING
                             """)
                     .param("email", "alice@wallet.demo")
@@ -212,7 +213,7 @@ public class DevDataSeeder implements ApplicationRunner {
         for (AccountSpec spec : specs) {
             UUID userId = jdbcClient
                     .sql("""
-                            INSERT INTO users (email, password_hash, full_name, role, created_at, updated_at)
+                            INSERT INTO identity.users (email, password_hash, full_name, role, created_at, updated_at)
                             VALUES (:email, :passwordHash, :fullName, :role, :ts, :ts)
                             RETURNING id
                             """)
@@ -226,7 +227,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
             UUID walletId = jdbcClient
                     .sql("""
-                            INSERT INTO wallets (user_id, created_at, updated_at)
+                            INSERT INTO ledger.wallets (user_id, created_at, updated_at)
                             VALUES (:userId, :ts, :ts)
                             RETURNING id
                             """)
@@ -254,7 +255,8 @@ public class DevDataSeeder implements ApplicationRunner {
 
                 UUID topupId = jdbcClient
                         .sql("""
-                                INSERT INTO topups (wallet_id, idempotency_key, request_hash, amount, created_at)
+                                INSERT INTO payment.topups
+                                    (wallet_id, idempotency_key, request_hash, amount, created_at)
                                 VALUES (:walletId, :key, :hash, :amount, :ts)
                                 RETURNING id
                                 """)
@@ -271,7 +273,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
                 jdbcClient
                         .sql("""
-                                INSERT INTO ledger_entries (
+                                INSERT INTO ledger.ledger_entries (
                                     wallet_id, counterparty_wallet_id, entry_type, direction,
                                     amount, balance_after, reference_type, reference_id, created_at
                                 )
@@ -287,7 +289,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
                 jdbcClient
                         .sql("""
-                                INSERT INTO audit_logs (
+                                INSERT INTO audit.audit_logs (
                                     actor_user_id, action, entity_type, entity_id, request_id, metadata, created_at
                                 )
                                 VALUES (:userId, 'TOPUP_COMPLETED', 'TOPUP', :entityId, 'seed',
@@ -337,7 +339,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
             UUID transferId = jdbcClient
                     .sql("""
-                            INSERT INTO transfers (
+                            INSERT INTO transfer.transfers (
                                 from_wallet_id, to_wallet_id, idempotency_key, request_hash, amount, note, created_at
                             )
                             VALUES (:fromId, :toId, :key, :hash, :amount, :note, :ts)
@@ -379,7 +381,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
             jdbcClient
                     .sql("""
-                            INSERT INTO audit_logs (
+                            INSERT INTO audit.audit_logs (
                                 actor_user_id, action, entity_type, entity_id, request_id, metadata, created_at
                             )
                             VALUES (:userId, 'TRANSFER_COMPLETED', 'TRANSFER', :entityId, 'seed',
@@ -417,7 +419,7 @@ public class DevDataSeeder implements ApplicationRunner {
             OffsetDateTime ts) {
         jdbcClient
                 .sql("""
-                        INSERT INTO ledger_entries (
+                        INSERT INTO ledger.ledger_entries (
                             wallet_id, counterparty_wallet_id, entry_type, direction,
                             amount, balance_after, reference_type, reference_id, created_at
                         )
@@ -438,7 +440,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private void upsertDailySummary(UUID walletId, LocalDate date, BigDecimal totalIn, BigDecimal totalOut) {
         jdbcClient
                 .sql("""
-                        INSERT INTO daily_wallet_summaries (
+                        INSERT INTO reporting.daily_wallet_summaries (
                             wallet_id, summary_date, total_in, total_out, transfer_count
                         )
                         VALUES (:walletId, :summaryDate, :totalIn, :totalOut, 1)

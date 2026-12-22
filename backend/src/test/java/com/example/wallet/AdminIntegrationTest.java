@@ -151,7 +151,7 @@ class AdminIntegrationTest {
     private Account registerAdmin() throws Exception {
         Account account = register("admin");
         jdbcClient
-                .sql("UPDATE users SET role = 'ADMIN' WHERE id = :id")
+                .sql("UPDATE identity.users SET role = 'ADMIN' WHERE id = :id")
                 .param("id", account.userId())
                 .update();
         // Role is a JWT claim, so log in again to get an ADMIN token.
@@ -187,7 +187,7 @@ class AdminIntegrationTest {
 
     private long countAudit(UUID walletId, String action) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id AND action = :action")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id AND action = :action")
                 .param("id", walletId)
                 .param("action", action)
                 .query(Long.class)

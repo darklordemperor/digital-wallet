@@ -28,7 +28,8 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
     public OutboxEvent insert(String aggregateType, UUID aggregateId, String eventType, String payloadJson) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload, trace_parent)
+                        INSERT INTO shared.outbox_events
+                            (aggregate_type, aggregate_id, event_type, payload, trace_parent)
                         VALUES (:aggregateType, :aggregateId, :eventType, CAST(:payload AS jsonb), :traceParent)
                         RETURNING id, aggregate_type, aggregate_id, event_type, payload::text,
                                   published_at, created_at, trace_parent
@@ -48,7 +49,7 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
                 .sql("""
                         SELECT id, aggregate_type, aggregate_id, event_type, payload::text,
                                published_at, created_at, trace_parent
-                        FROM outbox_events
+                        FROM shared.outbox_events
                         WHERE published_at IS NULL
                         ORDER BY created_at ASC
                         LIMIT :limit
@@ -62,7 +63,7 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
     @Override
     public void markPublished(UUID eventId) {
         jdbcClient.sql("""
-                        UPDATE outbox_events
+                        UPDATE shared.outbox_events
                         SET published_at = NOW()
                         WHERE id = :id
                         """).param("id", eventId).update();
@@ -73,10 +74,10 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
         // Unpublished rows (published_at IS NULL) never match, so pending events are never lost.
         return jdbcClient
                 .sql("""
-                        DELETE FROM outbox_events
+                        DELETE FROM shared.outbox_events
                         WHERE id IN (
                             SELECT id
-                            FROM outbox_events
+                            FROM shared.outbox_events
                             WHERE published_at < :cutoff
                             ORDER BY published_at ASC
                             LIMIT :limit

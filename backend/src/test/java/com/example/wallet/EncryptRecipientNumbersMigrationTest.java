@@ -56,6 +56,7 @@ class EncryptRecipientNumbersMigrationTest {
         Flyway.configure()
                 .dataSource(dataSource)
                 .javaMigrations(new EncryptRecipientNumbersMigration(cipher))
+                .target("19")
                 .load()
                 .migrate();
 

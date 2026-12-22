@@ -25,7 +25,8 @@ public class JdbcMonthlyStatementRepository implements MonthlyStatementRepositor
     @Override
     public boolean exists(UUID walletId, YearMonth month) {
         return jdbcClient
-                .sql("SELECT EXISTS (SELECT 1 FROM monthly_statements WHERE wallet_id = :w AND statement_month = :m)")
+                .sql("SELECT EXISTS (SELECT 1 FROM reporting.monthly_statements WHERE wallet_id = :w"
+                        + " AND statement_month = :m)")
                 .param("w", walletId)
                 .param("m", month.atDay(1))
                 .query(Boolean.class)
@@ -36,7 +37,7 @@ public class JdbcMonthlyStatementRepository implements MonthlyStatementRepositor
     public boolean insertIfAbsent(MonthlyStatement s) {
         return jdbcClient
                         .sql("""
-                                INSERT INTO monthly_statements
+                                INSERT INTO reporting.monthly_statements
                                     (wallet_id, user_id, statement_month, total_in, total_out, entry_count, pdf,
                                      job_execution_id)
                                 VALUES (:w, :u, :m, :in, :out, :count, :pdf, :job)
@@ -57,7 +58,7 @@ public class JdbcMonthlyStatementRepository implements MonthlyStatementRepositor
     @Override
     public Optional<MonthlyStatement> findByUserAndMonth(UUID userId, YearMonth month) {
         return jdbcClient
-                .sql("SELECT * FROM monthly_statements WHERE user_id = :u AND statement_month = :m")
+                .sql("SELECT * FROM reporting.monthly_statements WHERE user_id = :u AND statement_month = :m")
                 .param("u", userId)
                 .param("m", month.atDay(1))
                 .query((rs, n) -> map(rs, rs.getBytes("pdf")))
@@ -70,7 +71,7 @@ public class JdbcMonthlyStatementRepository implements MonthlyStatementRepositor
                 .sql("""
                         SELECT id, wallet_id, user_id, statement_month, total_in, total_out, entry_count,
                                job_execution_id, created_at
-                        FROM monthly_statements WHERE user_id = :u ORDER BY statement_month DESC
+                        FROM reporting.monthly_statements WHERE user_id = :u ORDER BY statement_month DESC
                         """)
                 .param("u", userId)
                 .query((rs, n) -> map(rs, null))

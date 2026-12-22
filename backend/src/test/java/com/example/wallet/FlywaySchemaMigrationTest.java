@@ -2,7 +2,11 @@ package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,21 +21,27 @@ class FlywaySchemaMigrationTest {
     private JdbcClient jdbcClient;
 
     @Test
-    void phaseOneTablesShouldExistAfterFlywayMigration() {
+    void everyModuleShouldHaveItsTablesInItsOwnSchema() {
+        Map<String, Set<String>> tables = new HashMap<>();
+        jdbcClient
+                .sql("SELECT schemaname, tablename FROM pg_tables"
+                        + " WHERE schemaname NOT IN ('pg_catalog', 'information_schema', 'public')")
+                .query((rs, rowNum) -> tables.computeIfAbsent(rs.getString(1), key -> new HashSet<>())
+                        .add(rs.getString(2)))
+                .list();
+
+        assertThat(tables).isEqualTo(TableOwnershipTest.OWNED_TABLES);
+    }
+
+    @Test
+    void publicSchemaShouldOnlyHaveTheTablesOfFlywayAndSpringBatch() {
         List<String> tables = jdbcClient
                 .sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
                 .query(String.class)
                 .list();
 
         assertThat(tables)
-                .contains(
-                        "users",
-                        "wallets",
-                        "refresh_tokens",
-                        "topups",
-                        "transfers",
-                        "ledger_entries",
-                        "audit_logs",
-                        "outbox_events");
+                .contains("flyway_schema_history")
+                .allMatch(table -> table.equals("flyway_schema_history") || table.startsWith("batch_"));
     }
 }
