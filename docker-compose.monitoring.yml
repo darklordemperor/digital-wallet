@@ -1,0 +1,61 @@
+# Add with -f docker-compose.yml -f docker-compose.monitoring.yml and the observability profile.
+services:
+  prometheus:
+    volumes:
+      - ./infra/prometheus/monitoring:/etc/prometheus/monitoring:ro
+
+  monitor-db-init:
+    profiles: ["observability"]
+    image: postgres:18-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: wallet
+      PGDATABASE: wallet
+      PGPASSWORD: wallet
+    entrypoint: ["sh", "/setup/setup.sh"]
+    volumes:
+      - ./infra/postgres:/setup:ro
+      - monitoring_password:/credentials
+
+  postgres-exporter:
+    profiles: ["observability"]
+    image: prometheuscommunity/postgres-exporter:v0.18.1
+    depends_on:
+      monitor-db-init:
+        condition: service_completed_successfully
+    environment:
+      DATA_SOURCE_URI: postgres:5432/wallet?sslmode=disable
+      DATA_SOURCE_USER: wallet_metrics
+      DATA_SOURCE_PASS_FILE: /credentials/password
+    command: ["--extend.query-path=/etc/wallet/queries.yml"]
+    volumes:
+      - ./infra/postgres/queries.yml:/etc/wallet/queries.yml:ro
+      - monitoring_password:/credentials:ro
+
+  kafka-exporter:
+    profiles: ["observability"]
+    image: danielqsj/kafka-exporter:v1.9.0
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command:
+      - --kafka.server=kafka:29092
+      - --group.filter=^wallet-.+-group$$
+      - --topic.filter=^wallet\.
+      - --offset.show-all
+
+  redis-exporter:
+    profiles: ["observability"]
+    image: oliver006/redis_exporter:v1.80.1
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_ADDR: redis://redis:6379
+
+volumes:
+  monitoring_password:

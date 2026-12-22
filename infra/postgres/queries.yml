@@ -1,0 +1,15 @@
+wallet_db:
+  query: |
+    SELECT count(DISTINCT a.pid) FILTER (WHERE wait_event_type = 'Lock') AS waiting,
+           count(DISTINCT blocker) AS blockers,
+           coalesce(max(extract(epoch FROM clock_timestamp() - waitstart)), 0) AS lock_seconds,
+           coalesce(max(extract(epoch FROM clock_timestamp() - xact_start)), 0) AS transaction_seconds
+    FROM pg_stat_activity a
+    LEFT JOIN pg_locks l ON l.pid = a.pid AND NOT l.granted
+    LEFT JOIN LATERAL unnest(pg_blocking_pids(a.pid)) blocker ON true
+    WHERE a.datname = current_database() AND a.pid <> pg_backend_pid()
+  metrics:
+    - waiting: {usage: GAUGE, description: Sessions waiting on locks}
+    - blockers: {usage: GAUGE, description: Distinct blocking processes}
+    - lock_seconds: {usage: GAUGE, description: Oldest current lock wait in seconds}
+    - transaction_seconds: {usage: GAUGE, description: Longest transaction age in seconds}
