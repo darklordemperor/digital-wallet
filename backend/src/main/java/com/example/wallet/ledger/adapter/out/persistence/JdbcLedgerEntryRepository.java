@@ -1,7 +1,7 @@
 package com.example.wallet.ledger.adapter.out.persistence;
 
-import com.example.wallet.ledger.api.TransactionItem;
 import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
+import com.example.wallet.ledger.domain.model.HistoryEntry;
 import com.example.wallet.ledger.domain.model.LedgerEntry;
 import com.example.wallet.shared.domain.model.HistoryCursor;
 import com.example.wallet.shared.domain.model.PagedResult;
@@ -24,26 +24,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
 
-    private static final String TRANSACTION_SELECT = """
-            SELECT le.id,
-                   le.entry_type,
-                   le.direction,
-                   le.amount,
-                   le.balance_after,
-                   -- Paid by alias: the sender sees the masked alias, the recipient sees the sender's name;
-                   -- neither learns the other's email. Email-addressed transfers keep showing the email.
-                   CASE
-                       WHEN t.recipient_display IS NULL THEN cu.email
-                       WHEN le.direction = 'DEBIT' THEN t.recipient_display
-                       ELSE cu.full_name
-                   END AS counterparty_email,
-                   le.reference_id,
-                   t.note,
-                   le.created_at
+    private static final String HISTORY_SELECT = """
+            SELECT le.id, le.wallet_id, le.counterparty_wallet_id, le.entry_type, le.direction,
+                   le.amount, le.balance_after, le.reference_type, le.reference_id, le.created_at,
+                   cw.user_id AS counterparty_user_id
             FROM ledger_entries le
             LEFT JOIN wallets cw ON cw.id = le.counterparty_wallet_id
-            LEFT JOIN users cu ON cu.id = cw.user_id
-            LEFT JOIN transfers t ON le.reference_type = 'TRANSFER' AND t.id = le.reference_id
             """;
 
     private final JdbcClient jdbcClient;
@@ -118,7 +104,7 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
     }
 
     @Override
-    public PagedResult<TransactionItem> findTransactions(
+    public PagedResult<HistoryEntry> findTransactions(
             UUID walletId, Instant from, Instant to, String entryType, int page, int size) {
         Map<String, Object> params = new LinkedHashMap<>();
         String where = buildTransactionFilter(walletId, from, to, entryType, params);
@@ -131,15 +117,15 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
         long totalElements = countSpec.query(Long.class).single();
 
         String dataSql =
-                TRANSACTION_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit OFFSET :offset";
+                HISTORY_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit OFFSET :offset";
 
         JdbcClient.StatementSpec dataSpec = jdbcClient.sql(dataSql);
         for (Map.Entry<String, Object> entry : params.entrySet()) {
             dataSpec = dataSpec.param(entry.getKey(), entry.getValue());
         }
-        List<TransactionItem> items = dataSpec.param("limit", size)
+        List<HistoryEntry> items = dataSpec.param("limit", size)
                 .param("offset", (long) page * size)
-                .query(this::mapTransactionItem)
+                .query(this::mapHistoryEntry)
                 .list();
 
         int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
@@ -147,7 +133,7 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
     }
 
     @Override
-    public List<TransactionItem> findTransactionsBefore(
+    public List<HistoryEntry> findTransactionsBefore(
             UUID walletId, Instant from, Instant to, String entryType, HistoryCursor after, int limit) {
         Map<String, Object> params = new LinkedHashMap<>();
         StringBuilder where = new StringBuilder(buildTransactionFilter(walletId, from, to, entryType, params));
@@ -158,24 +144,19 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
             params.put("afterId", after.id());
         }
         JdbcClient.StatementSpec spec =
-                jdbcClient.sql(TRANSACTION_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit");
+                jdbcClient.sql(HISTORY_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit");
         for (Map.Entry<String, Object> entry : params.entrySet()) {
             spec = spec.param(entry.getKey(), entry.getValue());
         }
-        return spec.param("limit", limit).query(this::mapTransactionItem).list();
+        return spec.param("limit", limit).query(this::mapHistoryEntry).list();
     }
 
     @Override
     public int streamTransactions(
-            UUID walletId,
-            Instant from,
-            Instant to,
-            String entryType,
-            int maxRows,
-            Consumer<TransactionItem> consumer) {
+            UUID walletId, Instant from, Instant to, String entryType, int maxRows, Consumer<HistoryEntry> consumer) {
         Map<String, Object> params = new LinkedHashMap<>();
         String where = buildTransactionFilter(walletId, from, to, entryType, params);
-        String sql = TRANSACTION_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit";
+        String sql = HISTORY_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit";
 
         JdbcClient.StatementSpec spec = jdbcClient.sql(sql);
         for (Map.Entry<String, Object> entry : params.entrySet()) {
@@ -184,7 +165,7 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
         int[] count = {0};
         // RowCallbackHandler hands rows over one at a time instead of building a List.
         spec.param("limit", maxRows).query((ResultSet rs) -> {
-            consumer.accept(mapTransactionItem(rs, count[0]));
+            consumer.accept(mapHistoryEntry(rs, count[0]));
             count[0]++;
         });
         return count[0];
@@ -209,17 +190,8 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
         return where.toString();
     }
 
-    private TransactionItem mapTransactionItem(ResultSet rs, int rowNum) throws SQLException {
-        return new TransactionItem(
-                rs.getObject("id", UUID.class),
-                rs.getString("entry_type"),
-                rs.getString("direction"),
-                rs.getBigDecimal("amount"),
-                rs.getBigDecimal("balance_after"),
-                rs.getString("counterparty_email"),
-                rs.getObject("reference_id", UUID.class),
-                rs.getString("note"),
-                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    private HistoryEntry mapHistoryEntry(ResultSet rs, int rowNum) throws SQLException {
+        return new HistoryEntry(mapLedgerEntry(rs, rowNum), rs.getObject("counterparty_user_id", UUID.class));
     }
 
     private LedgerEntry mapLedgerEntry(ResultSet rs, int rowNum) throws SQLException {

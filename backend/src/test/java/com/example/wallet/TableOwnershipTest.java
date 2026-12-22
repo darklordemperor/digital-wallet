@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -43,19 +44,17 @@ class TableOwnershipTest {
             entry("reporting", Set.of("daily_wallet_summaries", "monthly_statements")));
 
     /**
+     * The back office lists join customers, wallets, entries and transfers, and filter and page over the result. That
+     * cannot be put together from separate calls, so this one class is a read model: it may read any table, in
+     * read-only transactions. Nothing else in {@code admin} may.
+     */
+    private static final String READ_MODEL = "JdbcAdminQueryRepository.java";
+
+    /**
      * Reads of another module's table that are still there, as "module -> table". The list must match the code exactly,
      * so a new one fails the build and a removed one has to be deleted here.
      */
     private static final Set<String> KNOWN_FOREIGN_READS = Set.of(
-            "admin -> audit_logs",
-            "admin -> ledger_entries",
-            "admin -> transfers",
-            "admin -> users",
-            "admin -> wallets",
-            "ledger -> topups",
-            "ledger -> transfer_reversals",
-            "ledger -> transfers",
-            "ledger -> users",
             "reporting -> ledger_entries",
             "reporting -> wallets",
             "risk -> transfers",
@@ -86,19 +85,20 @@ class TableOwnershipTest {
 
     @Test
     void modulesShouldOnlyWriteTheirOwnTables() {
-        assertThat(foreignTables(WRITE)).isEmpty();
+        assertThat(foreignTables(WRITE, file -> false)).isEmpty();
     }
 
     @Test
     void modulesShouldOnlyReadTheirOwnTablesExceptTheKnownOnes() {
-        assertThat(foreignTables(READ)).containsExactlyInAnyOrderElementsOf(KNOWN_FOREIGN_READS);
+        assertThat(foreignTables(READ, file -> file.endsWith(READ_MODEL)))
+                .containsExactlyInAnyOrderElementsOf(KNOWN_FOREIGN_READS);
     }
 
-    private static Set<String> foreignTables(Pattern pattern) {
+    private static Set<String> foreignTables(Pattern pattern, Predicate<Path> exempt) {
         Set<String> allTables =
                 OWNED_TABLES.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
         return files(SOURCES, ".java")
-                .filter(file -> !file.endsWith(DEV_SEEDER))
+                .filter(file -> !file.endsWith(DEV_SEEDER) && !exempt.test(file))
                 .flatMap(file -> {
                     String module = SOURCES.relativize(file).getName(0).toString();
                     Set<String> own = OWNED_TABLES.getOrDefault(module, Set.of());

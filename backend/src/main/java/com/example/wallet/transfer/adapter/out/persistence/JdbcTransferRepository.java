@@ -1,5 +1,7 @@
 package com.example.wallet.transfer.adapter.out.persistence;
 
+import com.example.wallet.ledger.api.MovementSource.Movement;
+import com.example.wallet.ledger.api.TransferNotes.TransferNote;
 import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.domain.model.Transfer;
@@ -10,6 +12,10 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -127,6 +133,44 @@ public class JdbcTransferRepository implements TransferRepository {
                 .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
                 .query(BigDecimal.class)
                 .single();
+    }
+
+    @Override
+    public List<Movement> findMovementsAfter(UUID afterId, int limit) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, amount, from_wallet_id AS debit_wallet_id, to_wallet_id AS credit_wallet_id
+                        FROM transfers
+                        WHERE (:afterId::uuid IS NULL OR id > :afterId::uuid)
+                        ORDER BY id
+                        LIMIT :limit
+                        """)
+                .param("afterId", afterId, Types.OTHER)
+                .param("limit", limit)
+                .query(JdbcTransferRepository::mapMovement)
+                .list();
+    }
+
+    @Override
+    public Map<UUID, TransferNote> findNotes(Collection<UUID> transferIds) {
+        Map<UUID, TransferNote> notes = new HashMap<>();
+        jdbcClient
+                .sql("SELECT id, note, recipient_display FROM transfers WHERE id IN (:ids)")
+                .param("ids", transferIds)
+                .query((ResultSet rs) -> {
+                    notes.put(
+                            rs.getObject("id", UUID.class),
+                            new TransferNote(rs.getString("note"), rs.getString("recipient_display")));
+                });
+        return notes;
+    }
+
+    private static Movement mapMovement(ResultSet rs, int rowNum) throws SQLException {
+        return new Movement(
+                rs.getObject("id", UUID.class),
+                rs.getBigDecimal("amount"),
+                rs.getObject("debit_wallet_id", UUID.class),
+                rs.getObject("credit_wallet_id", UUID.class));
     }
 
     private Transfer mapTransfer(ResultSet rs, int rowNum) throws SQLException {

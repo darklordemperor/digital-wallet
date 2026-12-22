@@ -11,15 +11,19 @@ import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
 import com.example.wallet.ledger.application.usecase.ReconcileLedgerUseCase;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
+import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -30,6 +34,12 @@ class LedgerReconciliationIntegrationTest {
 
     @Autowired
     private TopupUseCase topupUseCase;
+
+    @Autowired
+    private TransferUseCase transferUseCase;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     @Autowired
     private UserRepository userRepository;
@@ -106,10 +116,7 @@ class LedgerReconciliationIntegrationTest {
         assertThat(baseline.invariants())
                 .extracting(ReconciliationReport.InvariantCheck::name)
                 .containsExactly(
-                        ReconcileLedgerUseCase.TRANSFER_PAIRS,
-                        ReconcileLedgerUseCase.REVERSAL_PAIRS,
-                        ReconcileLedgerUseCase.TOPUP_CREDITS,
-                        ReconcileLedgerUseCase.SYSTEM_TOTAL);
+                        "TRANSFER_PAIRS", "REVERSAL_PAIRS", "TOPUP_CREDITS", ReconcileLedgerUseCase.SYSTEM_TOTAL);
 
         // A TRANSFER_IN credit that belongs to no transfer (half of a double entry).
         UUID orphanLedgerId = jdbcClient
@@ -139,12 +146,9 @@ class LedgerReconciliationIntegrationTest {
             ReconciliationReport report = reconcileLedgerUseCase.run();
 
             assertThat(report.consistent()).isFalse();
-            assertThat(violations(report, ReconcileLedgerUseCase.TRANSFER_PAIRS))
-                    .isEqualTo(violations(baseline, ReconcileLedgerUseCase.TRANSFER_PAIRS) + 1);
-            assertThat(violations(report, ReconcileLedgerUseCase.TOPUP_CREDITS))
-                    .isEqualTo(violations(baseline, ReconcileLedgerUseCase.TOPUP_CREDITS) + 1);
-            assertThat(violations(report, ReconcileLedgerUseCase.REVERSAL_PAIRS))
-                    .isEqualTo(violations(baseline, ReconcileLedgerUseCase.REVERSAL_PAIRS));
+            assertThat(violations(report, "TRANSFER_PAIRS")).isEqualTo(violations(baseline, "TRANSFER_PAIRS") + 1);
+            assertThat(violations(report, "TOPUP_CREDITS")).isEqualTo(violations(baseline, "TOPUP_CREDITS") + 1);
+            assertThat(violations(report, "REVERSAL_PAIRS")).isEqualTo(violations(baseline, "REVERSAL_PAIRS"));
             assertThat(report.totalTopups())
                     .isEqualByComparingTo(baseline.totalTopups().add(new BigDecimal("7.00")));
             assertThat(meterRegistry
@@ -165,6 +169,44 @@ class LedgerReconciliationIntegrationTest {
 
         ReconciliationReport restored = reconcileLedgerUseCase.run();
         assertThat(restored.invariantViolations()).isEqualTo(baseline.invariantViolations());
+    }
+
+    /** Each row breaks one transfer in a different way; every one must be counted. */
+    @ParameterizedTest
+    @CsvSource({
+        "a debit for another amount, UPDATE ledger_entries SET amount = 1.00 WHERE direction = 'DEBIT'",
+        "a credit for another amount, UPDATE ledger_entries SET amount = 1.00 WHERE direction = 'CREDIT'",
+        "both on one wallet, UPDATE ledger_entries SET wallet_id = counterparty_wallet_id WHERE direction = 'DEBIT'",
+        "a missing credit, DELETE FROM ledger_entries WHERE direction = 'CREDIT'",
+        "no entries at all, DELETE FROM ledger_entries WHERE TRUE",
+    })
+    void wronglyRecordedTransferShouldBeReported(String damage, String sql) {
+        User sender = userRepository.insert("pair-a-" + UUID.randomUUID() + "@example.com", "hash", "Pair A");
+        User recipient = userRepository.insert("pair-b-" + UUID.randomUUID() + "@example.com", "hash", "Pair B");
+        walletRepository.insert(sender.id());
+        walletRepository.insert(recipient.id());
+        topupUseCase.execute(sender.id(), "pair-" + UUID.randomUUID(), new BigDecimal("40.00"), "req");
+        UUID transferId = transferUseCase
+                .execute(
+                        sender.id(),
+                        "pair-" + UUID.randomUUID(),
+                        recipient.email(),
+                        new BigDecimal("15.00"),
+                        null,
+                        "req")
+                .transferId();
+
+        transactionTemplate.executeWithoutResult(status -> {
+            long before = violations(reconcileLedgerUseCase.run(), "TRANSFER_PAIRS");
+            jdbcClient
+                    .sql(sql + " AND reference_type = 'TRANSFER' AND reference_id = :id")
+                    .param("id", transferId)
+                    .update();
+            assertThat(violations(reconcileLedgerUseCase.run(), "TRANSFER_PAIRS"))
+                    .as(damage)
+                    .isEqualTo(before + 1);
+            status.setRollbackOnly();
+        });
     }
 
     private static long violations(ReconciliationReport report, String name) {

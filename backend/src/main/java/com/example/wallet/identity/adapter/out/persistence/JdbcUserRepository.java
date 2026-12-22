@@ -9,6 +9,8 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
@@ -44,6 +46,18 @@ public class JdbcUserRepository implements UserRepository {
                         FROM users
                         WHERE id = :id
                         """).param("id", id).query(this::mapUser).optional();
+    }
+
+    @Override
+    public List<User> findByIds(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql("""
+                        SELECT id, email, password_hash, full_name, role, created_at, updated_at
+                        FROM users
+                        WHERE id IN (:ids)
+                        """).param("ids", ids).query(this::mapUser).list();
     }
 
     @Override

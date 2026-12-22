@@ -1,11 +1,14 @@
 package com.example.wallet.payment.adapter.out.persistence;
 
+import com.example.wallet.ledger.api.MovementSource.Movement;
 import com.example.wallet.payment.application.port.out.TopupRepository;
 import com.example.wallet.payment.domain.model.Topup;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -48,6 +51,30 @@ public class JdbcTopupRepository implements TopupRepository {
                 .param("amount", amount)
                 .query(this::mapTopup)
                 .single();
+    }
+
+    @Override
+    public List<Movement> findMovementsAfter(UUID afterId, int limit) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, amount, NULL::uuid AS debit_wallet_id, wallet_id AS credit_wallet_id
+                        FROM topups
+                        WHERE (:afterId::uuid IS NULL OR id > :afterId::uuid)
+                        ORDER BY id
+                        LIMIT :limit
+                        """)
+                .param("afterId", afterId, Types.OTHER)
+                .param("limit", limit)
+                .query(JdbcTopupRepository::mapMovement)
+                .list();
+    }
+
+    private static Movement mapMovement(ResultSet rs, int rowNum) throws SQLException {
+        return new Movement(
+                rs.getObject("id", UUID.class),
+                rs.getBigDecimal("amount"),
+                rs.getObject("debit_wallet_id", UUID.class),
+                rs.getObject("credit_wallet_id", UUID.class));
     }
 
     private Topup mapTopup(ResultSet rs, int rowNum) throws SQLException {

@@ -3,6 +3,8 @@ package com.example.wallet.identity.application.port.out;
 import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.identity.domain.model.UserProfile;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,6 +13,9 @@ public interface UserRepository {
     Optional<User> findByEmail(String normalizedEmail);
 
     Optional<User> findById(UUID id);
+
+    /** The users with these ids, in no particular order; unknown ids are left out. */
+    List<User> findByIds(Collection<UUID> ids);
 
     User insert(String normalizedEmail, String passwordHash, String fullName);
 

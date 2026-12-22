@@ -1,5 +1,6 @@
 package com.example.wallet.ledger.application.port.out;
 
+import com.example.wallet.ledger.api.MovementSource.Movement;
 import com.example.wallet.ledger.api.ReconciliationReport;
 import java.math.BigDecimal;
 import java.util.List;
@@ -12,19 +13,17 @@ public interface ReconciliationRepository {
 
     List<ReconciliationReport.Mismatch> findMismatches(int limit);
 
-    /** Transfers without exactly one matching TRANSFER_OUT / TRANSFER_IN pair, plus orphan TRANSFER ledger rows. */
-    long countUnbalancedTransfers();
+    /** Compares movements with their ledger entries. */
+    MovementCheck check(String referenceType, List<Movement> movements);
 
-    /**
-     * Reversals without exactly one matching REVERSAL_OUT / REVERSAL_IN pair, orphan REVERSAL ledger rows, and
-     * transfers whose {@code REVERSED} status disagrees with the existence of a reversal.
-     */
-    long countUnbalancedReversals();
-
-    /** Top-ups without exactly one matching TOPUP credit, plus orphan TOPUP ledger rows. */
-    long countUnmatchedTopups();
+    /** How many different movements of this type the ledger has entries for. */
+    long countReferences(String referenceType);
 
     BigDecimal sumWalletBalances();
 
-    BigDecimal sumTopups();
+    /**
+     * @param recorded movements that have at least one ledger entry
+     * @param unbalanced movements without exactly the expected debit and credit
+     */
+    record MovementCheck(long recorded, long unbalanced) {}
 }

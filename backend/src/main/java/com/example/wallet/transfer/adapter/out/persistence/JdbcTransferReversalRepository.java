@@ -1,11 +1,14 @@
 package com.example.wallet.transfer.adapter.out.persistence;
 
+import com.example.wallet.ledger.api.MovementSource.Movement;
 import com.example.wallet.transfer.api.TransferReversal;
 import com.example.wallet.transfer.application.port.out.TransferReversalRepository;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -65,6 +68,41 @@ public class JdbcTransferReversalRepository implements TransferReversalRepositor
                 .param("reason", reason)
                 .query(this::map)
                 .single();
+    }
+
+    @Override
+    public List<Movement> findMovementsAfter(UUID afterId, int limit) {
+        return jdbcClient
+                .sql("""
+                        SELECT r.id, r.amount, t.to_wallet_id AS debit_wallet_id, t.from_wallet_id AS credit_wallet_id
+                        FROM transfer_reversals r
+                        JOIN transfers t ON t.id = r.transfer_id
+                        WHERE (:afterId::uuid IS NULL OR r.id > :afterId::uuid)
+                        ORDER BY r.id
+                        LIMIT :limit
+                        """)
+                .param("afterId", afterId, Types.OTHER)
+                .param("limit", limit)
+                .query(JdbcTransferReversalRepository::mapMovement)
+                .list();
+    }
+
+    @Override
+    public long countStatusMismatches() {
+        return jdbcClient.sql("""
+                        SELECT COUNT(*)
+                        FROM transfers t
+                        WHERE (t.status = 'REVERSED')
+                              <> EXISTS (SELECT 1 FROM transfer_reversals r WHERE r.transfer_id = t.id)
+                        """).query(Long.class).single();
+    }
+
+    private static Movement mapMovement(ResultSet rs, int rowNum) throws SQLException {
+        return new Movement(
+                rs.getObject("id", UUID.class),
+                rs.getBigDecimal("amount"),
+                rs.getObject("debit_wallet_id", UUID.class),
+                rs.getObject("credit_wallet_id", UUID.class));
     }
 
     private TransferReversal map(ResultSet rs, int rowNum) throws SQLException {

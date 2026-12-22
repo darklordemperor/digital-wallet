@@ -5,12 +5,15 @@ import com.example.wallet.ledger.api.TransactionItem;
 import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.domain.model.HistoryEntry;
+import com.example.wallet.ledger.domain.model.LedgerEntry;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.CursorPage;
 import com.example.wallet.shared.domain.model.HistoryCursor;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -25,13 +28,19 @@ public class GetTransactionHistoryUseCase implements TransactionHistory {
     private static final Set<String> ALLOWED_TYPES =
             Set.of("TOPUP", "TRANSFER_IN", "TRANSFER_OUT", "REVERSAL_IN", "REVERSAL_OUT");
 
+    private static final int EXPORT_BATCH = 500;
+
     private final WalletRepository walletRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
+    private final TransactionDescriber describer;
 
     public GetTransactionHistoryUseCase(
-            WalletRepository walletRepository, LedgerEntryRepository ledgerEntryRepository) {
+            WalletRepository walletRepository,
+            LedgerEntryRepository ledgerEntryRepository,
+            TransactionDescriber describer) {
         this.walletRepository = walletRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
+        this.describer = describer;
     }
 
     @Transactional(readOnly = true)
@@ -39,7 +48,10 @@ public class GetTransactionHistoryUseCase implements TransactionHistory {
             UUID userId, Instant from, Instant to, String rawType, int page, int size) {
         String normalizedType = normalizeType(rawType);
         Wallet wallet = findWallet(userId);
-        return ledgerEntryRepository.findTransactions(wallet.id(), from, to, normalizedType, page, size);
+        PagedResult<HistoryEntry> rows =
+                ledgerEntryRepository.findTransactions(wallet.id(), from, to, normalizedType, page, size);
+        return new PagedResult<>(
+                describer.describe(rows.items()), rows.page(), rows.size(), rows.totalElements(), rows.totalPages());
     }
 
     /** Keyset ("load more") page of the same rows as {@link #execute}; stable while new entries arrive. */
@@ -49,14 +61,14 @@ public class GetTransactionHistoryUseCase implements TransactionHistory {
         String normalizedType = normalizeType(rawType);
         HistoryCursor after = HistoryCursor.decode(cursor);
         Wallet wallet = findWallet(userId);
-        List<TransactionItem> rows =
+        List<HistoryEntry> rows =
                 ledgerEntryRepository.findTransactionsBefore(wallet.id(), from, to, normalizedType, after, limit + 1);
         if (rows.size() <= limit) {
-            return new CursorPage<>(rows, null);
+            return new CursorPage<>(describer.describe(rows), null);
         }
-        List<TransactionItem> page = rows.subList(0, limit);
-        TransactionItem last = page.get(limit - 1);
-        return new CursorPage<>(List.copyOf(page), new HistoryCursor(last.createdAt(), last.id()).encode());
+        List<HistoryEntry> page = rows.subList(0, limit);
+        LedgerEntry last = page.get(limit - 1).entry();
+        return new CursorPage<>(describer.describe(page), new HistoryCursor(last.createdAt(), last.id()).encode());
     }
 
     /**
@@ -71,14 +83,27 @@ public class GetTransactionHistoryUseCase implements TransactionHistory {
             throw new InvalidInputException("'from' must not be after 'to'");
         }
         Wallet wallet = findWallet(userId);
-        return ledgerEntryRepository.streamTransactions(
-                wallet.id(), from, to, normalizedType, MAX_EXPORT_ROWS, consumer);
+        return stream(wallet.id(), from, to, normalizedType, consumer);
     }
 
     @Override
     @Transactional(readOnly = true)
     public int exportWallet(UUID walletId, Instant from, Instant to, Consumer<TransactionItem> consumer) {
-        return ledgerEntryRepository.streamTransactions(walletId, from, to, null, MAX_EXPORT_ROWS, consumer);
+        return stream(walletId, from, to, null, consumer);
+    }
+
+    /** Describes the rows in batches, so an export needs a few lookups instead of one per row. */
+    private int stream(UUID walletId, Instant from, Instant to, String type, Consumer<TransactionItem> consumer) {
+        List<HistoryEntry> batch = new ArrayList<>(EXPORT_BATCH);
+        int rows = ledgerEntryRepository.streamTransactions(walletId, from, to, type, MAX_EXPORT_ROWS, row -> {
+            batch.add(row);
+            if (batch.size() == EXPORT_BATCH) {
+                describer.describe(batch).forEach(consumer);
+                batch.clear();
+            }
+        });
+        describer.describe(batch).forEach(consumer);
+        return rows;
     }
 
     private Wallet findWallet(UUID userId) {

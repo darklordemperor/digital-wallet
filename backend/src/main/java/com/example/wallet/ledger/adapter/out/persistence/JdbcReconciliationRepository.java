@@ -1,11 +1,14 @@
 package com.example.wallet.ledger.adapter.out.persistence;
 
+import com.example.wallet.ledger.api.MovementSource.Movement;
 import com.example.wallet.ledger.api.ReconciliationReport;
 import com.example.wallet.ledger.application.port.out.ReconciliationRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -58,99 +61,49 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
                 .list();
     }
 
-    // FULL JOIN catches both sides: a transfer missing ledger rows, and ledger rows pointing at no transfer.
     @Override
-    public long countUnbalancedTransfers() {
-        return jdbcClient.sql("""
-                        SELECT COUNT(*)
-                        FROM transfers t
-                        FULL JOIN (
-                            SELECT reference_id,
-                                   COUNT(*) AS row_count,
-                                   COUNT(*) FILTER (WHERE entry_type = 'TRANSFER_OUT') AS outs,
-                                   COUNT(*) FILTER (WHERE entry_type = 'TRANSFER_IN') AS ins,
-                                   SUM(amount) FILTER (WHERE entry_type = 'TRANSFER_OUT') AS out_amount,
-                                   SUM(amount) FILTER (WHERE entry_type = 'TRANSFER_IN') AS in_amount,
-                                   (ARRAY_AGG(wallet_id) FILTER (WHERE entry_type = 'TRANSFER_OUT'))[1] AS out_wallet,
-                                   (ARRAY_AGG(wallet_id) FILTER (WHERE entry_type = 'TRANSFER_IN'))[1] AS in_wallet
-                            FROM ledger_entries
-                            WHERE reference_type = 'TRANSFER'
-                            GROUP BY reference_id
-                        ) l ON l.reference_id = t.id
-                        WHERE t.id IS NULL
-                           OR l.reference_id IS NULL
-                           OR l.row_count <> 2
-                           OR l.outs <> 1
-                           OR l.ins <> 1
-                           OR l.out_amount <> t.amount
-                           OR l.in_amount <> t.amount
-                           OR l.out_wallet <> t.from_wallet_id
-                           OR l.in_wallet <> t.to_wallet_id
-                        """).query(Long.class).single();
-    }
-
-    // A reversal debits the original recipient (REVERSAL_OUT) and credits the original sender (REVERSAL_IN).
-    @Override
-    public long countUnbalancedReversals() {
-        long unbalanced = jdbcClient.sql("""
-                        SELECT COUNT(*)
-                        FROM (
-                            SELECT r.id, r.amount, t.from_wallet_id, t.to_wallet_id
-                            FROM transfer_reversals r
-                            JOIN transfers t ON t.id = r.transfer_id
-                        ) r
-                        FULL JOIN (
-                            SELECT reference_id,
-                                   COUNT(*) AS row_count,
-                                   COUNT(*) FILTER (WHERE entry_type = 'REVERSAL_OUT') AS outs,
-                                   COUNT(*) FILTER (WHERE entry_type = 'REVERSAL_IN') AS ins,
-                                   SUM(amount) FILTER (WHERE entry_type = 'REVERSAL_OUT') AS out_amount,
-                                   SUM(amount) FILTER (WHERE entry_type = 'REVERSAL_IN') AS in_amount,
-                                   (ARRAY_AGG(wallet_id) FILTER (WHERE entry_type = 'REVERSAL_OUT'))[1] AS out_wallet,
-                                   (ARRAY_AGG(wallet_id) FILTER (WHERE entry_type = 'REVERSAL_IN'))[1] AS in_wallet
-                            FROM ledger_entries
-                            WHERE reference_type = 'REVERSAL'
-                            GROUP BY reference_id
-                        ) l ON l.reference_id = r.id
-                        WHERE r.id IS NULL
-                           OR l.reference_id IS NULL
-                           OR l.row_count <> 2
-                           OR l.outs <> 1
-                           OR l.ins <> 1
-                           OR l.out_amount <> r.amount
-                           OR l.in_amount <> r.amount
-                           OR l.out_wallet <> r.to_wallet_id
-                           OR l.in_wallet <> r.from_wallet_id
-                        """).query(Long.class).single();
-        long statusMismatches = jdbcClient.sql("""
-                        SELECT COUNT(*)
-                        FROM transfers t
-                        WHERE (t.status = 'REVERSED')
-                              <> EXISTS (SELECT 1 FROM transfer_reversals r WHERE r.transfer_id = t.id)
-                        """).query(Long.class).single();
-        return unbalanced + statusMismatches;
+    public MovementCheck check(String referenceType, List<Movement> movements) {
+        // The entry type follows from reference_type and direction (ledger_entries_type_direction_check).
+        return jdbcClient
+                .sql("""
+                        SELECT COUNT(*) FILTER (WHERE l.row_count > 0) AS recorded,
+                               COUNT(*) FILTER (
+                                   WHERE l.credits <> 1
+                                      OR l.debits <> l.expected_debits
+                                      OR l.row_count <> 1 + l.expected_debits) AS unbalanced
+                        FROM unnest(:ids, :amounts, :debitWallets, :creditWallets)
+                                 AS m(id, amount, debit_wallet, credit_wallet)
+                        CROSS JOIN LATERAL (
+                            SELECT COUNT(*) AS row_count,
+                                   COUNT(*) FILTER (WHERE le.direction = 'DEBIT' AND le.wallet_id = m.debit_wallet
+                                                      AND le.amount = m.amount) AS debits,
+                                   COUNT(*) FILTER (WHERE le.direction = 'CREDIT' AND le.wallet_id = m.credit_wallet
+                                                      AND le.amount = m.amount) AS credits,
+                                   CASE WHEN m.debit_wallet IS NULL THEN 0 ELSE 1 END AS expected_debits
+                            FROM ledger_entries le
+                            WHERE le.reference_type = :referenceType AND le.reference_id = m.id
+                        ) l
+                        """)
+                .param("ids", uuids(movements, Movement::id))
+                .param(
+                        "amounts",
+                        new SqlArrayValue(
+                                "numeric",
+                                movements.stream().map(Movement::amount).toArray()))
+                .param("debitWallets", uuids(movements, Movement::debitWalletId))
+                .param("creditWallets", uuids(movements, Movement::creditWalletId))
+                .param("referenceType", referenceType)
+                .query((rs, rowNum) -> new MovementCheck(rs.getLong("recorded"), rs.getLong("unbalanced")))
+                .single();
     }
 
     @Override
-    public long countUnmatchedTopups() {
-        return jdbcClient.sql("""
-                        SELECT COUNT(*)
-                        FROM topups tp
-                        FULL JOIN (
-                            SELECT reference_id,
-                                   COUNT(*) AS row_count,
-                                   SUM(amount) AS amount,
-                                   (ARRAY_AGG(wallet_id))[1] AS wallet_id
-                            FROM ledger_entries
-                            WHERE reference_type = 'TOPUP'
-                            GROUP BY reference_id
-                        ) l ON l.reference_id = tp.id
-                        WHERE tp.id IS NULL
-                           OR l.reference_id IS NULL
-                           OR l.row_count <> 1
-                           OR l.amount <> tp.amount
-                           OR l.wallet_id <> tp.wallet_id
-                        """).query(Long.class).single();
+    public long countReferences(String referenceType) {
+        return jdbcClient
+                .sql("SELECT COUNT(DISTINCT reference_id) FROM ledger_entries WHERE reference_type = :referenceType")
+                .param("referenceType", referenceType)
+                .query(Long.class)
+                .single();
     }
 
     @Override
@@ -161,11 +114,7 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
                 .single();
     }
 
-    @Override
-    public BigDecimal sumTopups() {
-        return jdbcClient
-                .sql("SELECT COALESCE(SUM(amount), 0) FROM topups")
-                .query(BigDecimal.class)
-                .single();
+    private static SqlArrayValue uuids(List<Movement> movements, Function<Movement, UUID> field) {
+        return new SqlArrayValue("uuid", movements.stream().map(field).toArray());
     }
 }
