@@ -1,7 +1,7 @@
 package com.example.wallet.notification.application.usecase;
 
-import com.example.wallet.application.port.out.UserRepository;
-import com.example.wallet.domain.model.User;
+import com.example.wallet.identity.application.port.out.UserRepository;
+import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.notification.application.port.out.NotificationRepository;
 import com.example.wallet.notification.domain.model.Notification;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;

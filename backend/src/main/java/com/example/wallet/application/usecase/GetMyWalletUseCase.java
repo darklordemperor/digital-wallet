@@ -1,9 +1,9 @@
 package com.example.wallet.application.usecase;
 
-import com.example.wallet.application.port.out.UserRepository;
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.domain.model.User;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.identity.application.port.out.UserRepository;
+import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;

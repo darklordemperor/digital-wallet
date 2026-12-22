@@ -1,13 +1,13 @@
 package com.example.wallet.adapter.in.web;
 
-import com.example.wallet.domain.exception.AccountLockedException;
 import com.example.wallet.domain.exception.AliasAlreadyLinkedException;
-import com.example.wallet.domain.exception.EmailAlreadyExistsException;
-import com.example.wallet.domain.exception.InvalidCredentialsException;
-import com.example.wallet.domain.exception.InvalidMfaChallengeException;
-import com.example.wallet.domain.exception.InvalidRefreshTokenException;
-import com.example.wallet.domain.exception.MfaException;
 import com.example.wallet.domain.exception.TransferAlreadyReversedException;
+import com.example.wallet.identity.domain.exception.AccountLockedException;
+import com.example.wallet.identity.domain.exception.EmailAlreadyExistsException;
+import com.example.wallet.identity.domain.exception.InvalidCredentialsException;
+import com.example.wallet.identity.domain.exception.InvalidMfaChallengeException;
+import com.example.wallet.identity.domain.exception.InvalidRefreshTokenException;
+import com.example.wallet.identity.domain.exception.MfaException;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.exception.DomainException;
 import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;

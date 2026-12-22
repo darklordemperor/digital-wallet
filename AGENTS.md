@@ -30,7 +30,7 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
 5. Never log passwords, raw JWTs, or raw refresh tokens.
 6. All API errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
 7. The backend is moving to a **modular monolith** (still one Maven module, one deployment, one database). Each module is `com.example.wallet.<module>` with its own `domain`, `application` and `adapter`; rules 1–6 apply inside it.
-   - Moved so far: `shared` (outbox, events, metrics port, `AuthenticatedUser`, `RequestIdFilter`), `audit`, `notification`, `risk`, `scheduling`, `reporting`. Everything else is still in the legacy packages of rule 1.
+   - Moved so far: `shared` (outbox, events, metrics port, `AuthenticatedUser`, `RequestIdFilter`), `audit`, `identity`, `notification`, `risk`, `scheduling`, `reporting`. Everything else is still in the legacy packages of rule 1.
    - A module may use only the modules listed for it in `ModuleArchitectureTest.ALLOWED_DEPENDENCIES`: no cycles, and no legacy packages except the entries in `TEMPORARY_LEGACY_DEPENDENCIES`. Legacy code may use modules.
    - Target order, lowest first: `shared` → `audit` → `ledger` → `identity` → `notification`, `recipient` → `payment`, `transfer` → `scheduling`, `risk`, `reporting` → `admin`. A module may use only lower ones. `config` wires everything together.
    - Put new classes in a module when theirs exists. When moving a class, update the PIT class names in `backend/pom.xml`.

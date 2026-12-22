@@ -320,13 +320,13 @@
 								<param>com.example.wallet.shared.application.usecase.RequestHashUtil</param>
 								<param>com.example.wallet.application.usecase.TopupUseCase</param>
 								<param>com.example.wallet.application.usecase.DailyTransferLimitPolicy</param>
-								<param>com.example.wallet.application.usecase.StepUpPolicy</param>
+								<param>com.example.wallet.identity.application.usecase.StepUpPolicy</param>
 								<param>com.example.wallet.risk.application.usecase.RiskAlertUseCase</param>
-								<param>com.example.wallet.application.usecase.RefreshTokenUseCase</param>
+								<param>com.example.wallet.identity.application.usecase.RefreshTokenUseCase</param>
 								<param>com.example.wallet.application.usecase.PurgeExpiredDataUseCase*</param>
 								<param>com.example.wallet.domain.model.DailyLimitStatus</param>
 								<param>com.example.wallet.scheduling.domain.model.ScheduledTransfer</param>
-								<param>com.example.wallet.domain.model.Totp</param>
+								<param>com.example.wallet.identity.domain.model.Totp</param>
 								<param>com.example.wallet.shared.adapter.out.messaging.OutboxCleanupJob</param>
 							</targetClasses>
 							<!-- Unit tests live outside the root package; integration tests (Testcontainers) do not. -->
@@ -340,6 +340,7 @@
 								<param>com.example.wallet.risk.*</param>
 								<param>com.example.wallet.scheduling.*</param>
 								<param>com.example.wallet.reporting.*</param>
+								<param>com.example.wallet.identity.*</param>
 							</targetTests>
 							<!--
 								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence

@@ -1,5 +1,6 @@
 package com.example.wallet.config;
 
+import com.example.wallet.identity.adapter.in.security.JwtAuthenticationFilter;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.micrometer.core.instrument.MeterRegistry;

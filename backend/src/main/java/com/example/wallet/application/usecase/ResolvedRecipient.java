@@ -1,7 +1,7 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.domain.model.RecipientRef;
-import com.example.wallet.domain.model.User;
+import com.example.wallet.identity.domain.model.User;
 import java.util.UUID;
 
 /**

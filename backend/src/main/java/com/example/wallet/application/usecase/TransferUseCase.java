@@ -2,7 +2,6 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.TransferRepository;
-import com.example.wallet.application.port.out.UserRepository;
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
@@ -13,8 +12,9 @@ import com.example.wallet.domain.exception.WalletFrozenException;
 import com.example.wallet.domain.model.LedgerEntry;
 import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.domain.model.Transfer;
-import com.example.wallet.domain.model.User;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.identity.application.port.out.UserRepository;
+import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.shared.application.observability.TrackExecutionTime;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
 import com.example.wallet.shared.application.port.out.WalletMetrics;

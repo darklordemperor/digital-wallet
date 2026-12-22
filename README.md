@@ -23,6 +23,7 @@ digital-wallet/
 ├── backend/src/main/java/com/example/wallet/
 │   ├── shared/          # module: outbox, events, metrics and common types
 │   ├── audit/           # module: audit log and hash chain
+│   ├── identity/        # module: users, login, tokens, 2FA and step-up
 │   ├── notification/    # module: inbox, live SSE and mock email
 │   ├── risk/            # module: fraud and velocity alerts
 │   ├── scheduling/      # module: one-time and recurring transfers
@@ -31,7 +32,7 @@ digital-wallet/
 │   ├── domain/          # model, exception (plain Java, no Spring)
 │   ├── application/     # usecase, port/out, observability
 │   ├── adapter/         # in/web, in/scheduling, out/persistence
-│   └── config/          # security, JWT, rate limiting, Kafka, OpenAPI, DevDataSeeder
+│   └── config/          # security rules, rate limiting, cache, OpenAPI, DevDataSeeder
 ├── frontend/src/app/
 │   ├── core/            # API clients, session, guards, interceptors, wallet state
 │   ├── domain/          # entities, repository contracts, use cases, shared types
