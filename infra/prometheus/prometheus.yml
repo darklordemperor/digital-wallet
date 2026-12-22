@@ -13,3 +13,6 @@ scrape_configs:
       - targets: ["host.docker.internal:8080"]
         labels:
           environment: local-dev
+  - job_name: digital-wallet-loki
+    static_configs:
+      - targets: ["loki:3100"]

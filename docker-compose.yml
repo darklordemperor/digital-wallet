@@ -99,6 +99,39 @@ services:
 
   # Optional observability stack: docker compose --profile observability up -d
   # Uses host ports 9091 (Prometheus) and 3006 (Grafana) to avoid collisions with common local stacks.
+  loki:
+    profiles: ["observability"]
+    image: grafana/loki:3.5.8
+    command: ["-config.file=/etc/loki/wallet.yml"]
+    mem_limit: 512m
+    cpus: 1.0
+    volumes:
+      - ./infra/loki/loki.yml:/etc/loki/wallet.yml:ro
+      - loki_data:/loki
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  alloy:
+    profiles: ["observability"]
+    image: grafana/alloy:v1.11.3
+    user: alloy
+    group_add: ["${DOCKER_SOCKET_GID:-0}"]
+    command: ["run", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
+    environment:
+      WALLET_PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy
+    depends_on:
+      loki:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
   prometheus:
     profiles: ["observability"]
     image: prom/prometheus:v3.2.1
@@ -129,3 +162,5 @@ services:
 
 volumes:
   postgres_data:
+  loki_data:
+  alloy_data:

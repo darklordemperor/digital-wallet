@@ -1,0 +1,59 @@
+discovery.docker "wallet" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=" + sys.env("WALLET_PROJECT")]
+  }
+}
+
+discovery.relabel "wallet" {
+  targets = discovery.docker.wallet.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "backend|frontend|postgres|kafka|redis|prometheus|grafana|jaeger|postgres-exporter|redis-exporter|kafka-exporter"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "wallet" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.wallet.output
+  labels     = { project = sys.env("WALLET_PROJECT"), environment = "docker" }
+  forward_to = [loki.process.wallet.receiver]
+}
+
+loki.process "wallet" {
+  // ECS encodes Java stack traces inside a single JSON line.
+  stage.match {
+    selector = "{service=\"backend\"}"
+    stage.json {
+      expressions = { level = "log.level" }
+    }
+    stage.labels {
+      values = { level = "" }
+    }
+  }
+  stage.match {
+    selector = "{service=\"kafka\"}"
+    stage.multiline {
+      firstline     = "^\\[[0-9]{4}-"
+      max_wait_time = "2s"
+      max_lines     = 128
+    }
+  }
+  // Suppress credentials, SQL statement dumps and raw proxy error URLs.
+  stage.drop {
+    expression = "(?i)(authorization|cookie|bearer |password|secret|token|encryption.key|api.key|private.key|request.body|statement:|parameters:|[?][^ ]*=|eyJ[A-Za-z0-9_-]+\\.)"
+  }
+  forward_to = [loki.write.wallet.receiver]
+}
+
+loki.write "wallet" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
