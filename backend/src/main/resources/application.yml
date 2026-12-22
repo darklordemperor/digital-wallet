@@ -183,6 +183,8 @@ wallet:
     jwt-secret: ${JWT_SECRET:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
+    # Browsers send Secure cookies over HTTPS only, except that Chrome and Firefox also allow http://localhost.
+    secure-cookies: ${SECURE_COOKIES:true}
   # Thai banks for "pay by bank account". Colors are approximate brand colors for the generated badge icons.
   # Account lengths come from public (non-bank) sources; GSB accepts both 12 and 15 because sources disagree.
   banks:

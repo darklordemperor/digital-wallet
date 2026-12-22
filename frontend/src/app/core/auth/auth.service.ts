@@ -13,14 +13,16 @@ import {
   UserRole,
 } from '../models/wallet.models';
 
+/** The refresh token is not here: it is in an HttpOnly cookie that scripts cannot read. */
 interface StoredSession {
   accessToken: string;
-  refreshToken: string;
   user: UserSummary;
   walletId: string;
 }
 
-const STORAGE_KEY = 'digital_wallet_session_v1';
+const STORAGE_KEY = 'digital_wallet_session_v2';
+/** Version 1 also stored the refresh token; it is deleted on sight, so those users sign in once more. */
+const OLD_STORAGE_KEY = 'digital_wallet_session_v1';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -92,31 +94,27 @@ export class AuthService {
       this.sessionSignal.set(latest);
       return of({
         accessToken: latest.accessToken,
-        refreshToken: latest.refreshToken,
         tokenType: 'Bearer',
         expiresIn: 0,
       });
     }
-    const refreshToken = (latest ?? current)?.refreshToken ?? '';
-    this.refreshInFlight = this.http
-      .post<RefreshResponse>('/api/v1/auth/refresh', { refreshToken })
-      .pipe(
-        tap((res) => {
-          if (!current) {
-            return;
-          }
-          const updated: StoredSession = {
-            ...current,
-            accessToken: res.accessToken,
-            refreshToken: res.refreshToken,
-          };
-          this.persistSession(updated);
-        }),
-        finalize(() => {
-          this.refreshInFlight = null;
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+    // The browser adds the refresh token cookie, and HttpClient copies XSRF-TOKEN into X-XSRF-TOKEN.
+    this.refreshInFlight = this.http.post<RefreshResponse>('/api/v1/auth/refresh', null).pipe(
+      tap((res) => {
+        if (!current) {
+          return;
+        }
+        const updated: StoredSession = {
+          ...current,
+          accessToken: res.accessToken,
+        };
+        this.persistSession(updated);
+      }),
+      finalize(() => {
+        this.refreshInFlight = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
     return this.refreshInFlight;
   }
 
@@ -132,15 +130,12 @@ export class AuthService {
   }
 
   logout(redirect = true): void {
-    const refreshToken = this.sessionSignal()?.refreshToken;
-    if (refreshToken) {
+    if (this.sessionSignal()) {
       // Best effort: revoke server-side; the local session is cleared regardless of the outcome.
       this.http
-        .post<void>(
-          '/api/v1/auth/logout',
-          { refreshToken },
-          { context: new HttpContext().set(SILENT_ERRORS, true) },
-        )
+        .post<void>('/api/v1/auth/logout', null, {
+          context: new HttpContext().set(SILENT_ERRORS, true),
+        })
         .subscribe({ error: () => undefined });
     }
     // Features clear their per-user drafts (pending transfer, pending card top-up) through this hook.
@@ -157,7 +152,6 @@ export class AuthService {
   private saveAuthResponse(res: AuthResponse): void {
     this.persistSession({
       accessToken: res.accessToken,
-      refreshToken: res.refreshToken,
       user: res.user,
       walletId: res.walletId,
     });
@@ -175,12 +169,13 @@ export class AuthService {
       return null;
     }
     try {
+      localStorage.removeItem(OLD_STORAGE_KEY);
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         return null;
       }
       const parsed = JSON.parse(raw) as Partial<StoredSession>;
-      if (parsed.accessToken && parsed.refreshToken && parsed.user && parsed.walletId) {
+      if (parsed.accessToken && parsed.user && parsed.walletId) {
         return parsed as StoredSession;
       }
       return null;

@@ -1,5 +1,7 @@
 package com.example.wallet;
 
+import static com.example.wallet.AuthTestCookies.refreshToken;
+import static com.example.wallet.AuthTestCookies.withRefreshToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -51,7 +53,7 @@ class AuthAndWalletIntegrationTest {
                         .content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.user.email").value(email))
                 .andExpect(jsonPath("$.user.fullName").value("Alice Smith"))
@@ -138,39 +140,21 @@ class AuthAndWalletIntegrationTest {
                         .content(validLoginBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andReturn();
 
-        String firstRefreshToken = objectMapper
-                .readTree(loginResult.getResponse().getContentAsString())
-                .get("refreshToken")
-                .asText();
+        String firstRefreshToken = refreshToken(loginResult.getResponse());
 
         // Refresh rotates token -> 200
-        String refreshBody = """
-                {
-                  "refreshToken": "%s"
-                }
-                """.formatted(firstRefreshToken);
-
-        MvcResult refreshResult = mockMvc.perform(post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(refreshBody))
+        MvcResult refreshResult = mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstRefreshToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andReturn();
-
-        String rotatedRefreshToken = objectMapper
-                .readTree(refreshResult.getResponse().getContentAsString())
-                .get("refreshToken")
-                .asText();
-        assertThat(rotatedRefreshToken).isNotEqualTo(firstRefreshToken);
+        assertThat(refreshToken(refreshResult.getResponse())).isNotEqualTo(firstRefreshToken);
 
         // Reusing revoked refresh token -> 401 ProblemDetail
-        mockMvc.perform(post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(refreshBody))
+        mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstRefreshToken))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));

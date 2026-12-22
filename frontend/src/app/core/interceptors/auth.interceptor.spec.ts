@@ -7,7 +7,6 @@ import { authInterceptor } from './auth.interceptor';
 
 const session = {
   accessToken: 'access-1',
-  refreshToken: 'refresh-1',
   user: { id: 'u-1', email: 'alice@example.com', fullName: 'Alice' },
   walletId: 'w-1',
 };
@@ -19,7 +18,7 @@ describe('authInterceptor', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('digital_wallet_session_v1', JSON.stringify(session));
+    localStorage.setItem('digital_wallet_session_v2', JSON.stringify(session));
     TestBed.configureTestingModule({
       providers: [
         // logout() navigates to /auth/login; register it so navigation resolves.
@@ -63,7 +62,6 @@ describe('authInterceptor', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     backend.expectOne('/api/v1/auth/refresh').flush({
       accessToken: 'access-2',
-      refreshToken: 'refresh-2',
       tokenType: 'Bearer',
       expiresIn: 900,
     });
@@ -89,7 +87,6 @@ describe('authInterceptor', () => {
     expect(refreshes).toHaveLength(1);
     refreshes[0].flush({
       accessToken: 'access-2',
-      refreshToken: 'refresh-2',
       tokenType: 'Bearer',
       expiresIn: 900,
     });

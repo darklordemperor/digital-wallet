@@ -312,7 +312,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Revoke a refresh token (idempotent, always 204 for a well-formed request) */
+        /**
+         * Revoke the refresh token and clear its cookie (idempotent, 204 even without a cookie)
+         * @description Needs the XSRF-TOKEN cookie's value in X-XSRF-TOKEN.
+         */
         post: operations["logout"];
         delete?: never;
         options?: never;
@@ -329,7 +332,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate refresh token and issue a new access token */
+        /**
+         * Rotate the refresh token cookie and issue a new access token
+         * @description Needs the refresh token cookie and the XSRF-TOKEN cookie's value in X-XSRF-TOKEN.
+         */
         post: operations["refresh"];
         delete?: never;
         options?: never;
@@ -1215,7 +1221,6 @@ export interface components {
             accessToken?: string;
             /** Format: int64 */
             expiresIn?: number;
-            refreshToken?: string;
             tokenType?: string;
             user?: components["schemas"]["UserSummary"];
             /** Format: uuid */
@@ -1534,14 +1539,10 @@ export interface components {
         RecoveryCodesResponse: {
             recoveryCodes?: string[];
         };
-        RefreshRequest: {
-            refreshToken: string;
-        };
         RefreshResponse: {
             accessToken?: string;
             /** Format: int64 */
             expiresIn?: number;
-            refreshToken?: string;
             tokenType?: string;
         };
         RegisterRequest: {
@@ -3489,15 +3490,15 @@ export interface operations {
     logout: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-XSRF-TOKEN": string;
+            };
             path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RefreshRequest"];
+            cookie?: {
+                wallet_refresh_token?: string;
             };
         };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {
@@ -3583,15 +3584,15 @@ export interface operations {
     refresh: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-XSRF-TOKEN": string;
+            };
             path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RefreshRequest"];
+            cookie?: {
+                wallet_refresh_token?: string;
             };
         };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

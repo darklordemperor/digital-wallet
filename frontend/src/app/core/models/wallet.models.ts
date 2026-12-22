@@ -10,7 +10,6 @@ export interface UserSummary {
 
 export interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
   tokenType: string;
   expiresIn: number;
   user: UserSummary;
@@ -42,7 +41,6 @@ export interface MfaSetup {
 
 export interface RefreshResponse {
   accessToken: string;
-  refreshToken: string;
   tokenType: string;
   expiresIn: number;
 }

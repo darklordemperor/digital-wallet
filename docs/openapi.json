@@ -191,9 +191,6 @@
             "format" : "int64",
             "type" : "integer"
           },
-          "refreshToken" : {
-            "type" : "string"
-          },
           "tokenType" : {
             "type" : "string"
           },
@@ -1048,17 +1045,6 @@
         },
         "type" : "object"
       },
-      "RefreshRequest" : {
-        "properties" : {
-          "refreshToken" : {
-            "maxLength" : 256,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        },
-        "required" : [ "refreshToken" ],
-        "type" : "object"
-      },
       "RefreshResponse" : {
         "properties" : {
           "accessToken" : {
@@ -1067,9 +1053,6 @@
           "expiresIn" : {
             "format" : "int64",
             "type" : "integer"
-          },
-          "refreshToken" : {
-            "type" : "string"
           },
           "tokenType" : {
             "type" : "string"
@@ -3823,17 +3806,23 @@
     },
     "/api/v1/auth/logout" : {
       "post" : {
+        "description" : "Needs the XSRF-TOKEN cookie's value in X-XSRF-TOKEN.",
         "operationId" : "logout",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/RefreshRequest"
-              }
-            }
-          },
-          "required" : true
-        },
+        "parameters" : [ {
+          "in" : "cookie",
+          "name" : "wallet_refresh_token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-XSRF-TOKEN",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -3920,23 +3909,29 @@
           }
         },
         "security" : [ ],
-        "summary" : "Revoke a refresh token (idempotent, always 204 for a well-formed request)",
+        "summary" : "Revoke the refresh token and clear its cookie (idempotent, 204 even without a cookie)",
         "tags" : [ "Auth" ]
       }
     },
     "/api/v1/auth/refresh" : {
       "post" : {
+        "description" : "Needs the refresh token cookie and the XSRF-TOKEN cookie's value in X-XSRF-TOKEN.",
         "operationId" : "refresh",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/RefreshRequest"
-              }
-            }
-          },
-          "required" : true
-        },
+        "parameters" : [ {
+          "in" : "cookie",
+          "name" : "wallet_refresh_token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-XSRF-TOKEN",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -4030,7 +4025,7 @@
           }
         },
         "security" : [ ],
-        "summary" : "Rotate refresh token and issue a new access token",
+        "summary" : "Rotate the refresh token cookie and issue a new access token",
         "tags" : [ "Auth" ]
       }
     },

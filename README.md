@@ -274,6 +274,7 @@ Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `R
 6. **Scheduled Transfers Run Exactly Once per Occurrence**: each due schedule is locked with `FOR UPDATE SKIP LOCKED` and executed through the normal transfer path with the idempotency key `sched-<id>-<occurrence epoch>`, in the same transaction that advances `next_run_at`. Parallel workers or a retry after a crash cannot debit twice.
 7. **Freeze Serializes with Money Movement**: admin freeze/unfreeze locks the wallet row, so it cannot interleave with an in-flight top-up or transfer.
 8. **Refresh Token Reuse Detection**: presenting an already-rotated refresh token revokes every session of that user.
+   - The token is in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie for `/api/v1/auth` only, so page scripts cannot read it. `/refresh` and `/logout` also need the `XSRF-TOKEN` cookie's value in the `X-XSRF-TOKEN` header. The access token (15 min) is still in `localStorage`.
 9. **Daily Limit Under the Wallet Lock**: the sum of today's outgoing transfers is checked while the sender wallet is locked, so concurrent transfers cannot both pass against the same remaining budget. Reversed transfers stop counting.
 10. **Reversals Never Rewrite History**: an admin reversal adds `REVERSAL_OUT` / `REVERSAL_IN` ledger rows (same ascending lock order as transfers), is unique per transfer, and is idempotent per key. `LedgerReconciliationJob` checks every 15 minutes that each wallet balance equals the net of its ledger and that the system-wide double-entry invariants hold (`wallet_ledger_invariant_violations`, alert `LedgerInvariantViolation`).
 11. **Paying by Alias Hides Emails**: transfers to a bank account or PromptPay phone (mock aliases a user links to their wallet) show the sender a masked name and number; history and notifications never reveal the other side's email.
@@ -307,10 +308,10 @@ Redis is used only for rate-limit buckets (no cached business data, so nothing c
 | Method & Path | Auth | Notes |
 |---|---|---|
 | `POST /api/v1/auth/register` | Public | `201`, `409` — creates user + `THB` wallet + audit log |
-| `POST /api/v1/auth/login` | Public | `200`, `401`, `423` — JWT + refresh token, or `{ mfaRequired, challengeToken }` when 2FA is on; 5 wrong passwords lock the account 15 min |
+| `POST /api/v1/auth/login` | Public | `200`, `401`, `423` — JWT in the body + refresh token in an `HttpOnly` cookie, or `{ mfaRequired, challengeToken }` when 2FA is on; 5 wrong passwords lock the account 15 min |
 | `POST /api/v1/auth/login/mfa` | Public | `200`, `401`, `423` — second step: `{ challengeToken, code }` (TOTP or recovery code; 5 tries, 5 min) |
-| `POST /api/v1/auth/refresh` | Public | `200`, `401` — rotates refresh token with `FOR UPDATE` lock; reuse revokes all sessions |
-| `POST /api/v1/auth/logout` | Public | `204` — revokes the given refresh token (idempotent) |
+| `POST /api/v1/auth/refresh` | Public | `200`, `401`, `403` — rotates the refresh token cookie with `FOR UPDATE` lock; needs `X-XSRF-TOKEN`; reuse revokes all sessions |
+| `POST /api/v1/auth/logout` | Public | `204`, `403` — revokes the refresh token and clears its cookie (idempotent); needs `X-XSRF-TOKEN` |
 | `GET /api/v1/wallets/me` | Bearer | `200`, `401` — authenticated user's wallet balance & status |
 | `GET /api/v1/wallets/me/daily-limit` | Bearer | `200` — limit, used and remaining today (`Asia/Bangkok` day) |
 | `POST /api/v1/me/password` | Bearer | `204`, `422` — change password; revokes every refresh token |
@@ -456,6 +457,7 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 | `DB_CONNECTION_TIMEOUT_MS` | `3000` | Hikari: fail fast (503) when no connection is available |
 | `DB_STATEMENT_TIMEOUT` / `DB_LOCK_TIMEOUT` | `30s` / `5s` | per-connection Postgres guards (503 `DATABASE_BUSY`) |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | login/register budget per IP (E2E stacks raise it) |
+| `SECURE_COOKIES` | `true` | `Secure` flag on the session cookies; set `false` only for plain HTTP on a host other than localhost |
 | `RATE_LIMIT_REDIS_FAILURE_THRESHOLD` / `RATE_LIMIT_REDIS_OPEN_DURATION` | `3` / `PT30S` | Redis limiter circuit breaker |
 
 ---

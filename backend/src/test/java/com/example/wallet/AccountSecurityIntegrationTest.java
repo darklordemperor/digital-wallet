@@ -1,5 +1,7 @@
 package com.example.wallet;
 
+import static com.example.wallet.AuthTestCookies.refreshToken;
+import static com.example.wallet.AuthTestCookies.withRefreshToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -100,12 +102,12 @@ class AccountSecurityIntegrationTest {
         JsonNode session = register(email);
         UUID userId = userId(session);
         String accessToken = session.get("accessToken").asText();
-        String refreshToken = session.get("refreshToken").asText();
+        String refreshToken = refreshToken(login(email, PASSWORD).andReturn().getResponse());
         String newPassword = "AnotherStrongPass456!";
 
         changePassword(accessToken, PASSWORD, newPassword).andExpect(status().isNoContent());
 
-        mockMvc.perform(json(post("/api/v1/auth/refresh"), "{\"refreshToken\":\"" + refreshToken + "\"}"))
+        mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), refreshToken))
                 .andExpect(status().isUnauthorized());
         login(email, PASSWORD).andExpect(status().isUnauthorized());
         login(email, newPassword).andExpect(status().isOk());
