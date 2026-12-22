@@ -6,3 +6,10 @@ datasources:
     access: proxy
     url: http://loki:3100
     editable: false
+    jsonData:
+      derivedFields:
+        - name: TraceID
+          matcherRegex: '"traceId"\s*:\s*"([0-9a-f]{32})"'
+          datasourceUid: wallet-jaeger
+          url: '$${__value.raw}'
+          urlDisplayLabel: Open in Jaeger
