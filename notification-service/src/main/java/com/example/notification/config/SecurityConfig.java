@@ -1,43 +1,46 @@
 package com.example.notification.config;
 
 import com.example.notification.adapter.in.security.AccessTokenFilter;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.DispatcherType;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import tools.jackson.databind.ObjectMapper;
 
 @Configuration
+@EnableConfigurationProperties(RateLimitProperties.class)
 public class SecurityConfig {
 
-    private final ObjectMapper objectMapper;
+    private final ProblemWriter problemWriter;
 
-    public SecurityConfig(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    SecurityConfig(ProblemWriter problemWriter) {
+        this.problemWriter = problemWriter;
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenFilter accessTokenFilter) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            AccessTokenFilter accessTokenFilter,
+            RateLimiter rateLimiter,
+            RateLimitProperties limits,
+            MeterRegistry meterRegistry)
+            throws Exception {
         // No CSRF token: nothing here acts on a cookie, and a browser never sends a bearer token by itself.
         return http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, cause) -> write(
+                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, cause) -> problemWriter.write(
                                 HttpStatus.UNAUTHORIZED,
                                 "UNAUTHORIZED",
                                 "Authentication is required to access this resource.",
                                 request,
                                 response))
-                        .accessDeniedHandler((request, response, cause) -> write(
+                        .accessDeniedHandler((request, response, cause) -> problemWriter.write(
                                 HttpStatus.FORBIDDEN,
                                 "FORBIDDEN",
                                 "You do not have permission to access this resource.",
@@ -55,15 +58,8 @@ public class SecurityConfig {
                         .anyRequest()
                         .hasRole("USER"))
                 .addFilterBefore(accessTokenFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(
+                        new RateLimitFilter(rateLimiter, limits, meterRegistry, problemWriter), AccessTokenFilter.class)
                 .build();
-    }
-
-    private void write(
-            HttpStatus status, String code, String detail, HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        response.setStatus(status.value());
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        objectMapper.writeValue(response.getWriter(), Problems.of(status, code, detail, request, response));
     }
 }

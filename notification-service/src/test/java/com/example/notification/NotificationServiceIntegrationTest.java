@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
@@ -54,6 +55,9 @@ class NotificationServiceIntegrationTest {
 
     @Autowired
     private JdbcClient jdbcClient;
+
+    @Autowired
+    private StringRedisTemplate redis;
 
     @Value("${notification.jwt-secret}")
     private String jwtSecret;
@@ -177,6 +181,30 @@ class NotificationServiceIntegrationTest {
         mockMvc.perform(get("/api/v1/wallets/me").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void eachUserShouldHaveTheirOwnRequestBudget() throws Exception {
+        String token = bearer(UUID.randomUUID());
+        int allowed = 0;
+        MvcResult last;
+        do {
+            last = mockMvc.perform(get("/api/v1/notifications/stream").header(HttpHeaders.AUTHORIZATION, token))
+                    .andReturn();
+            allowed++;
+        } while (last.getResponse().getStatus() == 200 && allowed < 100);
+        // The budget is 30 a minute, plus what is refilled while this test runs.
+        assertThat(allowed - 1).isBetween(30, 45);
+        assertThat(last.getResponse().getStatus()).isEqualTo(429);
+        assertThat(last.getResponse().getContentAsString()).contains("\"code\":\"RATE_LIMITED\"");
+        assertThat(last.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).isNotBlank();
+        assertThat(redis.keys("notification:ratelimit:notification-stream:*")).isNotEmpty();
+        // Other endpoints and other users are not affected.
+        mockMvc.perform(get("/api/v1/mailbox").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/notifications/stream")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                .andExpect(status().isOk());
     }
 
     private void expectStatus(String token, int expected) throws Exception {

@@ -19,6 +19,12 @@ spring:
     # The schema already has the two tables when it comes from the wallet.
     baseline-on-migrate: true
     baseline-version: 0
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+      connect-timeout: 1s
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -63,6 +69,10 @@ management:
     metrics:
       export:
         enabled: false
+  health:
+    redis:
+      # The service works without Redis, so a Redis outage must not mark it as down.
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -85,6 +95,14 @@ management:
 notification:
   # No default: the same JWT_SECRET as the wallet, which signs the access tokens. The dev profile has the wallet's one.
   jwt-secret: ${JWT_SECRET:}
+  redis:
+    # Needed with more than one instance: shares the request budgets. Off: each instance counts for itself.
+    enabled: ${REDIS_ENABLED:false}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # Per user.
+    requests-per-minute: 240
+    stream-per-minute: 30
   mock-email:
     retention: ${MOCK_EMAIL_RETENTION:P30D}
     cleanup-enabled: ${EXPIRED_DATA_CLEANUP_ENABLED:true}

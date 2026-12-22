@@ -73,6 +73,8 @@ services:
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
       # Shared rate-limit buckets, so a second backend replica would enforce the same budgets.
       RATE_LIMIT_STORE: redis
+      # Only load tests turn the limits off.
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # E2E runs (verify-all.ps1, e2e.yml) raise this; real deployments keep the default 10 logins/min per IP.
       RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
       REDIS_HOST: redis
@@ -105,6 +107,10 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       # Checks the access tokens that the backend signs.
       JWT_SECRET: ${JWT_SECRET:-}
+      # Request budgets shared by all instances.
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       TRACING_EXPORT_ENABLED: ${TRACING_EXPORT_ENABLED:-false}
       OTLP_TRACING_ENDPOINT: ${OTLP_TRACING_ENDPOINT:-http://jaeger:4318/v1/traces}
     expose:
@@ -113,6 +119,8 @@ services:
       postgres:
         condition: service_healthy
       kafka:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       # Only for the first start: the backend's migrations create the schema this service takes over.
       backend:
