@@ -1,4 +1,4 @@
-package com.example.wallet.application.usecase;
+package com.example.wallet.payment.application.usecase;
 
 import java.math.BigDecimal;
 import java.time.Instant;

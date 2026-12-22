@@ -1,4 +1,4 @@
-package com.example.wallet.config;
+package com.example.wallet.payment.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

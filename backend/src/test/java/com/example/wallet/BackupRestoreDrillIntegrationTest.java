@@ -3,9 +3,9 @@ package com.example.wallet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.TopupUseCase;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;

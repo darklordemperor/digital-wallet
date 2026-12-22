@@ -1,6 +1,6 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.payment.application.port.out;
 
-import com.example.wallet.domain.model.WebhookDelivery;
+import com.example.wallet.payment.domain.model.WebhookDelivery;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.util.Optional;
 import java.util.UUID;

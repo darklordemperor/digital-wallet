@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.domain.model.WebhookSignature;
+import com.example.wallet.payment.domain.model.WebhookSignature;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.regex.Matcher;

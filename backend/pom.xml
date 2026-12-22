@@ -318,7 +318,7 @@
 						<configuration>
 							<targetClasses>
 								<param>com.example.wallet.shared.application.usecase.RequestHashUtil</param>
-								<param>com.example.wallet.application.usecase.TopupUseCase</param>
+								<param>com.example.wallet.payment.application.usecase.TopupUseCase</param>
 								<param>com.example.wallet.application.usecase.DailyTransferLimitPolicy</param>
 								<param>com.example.wallet.identity.application.usecase.StepUpPolicy</param>
 								<param>com.example.wallet.risk.application.usecase.RiskAlertUseCase</param>
@@ -342,6 +342,7 @@
 								<param>com.example.wallet.reporting.*</param>
 								<param>com.example.wallet.identity.*</param>
 								<param>com.example.wallet.recipient.*</param>
+								<param>com.example.wallet.payment.*</param>
 							</targetTests>
 							<!--
 								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence

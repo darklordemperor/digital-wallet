@@ -1,6 +1,6 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.payment.application.port.out;
 
-import com.example.wallet.domain.model.Topup;
+import com.example.wallet.payment.domain.model.Topup;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;

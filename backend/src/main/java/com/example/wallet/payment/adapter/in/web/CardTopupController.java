@@ -1,7 +1,7 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.payment.adapter.in.web;
 
-import com.example.wallet.application.usecase.CardTopupUseCase;
-import com.example.wallet.domain.model.SavedCard;
+import com.example.wallet.payment.application.usecase.CardTopupUseCase;
+import com.example.wallet.payment.domain.model.SavedCard;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;

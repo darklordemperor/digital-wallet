@@ -1,6 +1,6 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.payment.application.port.out;
 
-import com.example.wallet.domain.model.CardTopupIntent;
+import com.example.wallet.payment.domain.model.CardTopupIntent;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;

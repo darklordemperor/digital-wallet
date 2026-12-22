@@ -1,4 +1,4 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.payment.domain.model;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;

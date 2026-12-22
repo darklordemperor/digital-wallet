@@ -1,7 +1,7 @@
-package com.example.wallet.adapter.out.persistence;
+package com.example.wallet.payment.adapter.out.persistence;
 
-import com.example.wallet.application.port.out.WebhookDeliveryRepository;
-import com.example.wallet.domain.model.WebhookDelivery;
+import com.example.wallet.payment.application.port.out.WebhookDeliveryRepository;
+import com.example.wallet.payment.domain.model.WebhookDelivery;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.sql.ResultSet;
 import java.sql.SQLException;

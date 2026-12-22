@@ -7,10 +7,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.TopupUseCase;
 import com.example.wallet.domain.model.Wallet;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.reporting.adapter.in.batch.StatementJobRunner;
 import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;
 import com.example.wallet.reporting.application.usecase.MonthlyStatementService;

@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.TopupUseCase;
 import com.example.wallet.identity.domain.model.Totp;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;

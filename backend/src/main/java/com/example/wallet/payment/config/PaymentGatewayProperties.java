@@ -1,4 +1,4 @@
-package com.example.wallet.config;
+package com.example.wallet.payment.config;
 
 import java.nio.charset.StandardCharsets;
 import org.springframework.boot.context.properties.ConfigurationProperties;

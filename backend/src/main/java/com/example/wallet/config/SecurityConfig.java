@@ -2,6 +2,7 @@ package com.example.wallet.config;
 
 import com.example.wallet.identity.adapter.in.security.JwtAuthenticationFilter;
 import com.example.wallet.identity.adapter.out.security.JwtProperties;
+import com.example.wallet.payment.config.PaymentGatewayProperties;
 import com.example.wallet.recipient.adapter.out.catalog.BankCatalogProperties;
 import com.example.wallet.shared.config.RequestIdFilter;
 import io.micrometer.core.instrument.MeterRegistry;

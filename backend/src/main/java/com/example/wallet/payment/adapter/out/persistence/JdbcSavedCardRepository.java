@@ -1,7 +1,7 @@
-package com.example.wallet.adapter.out.persistence;
+package com.example.wallet.payment.adapter.out.persistence;
 
-import com.example.wallet.application.port.out.SavedCardRepository;
-import com.example.wallet.domain.model.SavedCard;
+import com.example.wallet.payment.application.port.out.SavedCardRepository;
+import com.example.wallet.payment.domain.model.SavedCard;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;

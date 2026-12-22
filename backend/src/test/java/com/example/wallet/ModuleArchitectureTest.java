@@ -13,6 +13,8 @@ import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.application.usecase.GetTransactionHistoryUseCase;
 import com.example.wallet.application.usecase.TransferUseCase;
+import com.example.wallet.domain.exception.WalletFrozenException;
+import com.example.wallet.domain.model.LedgerEntry;
 import com.example.wallet.domain.model.TransactionItem;
 import com.example.wallet.domain.model.Wallet;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -39,6 +41,7 @@ class ModuleArchitectureTest {
             "identity", List.of("shared", "audit"),
             "notification", List.of("shared", "audit", "identity"),
             "recipient", List.of("shared", "audit", "identity"),
+            "payment", List.of("shared", "audit", "identity", "notification"),
             "risk", List.of("shared", "audit"),
             "scheduling", List.of("shared", "audit", "identity", "recipient"),
             "reporting", List.of("shared", "audit", "identity", "notification"));
@@ -53,6 +56,13 @@ class ModuleArchitectureTest {
             Set.of(Wallet.class, WalletRepository.class),
             "recipient",
             Set.of(Wallet.class, WalletRepository.class),
+            "payment",
+            Set.of(
+                    Wallet.class,
+                    WalletRepository.class,
+                    WalletFrozenException.class,
+                    LedgerEntry.class,
+                    LedgerEntryRepository.class),
             "risk",
             Set.of(WalletRepository.class, ChangeWalletStatusUseCase.class),
             "scheduling",

@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.TopupUseCase;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.shared.config.KafkaConfig;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;

@@ -1,7 +1,7 @@
-package com.example.wallet.adapter.out.persistence;
+package com.example.wallet.payment.adapter.out.persistence;
 
-import com.example.wallet.application.port.out.TopupRepository;
-import com.example.wallet.domain.model.Topup;
+import com.example.wallet.payment.application.port.out.TopupRepository;
+import com.example.wallet.payment.domain.model.Topup;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

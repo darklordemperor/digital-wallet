@@ -1,7 +1,6 @@
 package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.AdminQueryUseCase;
-import com.example.wallet.application.usecase.CardTopupUseCase;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.application.usecase.DailyLimitUseCase;
 import com.example.wallet.application.usecase.ReconcileLedgerUseCase;
@@ -14,7 +13,8 @@ import com.example.wallet.domain.model.AdminWalletView;
 import com.example.wallet.domain.model.ReconciliationReport;
 import com.example.wallet.domain.model.TransferReversal;
 import com.example.wallet.domain.model.Wallet;
-import com.example.wallet.domain.model.WebhookDelivery;
+import com.example.wallet.payment.application.usecase.CardTopupUseCase;
+import com.example.wallet.payment.domain.model.WebhookDelivery;
 import com.example.wallet.reporting.application.usecase.MonthlySummaryCache;
 import com.example.wallet.risk.application.usecase.RiskAlertUseCase;
 import com.example.wallet.risk.domain.model.RiskAlert;
