@@ -20,3 +20,6 @@ frontend/.angular/
 frontend/coverage/
 frontend/playwright-report/
 frontend/test-results/
+
+# Database backups (scripts/backup-db.ps1)
+backups/
