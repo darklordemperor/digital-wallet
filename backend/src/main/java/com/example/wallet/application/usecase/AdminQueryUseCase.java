@@ -1,6 +1,7 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.AdminQueryRepository;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.model.AdminTransactionView;
 import com.example.wallet.domain.model.AdminWalletView;
 import com.example.wallet.domain.model.AuditLogView;
@@ -26,7 +27,7 @@ public class AdminQueryUseCase {
         if (normalizedStatus != null) {
             normalizedStatus = normalizedStatus.toUpperCase(Locale.ROOT);
             if (!normalizedStatus.equals("ACTIVE") && !normalizedStatus.equals("FROZEN")) {
-                throw new IllegalArgumentException("Unsupported wallet status: " + status);
+                throw new InvalidInputException("Unsupported wallet status: " + status);
             }
         }
         String normalizedEmail = blankToNull(email);
@@ -41,7 +42,7 @@ public class AdminQueryUseCase {
     public PagedResult<AuditLogView> listAuditLogs(
             String action, UUID entityId, Instant from, Instant to, int page, int size) {
         if (from != null && to != null && from.isAfter(to)) {
-            throw new IllegalArgumentException("'from' must not be after 'to'");
+            throw new InvalidInputException("'from' must not be after 'to'");
         }
         String normalizedAction = blankToNull(action);
         return adminQueryRepository.findAuditLogs(

@@ -1,5 +1,6 @@
 package com.example.wallet.domain.model;
 
+import com.example.wallet.domain.exception.InvalidInputException;
 import java.util.Objects;
 
 /**
@@ -18,7 +19,7 @@ public record RecipientRef(Type type, String bankCode, String value) {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(value, "value");
         if ((type == Type.BANK_ACCOUNT) != (bankCode != null)) {
-            throw new IllegalArgumentException("bankCode is required for BANK_ACCOUNT and only for it");
+            throw new InvalidInputException("bankCode is required for BANK_ACCOUNT and only for it");
         }
     }
 

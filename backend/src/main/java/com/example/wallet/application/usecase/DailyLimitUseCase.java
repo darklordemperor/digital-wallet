@@ -2,6 +2,7 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.DailyLimitStatus;
@@ -46,7 +47,7 @@ public class DailyLimitUseCase {
         if (newLimit != null) {
             limit = RequestHashUtil.normalizeMoney(newLimit);
             if (limit.signum() <= 0 || limit.compareTo(MAX_LIMIT) > 0) {
-                throw new IllegalArgumentException("dailyLimit must be between 0.01 and " + MAX_LIMIT.toPlainString());
+                throw new InvalidInputException("dailyLimit must be between 0.01 and " + MAX_LIMIT.toPlainString());
             }
         }
         walletRepository

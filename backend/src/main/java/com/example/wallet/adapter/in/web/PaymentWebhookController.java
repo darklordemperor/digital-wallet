@@ -2,6 +2,7 @@ package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.CardTopupUseCase;
 import com.example.wallet.config.RequestIdFilter;
+import com.example.wallet.domain.exception.InvalidInputException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.MDC;
@@ -34,7 +35,7 @@ public class PaymentWebhookController {
         try {
             event = objectMapper.readValue(rawPayload, CardTopupUseCase.WebhookEvent.class);
         } catch (Exception ex) {
-            throw new IllegalArgumentException("Malformed webhook JSON payload.");
+            throw new InvalidInputException("Malformed webhook JSON payload.");
         }
         return cardTopupUseCase.processSignedWebhook(
                 signature, rawPayload, event, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));

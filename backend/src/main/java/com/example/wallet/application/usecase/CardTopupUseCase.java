@@ -12,6 +12,7 @@ import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.application.port.out.WebhookDeliveryRepository;
 import com.example.wallet.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.domain.exception.InvalidCredentialsException;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.exception.MfaException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.exception.WalletFrozenException;
@@ -305,7 +306,7 @@ public class CardTopupUseCase {
                 || event.intentId() == null
                 || event.eventId() == null
                 || event.eventId().isBlank()) {
-            throw new IllegalArgumentException("Webhook payload is missing eventId or intentId.");
+            throw new InvalidInputException("Webhook payload is missing eventId or intentId.");
         }
 
         CardTopupIntent intent = intentRepository
@@ -338,7 +339,7 @@ public class CardTopupUseCase {
         }
 
         if (!"payment_intent.succeeded".equals(event.type())) {
-            throw new IllegalArgumentException("Unsupported webhook event type: " + event.type());
+            throw new InvalidInputException("Unsupported webhook event type: " + event.type());
         }
 
         Wallet wallet = walletRepository
@@ -401,13 +402,13 @@ public class CardTopupUseCase {
         }
         CardValidator.ParsedCard parsed = CardValidator.validateCardNumber(cmd.cardNumber());
         if (cmd.expMonth() == null || cmd.expYear() == null) {
-            throw new IllegalArgumentException("Card expiry month and year are required.");
+            throw new InvalidInputException("Card expiry month and year are required.");
         }
         int normalizedYear = cmd.expYear() < 100 ? 2000 + cmd.expYear() : cmd.expYear();
         CardValidator.validateExpiry(cmd.expMonth(), normalizedYear, nowYm);
         String holder = cmd.holderName() == null ? "" : cmd.holderName().trim();
         if (holder.isBlank()) {
-            throw new IllegalArgumentException("Cardholder name is required.");
+            throw new InvalidInputException("Cardholder name is required.");
         }
         return new CardDetails(parsed.brand(), parsed.last4(), cmd.expMonth(), normalizedYear, holder);
     }

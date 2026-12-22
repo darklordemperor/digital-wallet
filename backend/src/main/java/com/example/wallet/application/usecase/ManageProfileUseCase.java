@@ -2,6 +2,7 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.UserRepository;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.UserProfile;
@@ -56,7 +57,7 @@ public class ManageProfileUseCase {
 
     private static String normalizeRequired(String value, String message) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(message);
+            throw new InvalidInputException(message);
         }
         return value.trim();
     }
@@ -74,11 +75,11 @@ public class ManageProfileUseCase {
         }
         String trimmed = value.trim();
         if (trimmed.length() > MAX_AVATAR_LENGTH) {
-            throw new IllegalArgumentException("Profile image is too large");
+            throw new InvalidInputException("Profile image is too large");
         }
         boolean allowed = ALLOWED_AVATAR_PREFIXES.stream().anyMatch(trimmed::startsWith);
         if (!allowed) {
-            throw new IllegalArgumentException("Profile image must be a PNG, JPEG, or WebP image");
+            throw new InvalidInputException("Profile image must be a PNG, JPEG, or WebP image");
         }
         return trimmed;
     }

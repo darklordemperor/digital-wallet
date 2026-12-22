@@ -2,6 +2,7 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.ScheduledTransferRepository;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.exception.ScheduledTransferStateException;
 import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
@@ -62,10 +63,10 @@ public class ManageScheduledTransfersUseCase {
         Instant now = Instant.now(clock);
         // A start a few seconds in the past ("now" from a slow client) runs on the next tick.
         if (requestedStartAt.isBefore(now.minus(START_GRACE))) {
-            throw new IllegalArgumentException("startAt must not be in the past");
+            throw new InvalidInputException("startAt must not be in the past");
         }
         if (requestedStartAt.isAfter(now.plus(MAX_START_AHEAD))) {
-            throw new IllegalArgumentException("startAt must be within one year");
+            throw new InvalidInputException("startAt must be within one year");
         }
         Instant startAt = requestedStartAt.isBefore(now) ? now : requestedStartAt;
         BigDecimal amount = RequestHashUtil.normalizeMoney(rawAmount);

@@ -2,6 +2,7 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.Wallet;
@@ -33,13 +34,13 @@ public class ChangeWalletStatusUseCase {
     public Wallet execute(UUID adminUserId, UUID walletId, String rawStatus, String reason, String requestId) {
         String status = rawStatus == null ? "" : rawStatus.trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_STATUSES.contains(status)) {
-            throw new IllegalArgumentException("Unsupported wallet status: " + rawStatus);
+            throw new InvalidInputException("Unsupported wallet status: " + rawStatus);
         }
         Wallet wallet = walletRepository
                 .findByIdForUpdate(walletId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
         if (wallet.userId().equals(adminUserId)) {
-            throw new IllegalArgumentException("Admin cannot change status of their own account.");
+            throw new InvalidInputException("Admin cannot change status of their own account.");
         }
         if (wallet.status().equals(status)) {
             return wallet;
