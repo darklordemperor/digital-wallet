@@ -77,6 +77,7 @@ services:
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # E2E runs (verify-all.ps1, e2e.yml) raise this; real deployments keep the default 10 logins/min per IP.
       RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
+      RATE_LIMIT_REFRESH_PER_MINUTE: ${RATE_LIMIT_REFRESH_PER_MINUTE:-60}
       REDIS_HOST: redis
       REDIS_HEALTH_ENABLED: "true"
       # Monthly summary report cache shared through Redis (falls back to the database if Redis fails).

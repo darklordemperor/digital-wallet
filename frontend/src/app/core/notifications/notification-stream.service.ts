@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { LiveNotification } from '../models/wallet.models';
 
@@ -39,13 +40,16 @@ export class NotificationStreamService {
     if (!this.active) {
       return;
     }
-    const token = this.auth.accessToken();
-    if (!token) {
+    if (!this.auth.isAuthenticated()) {
       return;
     }
-
     this.abortController = new AbortController();
     try {
+      const token =
+        this.auth.accessToken() ?? (await firstValueFrom(this.auth.refresh())).accessToken;
+      if (!this.active) {
+        return;
+      }
       const response = await fetch('/api/v1/notifications/stream', {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -54,6 +58,10 @@ export class NotificationStreamService {
         signal: this.abortController.signal,
       });
 
+      if (response.status === 401) {
+        // This is not an HttpClient call, so nothing else renews an expired token.
+        await firstValueFrom(this.auth.refresh());
+      }
       if (!response.ok || !response.body) {
         this.scheduleReconnect();
         return;

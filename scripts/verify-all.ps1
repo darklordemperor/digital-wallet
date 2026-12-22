@@ -246,6 +246,7 @@ if (-not $SkipE2E) {
     }
     # The suite registers many users from one IP; rate limiting itself is covered by RateLimitIntegrationTest.
     if (-not $env:RATE_LIMIT_AUTH_PER_MINUTE) { $env:RATE_LIMIT_AUTH_PER_MINUTE = '200'; $generated += 'RATE_LIMIT_AUTH_PER_MINUTE' }
+    if (-not $env:RATE_LIMIT_REFRESH_PER_MINUTE) { $env:RATE_LIMIT_REFRESH_PER_MINUTE = '600'; $generated += 'RATE_LIMIT_REFRESH_PER_MINUTE' }
     if ($generated.Count -gt 0) {
         Write-Host "Using ephemeral secrets for this run: $($generated -join ', ')" -ForegroundColor DarkGray
     }

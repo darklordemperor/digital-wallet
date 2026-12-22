@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, of, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, firstValueFrom, from, shareReplay, tap } from 'rxjs';
 import { SILENT_ERRORS } from '../errors/http-error';
 import { SessionCleanupService } from '../session/session-cleanup.service';
 import {
@@ -13,16 +13,20 @@ import {
   UserRole,
 } from '../models/wallet.models';
 
-/** The refresh token is not here: it is in an HttpOnly cookie that scripts cannot read. */
+/**
+ * What a reload needs to show the right page. No tokens: the refresh token is in an HttpOnly cookie that scripts
+ * cannot read, and the access token is only in memory. After a reload the first API call gets a new one.
+ */
 interface StoredSession {
-  accessToken: string;
   user: UserSummary;
   walletId: string;
 }
 
-const STORAGE_KEY = 'digital_wallet_session_v2';
-/** Version 1 also stored the refresh token; it is deleted on sight, so those users sign in once more. */
-const OLD_STORAGE_KEY = 'digital_wallet_session_v1';
+const STORAGE_KEY = 'digital_wallet_session_v3';
+/** These also stored tokens. They are deleted on sight, so those users sign in once more. */
+const OLD_STORAGE_KEYS = ['digital_wallet_session_v1', 'digital_wallet_session_v2'];
+/** Held while a tab renews the session, because all tabs share one refresh token cookie. */
+const REFRESH_LOCK = 'digital_wallet_refresh';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -31,13 +35,14 @@ export class AuthService {
   private readonly sessionCleanup = inject(SessionCleanupService);
 
   private readonly sessionSignal = signal<StoredSession | null>(this.loadSession());
+  private readonly accessTokenSignal = signal<string | null>(null);
   private refreshInFlight: Observable<RefreshResponse> | null = null;
 
   readonly session = this.sessionSignal.asReadonly();
   readonly user = computed(() => this.sessionSignal()?.user ?? null);
-  readonly accessToken = computed(() => this.sessionSignal()?.accessToken ?? null);
+  /** Null when signed out, and after a reload until the first refresh. */
+  readonly accessToken = this.accessTokenSignal.asReadonly();
   readonly isAuthenticated = computed(() => this.sessionSignal() !== null);
-  /** UI hint only: the backend enforces ROLE_ADMIN on every /api/v1/admin call. */
   /** Current role, null when signed out; sessions stored before roles existed count as USER. */
   readonly role = computed<UserRole | null>(() => {
     const session = this.sessionSignal();
@@ -49,7 +54,7 @@ export class AuthService {
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', (event) => {
         if (event.key === STORAGE_KEY) {
-          this.sessionSignal.set(this.loadSession());
+          this.adoptSessionOfOtherTab(this.loadSession());
         }
       });
     }
@@ -80,42 +85,42 @@ export class AuthService {
   }
 
   /**
-   * Rotates the refresh token. Concurrent callers share one in-flight request: the backend treats a
-   * second use of the same (now rotated) refresh token as theft and revokes every session.
+   * Rotates the refresh token. Callers in this tab share one request, and tabs take turns: the backend treats a
+   * later use of a rotated refresh token as theft and revokes every session.
    */
   refresh(): Observable<RefreshResponse> {
-    if (this.refreshInFlight) {
-      return this.refreshInFlight;
-    }
-    const current = this.sessionSignal();
-    // Another open tab may have already rotated the token; adopt it instead of replaying a stale token.
-    const latest = this.loadSession();
-    if (latest && current && latest.accessToken !== current.accessToken) {
-      this.sessionSignal.set(latest);
-      return of({
-        accessToken: latest.accessToken,
-        tokenType: 'Bearer',
-        expiresIn: 0,
-      });
-    }
-    // The browser adds the refresh token cookie, and HttpClient copies XSRF-TOKEN into X-XSRF-TOKEN.
-    this.refreshInFlight = this.http.post<RefreshResponse>('/api/v1/auth/refresh', null).pipe(
-      tap((res) => {
-        if (!current) {
-          return;
-        }
-        const updated: StoredSession = {
-          ...current,
-          accessToken: res.accessToken,
-        };
-        this.persistSession(updated);
-      }),
+    this.refreshInFlight ??= from(this.withRefreshLock(() => this.requestRefresh())).pipe(
       finalize(() => {
         this.refreshInFlight = null;
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     return this.refreshInFlight;
+  }
+
+  private async requestRefresh(): Promise<RefreshResponse> {
+    const userId = this.sessionSignal()?.user.id;
+    // The browser adds the refresh token cookie, and HttpClient copies XSRF-TOKEN into X-XSRF-TOKEN.
+    const res = await firstValueFrom(
+      this.http.post<RefreshResponse>('/api/v1/auth/refresh', null),
+    ).catch((error: unknown) => {
+      // Only the server's "no" ends the session. A network error or a busy server does not.
+      if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
+        this.logout(true);
+      }
+      throw error;
+    });
+    // Signed out, or signed in as someone else, while the request was running.
+    if (userId && this.sessionSignal()?.user.id === userId) {
+      this.accessTokenSignal.set(res.accessToken);
+    }
+    return res;
+  }
+
+  /** Browsers offer locks on HTTPS and localhost only, the same places where the session cookies work. */
+  private withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    return locks ? (locks.request(REFRESH_LOCK, work) as Promise<T>) : work();
   }
 
   updateUserFullName(fullName: string): void {
@@ -140,6 +145,7 @@ export class AuthService {
     }
     // Features clear their per-user drafts (pending transfer, pending card top-up) through this hook.
     this.sessionCleanup.clearAll();
+    this.accessTokenSignal.set(null);
     this.sessionSignal.set(null);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);
@@ -150,11 +156,19 @@ export class AuthService {
   }
 
   private saveAuthResponse(res: AuthResponse): void {
+    this.accessTokenSignal.set(res.accessToken);
     this.persistSession({
-      accessToken: res.accessToken,
       user: res.user,
       walletId: res.walletId,
     });
+  }
+
+  /** Sign-out and sign-in in another tab count here too. A token of the previous user must not be used again. */
+  private adoptSessionOfOtherTab(session: StoredSession | null): void {
+    if (session?.user.id !== this.sessionSignal()?.user.id) {
+      this.accessTokenSignal.set(null);
+    }
+    this.sessionSignal.set(session);
   }
 
   private persistSession(session: StoredSession): void {
@@ -169,13 +183,13 @@ export class AuthService {
       return null;
     }
     try {
-      localStorage.removeItem(OLD_STORAGE_KEY);
+      OLD_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         return null;
       }
       const parsed = JSON.parse(raw) as Partial<StoredSession>;
-      if (parsed.accessToken && parsed.user && parsed.walletId) {
+      if (parsed.user && parsed.walletId) {
         return parsed as StoredSession;
       }
       return null;

@@ -9,6 +9,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 import com.example.wallet.audit.api.AuditLog;
 import com.example.wallet.audit.api.AuditTrail;
@@ -50,21 +51,49 @@ class RefreshTokenUseCaseTest {
     void validTokenShouldBeRotated() {
         RefreshToken stored = token(null, NOW.plusSeconds(60));
         given(refreshTokens.findByTokenHashForUpdate("hash")).willReturn(Optional.of(stored));
-        given(users.findById(userId))
-                .willReturn(Optional.of(new User(userId, "a@example.com", "x", "A", "USER", NOW, NOW)));
-        given(tokenService.generateAccessToken(any())).willReturn("access");
-        given(tokenService.generateRefreshToken()).willReturn("new-raw");
-        given(tokenService.hashRefreshToken("new-raw")).willReturn("new-hash");
-        given(tokenService.refreshTokenTtlSeconds()).willReturn(3600L);
-        given(tokenService.accessTokenTtlSeconds()).willReturn(900L);
+        RefreshToken replacement = givenRotationWorks();
 
         RefreshResult result = useCase.execute("raw", "req-1");
 
         assertThat(result.accessToken()).isEqualTo("access");
         assertThat(result.refreshToken()).isEqualTo("new-raw");
-        then(refreshTokens).should().revoke(stored.id(), NOW);
+        then(refreshTokens).should().rotate(stored.id(), replacement.id(), NOW);
         then(refreshTokens).should().insert(userId, "new-hash", NOW.plusSeconds(3600));
         then(refreshTokens).should(never()).revokeAllActiveForUser(any(), any());
+    }
+
+    @Test
+    void justRotatedTokenShouldContinueTheSession() {
+        // Two reloads in a row: first -> second -> current, and the browser still has the first one.
+        RefreshToken current = token(null, NOW.plusSeconds(60));
+        RefreshToken second = rotated(NOW.minusSeconds(1), current.id());
+        RefreshToken first = rotated(NOW.minus(RefreshTokenUseCase.ROTATION_GRACE), second.id());
+        given(refreshTokens.findByTokenHashForUpdate("hash")).willReturn(Optional.of(first));
+        given(refreshTokens.findByIdForUpdate(second.id())).willReturn(Optional.of(second));
+        given(refreshTokens.findByIdForUpdate(current.id())).willReturn(Optional.of(current));
+        RefreshToken replacement = givenRotationWorks();
+
+        assertThat(useCase.execute("raw", "req-1").refreshToken()).isEqualTo("new-raw");
+
+        then(refreshTokens).should().rotate(current.id(), replacement.id(), NOW);
+        then(refreshTokens).should(never()).revokeAllActiveForUser(any(), any());
+    }
+
+    @Test
+    void rotatedTokenShouldCountAsStolenAfterTheGracePeriodOrOnceTheSessionEnded() {
+        RefreshToken late =
+                rotated(NOW.minus(RefreshTokenUseCase.ROTATION_GRACE).minusMillis(1), UUID.randomUUID());
+        given(refreshTokens.findByTokenHashForUpdate("hash")).willReturn(Optional.of(late));
+        assertThatThrownBy(() -> useCase.execute("raw", "req-1")).isInstanceOf(InvalidRefreshTokenException.class);
+
+        RefreshToken signedOut = token(NOW.minusSeconds(1), NOW.plusSeconds(60));
+        given(refreshTokens.findByTokenHashForUpdate("hash"))
+                .willReturn(Optional.of(rotated(NOW.minusSeconds(2), signedOut.id())));
+        given(refreshTokens.findByIdForUpdate(signedOut.id())).willReturn(Optional.of(signedOut));
+        assertThatThrownBy(() -> useCase.execute("raw", "req-1")).isInstanceOf(InvalidRefreshTokenException.class);
+
+        then(refreshTokens).should(times(2)).revokeAllActiveForUser(userId, NOW);
+        then(tokenService).should(never()).generateAccessToken(any());
     }
 
     @Test
@@ -92,7 +121,7 @@ class RefreshTokenUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute("raw", null)).isInstanceOf(InvalidRefreshTokenException.class);
 
-        then(refreshTokens).should(never()).revoke(any(), any());
+        then(refreshTokens).should(never()).rotate(any(), any(), any());
         then(tokenService).should(never()).generateAccessToken(any());
         then(refreshTokens).should(never()).revokeAllActiveForUser(any(), any());
         then(auditLogs).should(never()).record(any());
@@ -103,10 +132,28 @@ class RefreshTokenUseCaseTest {
         given(refreshTokens.findByTokenHashForUpdate(anyString())).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute("raw", null)).isInstanceOf(InvalidRefreshTokenException.class);
-        then(refreshTokens).should(never()).revoke(any(), eq(NOW));
+        then(refreshTokens).should(never()).rotate(any(), any(), eq(NOW));
     }
 
     private RefreshToken token(Instant revokedAt, Instant expiresAt) {
-        return new RefreshToken(UUID.randomUUID(), userId, "hash", expiresAt, revokedAt, NOW.minusSeconds(600));
+        return new RefreshToken(UUID.randomUUID(), userId, "hash", expiresAt, revokedAt, NOW.minusSeconds(600), null);
+    }
+
+    private RefreshToken rotated(Instant rotatedAt, UUID replacedBy) {
+        return new RefreshToken(
+                UUID.randomUUID(), userId, "hash", NOW.plusSeconds(60), rotatedAt, NOW.minusSeconds(600), replacedBy);
+    }
+
+    private RefreshToken givenRotationWorks() {
+        given(users.findById(userId))
+                .willReturn(Optional.of(new User(userId, "a@example.com", "x", "A", "USER", NOW, NOW)));
+        given(tokenService.generateAccessToken(any())).willReturn("access");
+        given(tokenService.generateRefreshToken()).willReturn("new-raw");
+        given(tokenService.hashRefreshToken("new-raw")).willReturn("new-hash");
+        given(tokenService.refreshTokenTtlSeconds()).willReturn(3600L);
+        given(tokenService.accessTokenTtlSeconds()).willReturn(900L);
+        RefreshToken replacement = token(null, NOW.plusSeconds(3600));
+        given(refreshTokens.insert(userId, "new-hash", NOW.plusSeconds(3600))).willReturn(replacement);
+        return replacement;
     }
 }

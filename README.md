@@ -484,6 +484,7 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 | `DB_CONNECTION_TIMEOUT_MS` | `3000` | Hikari: fail fast (503) when no connection is available |
 | `DB_STATEMENT_TIMEOUT` / `DB_LOCK_TIMEOUT` | `30s` / `5s` | per-connection Postgres guards (503 `DATABASE_BUSY`) |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | login/register budget per IP (E2E stacks raise it) |
+| `RATE_LIMIT_REFRESH_PER_MINUTE` | `60` | session renewals per IP; every page load needs one |
 | `SECURE_COOKIES` | `true` | `Secure` flag on the session cookies; set `false` only for plain HTTP on a host other than localhost |
 | `RATE_LIMIT_REDIS_FAILURE_THRESHOLD` / `RATE_LIMIT_REDIS_OPEN_DURATION` | `3` / `PT30S` | Redis limiter circuit breaker |
 

@@ -148,10 +148,14 @@ class LogoutAndTokenReuseIntegrationTest {
         UUID userId = userId(session);
 
         // Legitimate rotation: first -> second.
+        mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstToken))
+                .andExpect(status().isOk());
+        // The browser never got that answer and asks again right away.
         MvcResult rotated = mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstToken))
                 .andExpect(status().isOk())
                 .andReturn();
         String secondToken = refreshToken(rotated.getResponse());
+        endGracePeriod(userId);
 
         // Attacker replays the old token -> 401 and every active token of the user is revoked.
         mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstToken))
@@ -169,6 +173,15 @@ class LogoutAndTokenReuseIntegrationTest {
                 .single();
         assertThat(active).isZero();
         assertThat(countAudit(userId, "REFRESH_TOKEN_REUSE_DETECTED")).isGreaterThanOrEqualTo(1);
+    }
+
+    /** Makes the rotations of this user look older than the few seconds in which the old token still works. */
+    private void endGracePeriod(UUID userId) {
+        jdbcClient
+                .sql("UPDATE identity.refresh_tokens SET revoked_at = revoked_at - INTERVAL '1 minute'"
+                        + " WHERE user_id = :userId")
+                .param("userId", userId)
+                .update();
     }
 
     private UUID userId(MvcResult session) throws Exception {

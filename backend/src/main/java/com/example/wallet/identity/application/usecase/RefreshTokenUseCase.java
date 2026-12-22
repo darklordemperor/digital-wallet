@@ -9,12 +9,19 @@ import com.example.wallet.identity.domain.exception.InvalidRefreshTokenException
 import com.example.wallet.identity.domain.model.RefreshToken;
 import com.example.wallet.identity.domain.model.User;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RefreshTokenUseCase {
+
+    /**
+     * A reload can cancel a refresh after this side rotated the token, so the browser comes back with the old one. For
+     * this long that is not treated as theft. The cost: a thief who is this quick gets in too.
+     */
+    static final Duration ROTATION_GRACE = Duration.ofSeconds(10);
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
@@ -45,6 +52,11 @@ public class RefreshTokenUseCase {
                 .findByTokenHashForUpdate(tokenHash)
                 .orElseThrow(InvalidRefreshTokenException::new);
 
+        while (stored.wasRotatedSince(now.minus(ROTATION_GRACE))) {
+            stored = refreshTokenRepository
+                    .findByIdForUpdate(stored.replacedBy())
+                    .orElseThrow(InvalidRefreshTokenException::new);
+        }
         if (stored.isRevoked()) {
             // A rotated (revoked) token is being presented again: assume it was stolen and end every session.
             int revoked = refreshTokenRepository.revokeAllActiveForUser(stored.userId(), now);
@@ -63,13 +75,12 @@ public class RefreshTokenUseCase {
 
         User user = userRepository.findById(stored.userId()).orElseThrow(InvalidRefreshTokenException::new);
 
-        refreshTokenRepository.revoke(stored.id(), now);
-
         String newAccessToken = tokenService.generateAccessToken(user);
         String newRawRefreshToken = tokenService.generateRefreshToken();
         String newRefreshTokenHash = tokenService.hashRefreshToken(newRawRefreshToken);
         Instant newExpiresAt = now.plusSeconds(tokenService.refreshTokenTtlSeconds());
-        refreshTokenRepository.insert(user.id(), newRefreshTokenHash, newExpiresAt);
+        RefreshToken replacement = refreshTokenRepository.insert(user.id(), newRefreshTokenHash, newExpiresAt);
+        refreshTokenRepository.rotate(stored.id(), replacement.id(), now);
 
         return new RefreshResult(newAccessToken, newRawRefreshToken, "Bearer", tokenService.accessTokenTtlSeconds());
     }

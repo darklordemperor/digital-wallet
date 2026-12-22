@@ -11,6 +11,11 @@ public interface RefreshTokenRepository {
 
     Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash);
 
+    Optional<RefreshToken> findByIdForUpdate(UUID tokenId);
+
+    /** Ends a token because {@code replacedBy} takes over. */
+    void rotate(UUID tokenId, UUID replacedBy, Instant revokedAt);
+
     void revoke(UUID tokenId, Instant revokedAt);
 
     /** Revokes every not-yet-revoked token of the user; returns rows revoked. */

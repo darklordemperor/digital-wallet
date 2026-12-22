@@ -18,20 +18,35 @@ test.describe('Session cookies', () => {
     expect(first).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict' });
     const csrf = (await context.cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN');
     expect(csrf).toMatchObject({ httpOnly: false, secure: true, sameSite: 'Strict' });
-    const visible = await page.evaluate(() => document.cookie + JSON.stringify(localStorage));
+    const visible = await page.evaluate(
+      () => document.cookie + JSON.stringify(localStorage) + JSON.stringify(sessionStorage),
+    );
     expect(visible).not.toContain(first!.value);
+    // Access tokens are JWTs, which start like this. They exist only in memory.
+    expect(visible).not.toContain('eyJ');
 
-    // An access token the server rejects makes the app renew the session through the cookie.
-    await page.evaluate(() => {
-      const key = 'digital_wallet_session_v2';
-      const session = JSON.parse(localStorage.getItem(key)!);
-      localStorage.setItem(key, JSON.stringify({ ...session, accessToken: 'expired' }));
-    });
+    // A reload loses the access token, so the app gets a new one through the cookie.
     const refreshed = page.waitForResponse('**/api/v1/auth/refresh');
     await page.reload();
     expect((await refreshed).status()).toBe(200);
     await expect(page).toHaveURL(/dashboard/);
     expect((await refreshCookie())!.value).not.toBe(first!.value);
+
+    // Tabs share the cookie: renewing at the same moment must not look like a stolen token.
+    const tabs = await Promise.all([context.newPage(), context.newPage(), context.newPage()]);
+    await Promise.all(tabs.map((tab) => tab.goto('/dashboard')));
+    for (const tab of tabs) {
+      await expect(tab.getByRole('button', { name: 'Sign out' })).toBeVisible();
+      await expect(tab).toHaveURL(/dashboard/);
+    }
+    // A user who reloads again and again cancels some of the refreshes.
+    for (let i = 0; i < 4; i++) {
+      await page.reload({ waitUntil: 'commit' });
+    }
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/dashboard/);
 
     const loggedOut = page.waitForResponse('**/api/v1/auth/logout');
     await page.getByRole('button', { name: 'Sign out' }).click();

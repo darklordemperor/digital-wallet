@@ -160,7 +160,8 @@ wallet:
     store: ${RATE_LIMIT_STORE:memory}
     # Per IP. The E2E stack raises it (many fresh users from one runner IP); keep 10 in real deployments.
     auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:10}
-    refresh-per-minute: 30
+    # Per IP. Every page load refreshes once, because the access token is only in the page's memory.
+    refresh-per-minute: ${RATE_LIMIT_REFRESH_PER_MINUTE:60}
     transfer-per-minute: 30
     topup-per-minute: 30
     # Redis store only: after this many consecutive Redis failures stop calling it for open-duration and use

@@ -27,7 +27,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
                 .sql("""
                         INSERT INTO identity.refresh_tokens (user_id, token_hash, expires_at)
                         VALUES (:userId, :tokenHash, :expiresAt)
-                        RETURNING id, user_id, token_hash, expires_at, revoked_at, created_at
+                        RETURNING id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by
                         """)
                 .param("userId", userId)
                 .param("tokenHash", tokenHash)
@@ -40,7 +40,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     public Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash) {
         return jdbcClient
                 .sql("""
-                        SELECT id, user_id, token_hash, expires_at, revoked_at, created_at
+                        SELECT id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by
                         FROM identity.refresh_tokens
                         WHERE token_hash = :tokenHash
                         FOR UPDATE
@@ -48,6 +48,34 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
                 .param("tokenHash", tokenHash)
                 .query(this::mapRefreshToken)
                 .optional();
+    }
+
+    @Override
+    public Optional<RefreshToken> findByIdForUpdate(UUID tokenId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by
+                        FROM identity.refresh_tokens
+                        WHERE id = :id
+                        FOR UPDATE
+                        """)
+                .param("id", tokenId)
+                .query(this::mapRefreshToken)
+                .optional();
+    }
+
+    @Override
+    public void rotate(UUID tokenId, UUID replacedBy, Instant revokedAt) {
+        jdbcClient
+                .sql("""
+                        UPDATE identity.refresh_tokens
+                        SET revoked_at = :revokedAt, replaced_by = :replacedBy
+                        WHERE id = :id
+                        """)
+                .param("revokedAt", OffsetDateTime.ofInstant(revokedAt, ZoneOffset.UTC))
+                .param("replacedBy", replacedBy)
+                .param("id", tokenId)
+                .update();
     }
 
     @Override
@@ -85,6 +113,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
                 rs.getString("token_hash"),
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
                 revokedAt != null ? revokedAt.toInstant() : null,
-                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                rs.getObject("replaced_by", UUID.class));
     }
 }

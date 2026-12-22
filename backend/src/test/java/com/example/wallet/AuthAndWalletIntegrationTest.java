@@ -154,7 +154,13 @@ class AuthAndWalletIntegrationTest {
                 .andReturn();
         assertThat(refreshToken(refreshResult.getResponse())).isNotEqualTo(firstRefreshToken);
 
-        // Reusing revoked refresh token -> 401 ProblemDetail
+        // Reusing a refresh token rotated a while ago -> 401 ProblemDetail
+        jdbcClient
+                .sql("UPDATE identity.refresh_tokens SET revoked_at = revoked_at - INTERVAL '1 minute'"
+                        + " WHERE revoked_at IS NOT NULL AND user_id ="
+                        + " (SELECT id FROM identity.users WHERE email = :email)")
+                .param("email", email)
+                .update();
         mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstRefreshToken))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
