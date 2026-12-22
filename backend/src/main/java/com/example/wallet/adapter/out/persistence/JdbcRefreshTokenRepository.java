@@ -63,6 +63,20 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
                 .update();
     }
 
+    @Override
+    public int revokeAllActiveForUser(UUID userId, Instant revokedAt) {
+        return jdbcClient
+                .sql("""
+                        UPDATE refresh_tokens
+                        SET revoked_at = :revokedAt
+                        WHERE user_id = :userId
+                          AND revoked_at IS NULL
+                        """)
+                .param("revokedAt", OffsetDateTime.ofInstant(revokedAt, ZoneOffset.UTC))
+                .param("userId", userId)
+                .update();
+    }
+
     private RefreshToken mapRefreshToken(ResultSet rs, int rowNum) throws SQLException {
         OffsetDateTime revokedAt = rs.getObject("revoked_at", OffsetDateTime.class);
         return new RefreshToken(

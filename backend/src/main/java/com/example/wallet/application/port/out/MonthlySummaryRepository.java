@@ -1,0 +1,12 @@
+package com.example.wallet.application.port.out;
+
+import com.example.wallet.domain.model.BangkokMonth;
+import com.example.wallet.domain.model.MonthlySummary;
+import java.time.Instant;
+import java.util.UUID;
+
+public interface MonthlySummaryRepository {
+
+    /** Sums the wallet's ledger entries in [month.start, month.endExclusive). */
+    MonthlySummary summarize(UUID walletId, BangkokMonth month, Instant computedAt);
+}

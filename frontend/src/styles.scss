@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'flatpickr/dist/flatpickr.min.css';
 
 :root {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -61,4 +62,131 @@ body {
     opacity: 0.55;
     cursor: not-allowed;
   }
+}
+
+/* Flatpickr — Light Fintech Sapphire theme override */
+.flatpickr-calendar {
+  font-family: var(--font-sans);
+  width: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.16);
+  padding: 0.5rem;
+  background: #ffffff;
+  z-index: 40;
+}
+
+.flatpickr-calendar::before,
+.flatpickr-calendar::after {
+  display: none;
+}
+
+.flatpickr-months {
+  align-items: center;
+  padding-bottom: 0.25rem;
+}
+
+.flatpickr-months .flatpickr-month {
+  color: #0f172a;
+  height: 2.25rem;
+}
+
+.flatpickr-current-month {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding-top: 0.35rem;
+  color: #0f172a;
+}
+
+.flatpickr-current-month .cur-month {
+  font-weight: 600;
+  margin-right: 0.25rem;
+}
+
+.flatpickr-current-month input.cur-year {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+  fill: #475569;
+  color: #475569;
+  border-radius: 0.5rem;
+  padding: 0.4rem;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-months .flatpickr-next-month:hover {
+  background: #f1f5f9;
+  color: #1d4ed8;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+  fill: #1d4ed8;
+}
+
+span.flatpickr-weekday {
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.flatpickr-day {
+  border-radius: 0.625rem;
+  color: #1e293b;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.flatpickr-day:hover,
+.flatpickr-day:focus {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+.flatpickr-day.today {
+  border-color: #0ea5e9;
+  color: #0369a1;
+  font-weight: 600;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.flatpickr-time {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+.flatpickr-time input {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.flatpickr-time input:hover,
+.flatpickr-time input:focus {
+  background: #f0f9ff;
+}
+
+/* Defensive: a closed calendar must never take layout space (e2e/i18n.spec.ts found pages ~200px wider
+   than a phone while the global stylesheet was not applied in the nginx build). */
+.flatpickr-calendar:not(.open):not(.inline) {
+  display: none;
+}
+.flatpickr-calendar.open {
+  max-width: calc(100vw - 1rem);
 }

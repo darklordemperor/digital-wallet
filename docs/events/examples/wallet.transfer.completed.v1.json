@@ -1,0 +1,12 @@
+{
+  "transferId": "0b6f2d4e-9c1a-4f7e-8a51-2d3c4b5a6f70",
+  "fromWalletId": "1c7e3f5a-0d2b-4a8f-9b62-3e4d5c6b7a81",
+  "toWalletId": "2d8f4a6b-1e3c-4b9a-8c73-4f5e6d7c8b92",
+  "fromUserId": "3e9a5b7c-2f4d-4cab-9d84-5a6f7e8d9ca3",
+  "toUserId": "4fab6c8d-3a5e-4dbc-8e95-6b7a8f9eadb4",
+  "senderEmail": "alice@example.com",
+  "recipientEmail": "bob@example.com",
+  "amount": "250.00",
+  "currency": "THB",
+  "occurredAt": "2026-12-19T05:09:33.123456Z"
+}

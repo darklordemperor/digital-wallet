@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-wallet.local/events/wallet.transfer.reversed.v1.schema.json",
+  "title": "wallet.transfer.reversed (v1)",
+  "description": "Published through the transactional outbox after an admin reversal commits. Key = reversalId. fromWalletId / toWalletId are those of the ORIGINAL transfer. Consumer: wallet-summary-group.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reversalId", "transferId", "fromWalletId", "toWalletId", "amount", "originalTransferAt"],
+  "properties": {
+    "reversalId": { "$ref": "#/$defs/uuid" },
+    "transferId": { "$ref": "#/$defs/uuid" },
+    "fromWalletId": { "$ref": "#/$defs/uuid" },
+    "toWalletId": { "$ref": "#/$defs/uuid" },
+    "amount": { "$ref": "#/$defs/money" },
+    "originalTransferAt": { "$ref": "#/$defs/instant" }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "money": { "type": "string", "pattern": "^(0\\.(0[1-9]|[1-9][0-9]?)|[1-9][0-9]{0,15}(\\.[0-9]{1,2})?)$" },
+    "instant": { "type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$" }
+  }
+}

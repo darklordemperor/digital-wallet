@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1650" viewBox="0 0 1500 1650" role="img" aria-labelledby="title desc">
+<title id="title">Money transfer sequence • sender receipt and recipient notification</title>
+<desc id="desc">Angular verifies a transfer with Spring Boot. PostgreSQL commits both wallet changes and the outbox event together. The sender receives a receipt. A separate publisher sends the event to Kafka. The Spring listener deduplicates, stores the notification and attempts SSE delivery to the recipient.</desc>
+<style>text{font-family:Arial,sans-serif;font-size:22px;fill:#162e48} .key{font-size:19px;letter-spacing:1.6px;font-weight:bold} .bold{font-weight:bold;font-size:24px}</style>
+<rect width="1500" height="1650" rx="18" fill="#f2f6fb"/>
+<rect width="1500" height="116" rx="16" fill="#102841"/>
+<text x="32" y="39" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   TRANSFER SEQUENCE</text>
+<text x="30" y="89" style="font-size:39px;font-weight:bold;fill:white">Money transfer and notification</text>
+<text x="1468" y="85" text-anchor="end" style="fill:white">Solid arrow = request or event     •     Dashed arrow = response</text>
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1957b4"/></marker></defs>
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#007363"/></marker></defs>
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#75409c"/></marker></defs>
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#9b480b"/></marker></defs>
+<rect x="20" y="137" width="226" height="83" rx="9" fill="white"/>
+<rect x="20" y="137" width="226" height="6" rx="3" fill="#1957b4"/>
+<text x="133" y="173" text-anchor="middle" class="bold" style="fill:#1957b4">Angular</text>
+<text x="133" y="203" text-anchor="middle" class="" style="fill:#162e48">Sender</text>
+<path d="M133 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
+<rect x="267" y="137" width="226" height="83" rx="9" fill="white"/>
+<rect x="267" y="137" width="226" height="6" rx="3" fill="#007363"/>
+<text x="380" y="173" text-anchor="middle" class="bold" style="fill:#007363">Spring Boot</text>
+<text x="380" y="203" text-anchor="middle" class="" style="fill:#162e48">API / publisher</text>
+<path d="M380 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
+<rect x="514" y="137" width="226" height="83" rx="9" fill="white"/>
+<rect x="514" y="137" width="226" height="6" rx="3" fill="#9b480b"/>
+<text x="627" y="173" text-anchor="middle" class="bold" style="fill:#9b480b">PostgreSQL</text>
+<text x="627" y="203" text-anchor="middle" class="" style="fill:#162e48">Wallet database</text>
+<path d="M627 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
+<rect x="761" y="137" width="226" height="83" rx="9" fill="white"/>
+<rect x="761" y="137" width="226" height="6" rx="3" fill="#75409c"/>
+<text x="874" y="173" text-anchor="middle" class="bold" style="fill:#75409c">Kafka</text>
+<text x="874" y="203" text-anchor="middle" class="" style="fill:#162e48">Event broker</text>
+<path d="M874 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
+<rect x="1008" y="137" width="226" height="83" rx="9" fill="white"/>
+<rect x="1008" y="137" width="226" height="6" rx="3" fill="#007363"/>
+<text x="1121" y="173" text-anchor="middle" class="bold" style="fill:#007363">Spring Boot</text>
+<text x="1121" y="203" text-anchor="middle" class="" style="fill:#162e48">Notification listener</text>
+<path d="M1121 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
+<rect x="1255" y="137" width="226" height="83" rx="9" fill="white"/>
+<rect x="1255" y="137" width="226" height="6" rx="3" fill="#1957b4"/>
+<text x="1368" y="173" text-anchor="middle" class="bold" style="fill:#1957b4">Angular</text>
+<text x="1368" y="203" text-anchor="middle" class="" style="fill:#162e48">Recipient</text>
+<path d="M1368 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
+<rect x="20" y="239" width="1460" height="45" rx="9" fill="#1957b4"/>
+<text x="750" y="269" text-anchor="middle" class="key" style="fill:white">01   /   CONNECT AND CONFIRM     •     POST PATHS RELATIVE TO /api/v1</text>
+<rect x="427" y="297" width="894" height="32" rx="9" fill="#f2f6fb"/>
+<text x="874" y="321" text-anchor="middle" class="" style="fill:#1957b4">Recipient opens GET /api/v1/notifications/stream with a bearer token</text>
+<path d="M1365 333H384" stroke="#1957b4" stroke-width="3" marker-end="url(#a0)"/>
+<rect x="138" y="344" width="237" height="62" rx="9" fill="#f2f6fb"/>
+<text x="256.5" y="372" text-anchor="middle" class="" style="fill:#1957b4">POST /transfers/otp</text>
+<text x="256.5" y="398" text-anchor="middle" class="" style="fill:#1957b4">Recipient + amount</text>
+<path d="M136 410H376" stroke="#1957b4" stroke-width="3" marker-end="url(#a0)"/>
+<rect x="138" y="426" width="237" height="32" rx="9" fill="#f2f6fb"/>
+<text x="256.5" y="450" text-anchor="middle" class="" style="fill:#1957b4">Verification method</text>
+<path d="M377 462H137" stroke="#1957b4" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#a0)"/>
+<rect x="484" y="371" width="854" height="77" rx="9" fill="#e0ebff"/>
+<text x="911" y="402" text-anchor="middle" class="" style="fill:#1957b4">The sender confirms with TOTP or a mock email code when required.</text>
+<text x="911" y="431" text-anchor="middle" class="" style="fill:#1957b4">The app keeps one idempotency key for retries of this payment.</text>
+<rect x="20" y="487" width="1460" height="45" rx="9" fill="#007363"/>
+<text x="750" y="517" text-anchor="middle" class="key" style="fill:white">02   /   AUTHORIZE AND COMMIT</text>
+<rect x="154" y="535" width="205" height="62" rx="9" fill="#f2f6fb"/>
+<text x="256.5" y="563" text-anchor="middle" class="" style="fill:#007363">POST /transfers</text>
+<text x="256.5" y="589" text-anchor="middle" class="" style="fill:#007363">JWT + key + OTP</text>
+<path d="M136 601H376" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="388" y="603" width="231" height="62" rx="9" fill="#f2f6fb"/>
+<text x="503.5" y="631" text-anchor="middle" class="" style="fill:#007363">Lock both wallets</text>
+<text x="503.5" y="657" text-anchor="middle" class="" style="fill:#007363">in UUID order</text>
+<path d="M383 669H623" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="394.5" y="675" width="218" height="62" rx="9" fill="#f2f6fb"/>
+<text x="503.5" y="703" text-anchor="middle" class="" style="fill:#007363">Check retry key</text>
+<text x="503.5" y="729" text-anchor="middle" class="" style="fill:#007363">and request hash</text>
+<path d="M383 741H623" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="385" y="746" width="237" height="62" rx="9" fill="#f2f6fb"/>
+<text x="503.5" y="774" text-anchor="middle" class="" style="fill:#007363">Write balances,</text>
+<text x="503.5" y="800" text-anchor="middle" class="" style="fill:#007363">transfer and ledger</text>
+<path d="M383 812H623" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="385" y="815" width="237" height="62" rx="9" fill="#f2f6fb"/>
+<text x="503.5" y="843" text-anchor="middle" class="" style="fill:#007363">Write audit record</text>
+<text x="503.5" y="869" text-anchor="middle" class="" style="fill:#007363">and outbox event</text>
+<path d="M383 881H623" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="401" y="893" width="205" height="32" rx="9" fill="#f2f6fb"/>
+<text x="503.5" y="917" text-anchor="middle" class="" style="fill:#007363">Commit succeeds</text>
+<path d="M624 929H384" stroke="#007363" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#a1)"/>
+<rect x="141" y="941" width="231" height="32" rx="9" fill="#f2f6fb"/>
+<text x="256.5" y="965" text-anchor="middle" class="" style="fill:#007363">201 + transfer ID</text>
+<path d="M377 977H137" stroke="#007363" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#a1)"/>
+<rect x="720" y="536" width="730" height="77" rx="9" fill="#d4f2ed"/>
+<text x="1085" y="567" text-anchor="middle" class="" style="fill:#007363">TransferController reads the sender from the JWT.</text>
+<text x="1085" y="596" text-anchor="middle" class="" style="fill:#007363">TransferUseCase runs one database transaction.</text>
+<rect x="720" y="640" width="730" height="77" rx="9" fill="#ffe9d3"/>
+<text x="1085" y="671" text-anchor="middle" class="" style="fill:#9b480b">Same key and same request → return the original result.</text>
+<text x="1085" y="700" text-anchor="middle" class="" style="fill:#9b480b">Same key and different hash → 409 Conflict.</text>
+<rect x="720" y="744" width="730" height="77" rx="9" fill="#d4f2ed"/>
+<text x="1085" y="775" text-anchor="middle" class="" style="fill:#007363">For a new transfer, check status, funds, daily limit and OTP.</text>
+<text x="1085" y="804" text-anchor="middle" class="" style="fill:#007363">Debit the sender and credit the recipient together.</text>
+<rect x="720" y="848" width="730" height="77" rx="9" fill="#e0ebff"/>
+<text x="1085" y="879" text-anchor="middle" class="" style="fill:#1957b4">After commit, the sender can open the receipt.</text>
+<text x="1085" y="908" text-anchor="middle" class="" style="fill:#1957b4">The HTTP response and event delivery proceed independently.</text>
+<rect x="20" y="1001" width="1460" height="45" rx="9" fill="#75409c"/>
+<text x="750" y="1031" text-anchor="middle" class="key" style="fill:white">03   /   PUBLISH THE COMMITTED EVENT</text>
+<rect x="388" y="1043" width="231" height="62" rx="9" fill="#f2f6fb"/>
+<text x="503.5" y="1071" text-anchor="middle" class="" style="fill:#75409c">Claim outbox rows</text>
+<text x="503.5" y="1097" text-anchor="middle" class="" style="fill:#75409c">SKIP LOCKED</text>
+<path d="M383 1109H623" stroke="#75409c" stroke-width="3" marker-end="url(#a2)"/>
+<rect x="385" y="1126" width="484" height="32" rx="9" fill="#f2f6fb"/>
+<text x="627" y="1150" text-anchor="middle" class="" style="fill:#75409c">wallet.transfer.completed + X-Event-Id</text>
+<path d="M383 1162H870" stroke="#75409c" stroke-width="3" marker-end="url(#a2)"/>
+<rect x="479" y="1174" width="296" height="32" rx="9" fill="#f2f6fb"/>
+<text x="627" y="1198" text-anchor="middle" class="" style="fill:#75409c">Broker acknowledgement</text>
+<path d="M871 1210H384" stroke="#75409c" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#a2)"/>
+<rect x="394.5" y="1225" width="218" height="32" rx="9" fill="#f2f6fb"/>
+<text x="503.5" y="1249" text-anchor="middle" class="" style="fill:#75409c">Set published_at</text>
+<path d="M383 1261H623" stroke="#75409c" stroke-width="3" marker-end="url(#a2)"/>
+<rect x="946" y="1081" width="512" height="77" rx="9" fill="#efe6fa"/>
+<text x="1202" y="1112" text-anchor="middle" class="" style="fill:#75409c">OutboxEventPublisher runs separately.</text>
+<text x="1202" y="1141" text-anchor="middle" class="" style="fill:#75409c">A retry can publish the same event again.</text>
+<rect x="20" y="1284" width="1460" height="45" rx="9" fill="#007363"/>
+<text x="750" y="1314" text-anchor="middle" class="key" style="fill:white">04   /   STORE AND DELIVER THE NOTIFICATION</text>
+<rect x="908" y="1335" width="179" height="32" rx="9" fill="#f2f6fb"/>
+<text x="997.5" y="1359" text-anchor="middle" class="" style="fill:#007363">Deliver event</text>
+<path d="M877 1371H1117" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="661" y="1387" width="426" height="32" rx="9" fill="#f2f6fb"/>
+<text x="874" y="1411" text-anchor="middle" class="" style="fill:#007363">Claim (consumer_group, event_id)</text>
+<path d="M1118 1423H631" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="680.5" y="1437" width="387" height="32" rx="9" fill="#f2f6fb"/>
+<text x="874" y="1461" text-anchor="middle" class="" style="fill:#007363">Insert notification if absent</text>
+<path d="M1118 1473H631" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="1129" y="1485" width="231" height="32" rx="9" fill="#f2f6fb"/>
+<text x="1244.5" y="1509" text-anchor="middle" class="" style="fill:#007363">transfer-received</text>
+<path d="M1124 1521H1364" stroke="#007363" stroke-width="3" marker-end="url(#a1)"/>
+<rect x="32" y="1360" width="467" height="106" rx="9" fill="#d4f2ed"/>
+<text x="265.5" y="1391" text-anchor="middle" class="" style="fill:#007363">Already processed? Stop here.</text>
+<text x="265.5" y="1420" text-anchor="middle" class="" style="fill:#007363">A new notification triggers a best-effort</text>
+<text x="265.5" y="1449" text-anchor="middle" class="" style="fill:#007363">SSE push to the recipient.</text>
+<rect x="25" y="1552" width="705" height="77" rx="9" fill="#e0ebff"/>
+<text x="377.5" y="1583" text-anchor="middle" class="" style="fill:#1957b4">Online  /  Angular shows a toast and refreshes the bell.</text>
+<text x="377.5" y="1612" text-anchor="middle" class="" style="fill:#1957b4">An open dashboard also refreshes its wallet data.</text>
+<rect x="748" y="1552" width="727" height="77" rx="9" fill="#d4f2ed"/>
+<text x="1111.5" y="1583" text-anchor="middle" class="" style="fill:#007363">Offline  /  The live message may be missed.</text>
+<text x="1111.5" y="1612" text-anchor="middle" class="" style="fill:#007363">The recipient can read the saved notification in the inbox.</text>
+</svg>

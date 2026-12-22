@@ -1,6 +1,6 @@
 # Digital Wallet — Project Progress
 
-Last updated: 2026-12-17
+Last updated: 2026-12-22
 Repository root: `C:\projects\digital-wallet`
 
 ## Completed Build Order
@@ -116,25 +116,287 @@ Repository root: `C:\projects\digital-wallet`
   - Seeds **20 users** (`alice`, `bob`, `charlie`, `admin` + `user01`–`user16` @ `wallet.demo`, password `DemoPass123!`), **100 top-ups**, **450 transfers** across 30 days = **1,000 `ledger_entries`**, **550 `audit_logs`**, and **353 `daily_wallet_summaries`** in ~2.06s.
   - Verified live in Docker PostgreSQL (`digital-wallet-postgres` on `:5439`) with `balance_mismatches = 0` across all wallets.
 
+### Step 8: Hardening & Phase 3 — DONE (8.1–8.6 in `c0416d3`…`3002418`, 8.7–8.8 in `c010472`)
+- **8.1 Config hardening — DONE**:
+  - `wallet.security.jwt-secret` has no default anymore (`${JWT_SECRET:}`); `JwtProperties` fails fast at startup when the secret is blank, shorter than 32 bytes, or TTLs are not positive. `application-dev.yml` supplies a dev-only secret; tests get one from `src/test/resources/config/application.yml`.
+  - `OutboxCleanupJob` (`@Scheduled`, cron `wallet.outbox.cleanup-cron`, default `0 30 3 * * *`) deletes published `outbox_events` older than `wallet.outbox.retention-days` (default 7, env `OUTBOX_RETENTION_DAYS`) in batches of 1,000 with `FOR UPDATE SKIP LOCKED`; unpublished rows are never deleted.
+  - Tests: `JwtPropertiesTest` (4), `OutboxCleanupJobIntegrationTest` (1).
+- **8.2 Logout & refresh-token reuse detection — DONE**:
+  - `POST /api/v1/auth/logout` (`{ "refreshToken": "..." }`, `204`, `400` if blank) via `LogoutUseCase`: revokes the token and writes `USER_LOGGED_OUT`; unknown/already-revoked tokens are silent no-ops.
+  - `RefreshTokenUseCase`: presenting an already-revoked (rotated) token revokes **all** active refresh tokens of that user and writes `REFRESH_TOKEN_REUSE_DETECTED` (`@Transactional(noRollbackFor = InvalidRefreshTokenException.class)` so the revocation commits while returning `401`).
+  - Frontend `AuthService`: `logout()` calls the API (best effort) before clearing the session; `refresh()` is single-flight (`shareReplay`) so parallel `401`s never reuse the same refresh token.
+  - Tests: `LogoutAndTokenReuseIntegrationTest` (3), `auth.service.spec.ts` (5).
+- **8.3 Unit tests — DONE**:
+  - Backend (JUnit 5 + Mockito, no Spring context): `RequestHashUtilTest` (scale normalization, sub-satang rejection, SHA-256 vector), `RefreshTokenUseCaseTest` (rotate, reuse -> revoke all + audit, expired, unknown), `OutboxCleanupJobTest` (batch loop, retention validation).
+  - Frontend (Vitest + TestBed): `auth.interceptor.spec.ts` (bearer header, skip auth endpoints, refresh + retry, single refresh for parallel 401s, logout on refresh failure), `auth.guard.spec.ts`, `wallet-api.service.spec.ts` (Idempotency-Key header, note trimming, query params), `history.component.spec.ts` (initial load, type filter, pagination, empty state).
+  - Totals: backend 38 tests, frontend 24 tests.
+- **8.4 Rate limiting — DONE** (no new dependency):
+  - `TokenBucketRateLimiter` (in-memory, continuous refill, idle buckets evicted every minute) + `RateLimitFilter` added to the security chain **after** `JwtAuthenticationFilter` (not a `@Component`, so it is not also registered as a servlet filter).
+  - Budgets per minute (`wallet.rate-limit.*`, master switch `RATE_LIMIT_ENABLED`): `login`/`register` 10 per IP, `refresh`/`logout` 30 per IP, `transfers` 30 per user, `topups` 30 per user. Over budget -> `429` `ProblemDetail` `code=RATE_LIMITED` + `Retry-After` header.
+  - Disabled in the shared test context (`src/test/resources/config/application.yml`); `RateLimitIntegrationTest` enables it with small budgets.
+  - Limitation: single-instance only; multiple instances would need a shared store (e.g. Redis).
+  - Tests: `TokenBucketRateLimiterTest` (5), `RateLimitIntegrationTest` (2).
+- **8.5 CSV export (Phase 3) — DONE**:
+  - `GET /api/v1/transactions/export.csv?from=&to=&type=` (`200 text/csv`, `400`, `401`): same filters as the list, all pages, newest first, capped at `GetTransactionHistoryUseCase.MAX_EXPORT_ROWS` (50,000). Rows are streamed with a `RowCallbackHandler` (`LedgerEntryRepository.streamTransactions`) straight to the response inside one read-only transaction.
+  - Format: UTF-8 with BOM (Thai notes open correctly in Excel), CRLF, columns `created_at,type,direction,amount,balance_after,counterparty_email,note,reference_id,entry_id`; text cells RFC 4180-quoted and formula-prefixed (`= + - @`) cells neutralized with `'` (`TransactionCsvWriter`).
+  - CSV headers are committed only when the first row (or the empty-file header) is written, so validation errors still return `ProblemDetail`. `from > to` now returns `400`.
+  - Frontend: `WalletApiService.exportTransactionsCsv()` (blob, through the auth interceptor) + **Export CSV** button in `HistoryComponent` using the current type/date filters.
+  - Tests: `TransactionCsvExportIntegrationTest` (4), `TransactionCsvWriterTest` (3), frontend service + component specs (+2).
+- **8.6 Admin freeze/unfreeze & audit log view (Phase 3) — DONE**:
+  - Security: `/api/v1/admin/**` requires `ROLE_ADMIN` (from the JWT `role` claim); `403` now returns `ProblemDetail` `code=FORBIDDEN` (shared `writeProblem` with the `401` entry point).
+  - `GET /api/v1/admin/wallets?email=&status=&page=&size=` — wallets joined with owners; email is a case-insensitive substring match with LIKE wildcards escaped.
+  - `PATCH /api/v1/admin/wallets/{walletId}/status` body `{ "status": "ACTIVE|FROZEN", "reason": "..." }` -> `ChangeWalletStatusUseCase`: locks the wallet `FOR UPDATE` (serializes with in-flight top-ups/transfers), idempotent for the current status, writes `WALLET_FROZEN` / `WALLET_UNFROZEN` audit with `{from,to,reason}` metadata. `400` invalid status/blank reason, `404 WALLET_NOT_FOUND`.
+  - `GET /api/v1/admin/audit-logs?action=&entityId=&from=&to=&page=&size=` — newest first with actor email; `metadata` is returned as a JSON object (`@JsonRawValue`).
+  - Migration `V3__admin_audit_indexes.sql`: `(action, created_at DESC)` and `(entity_id, created_at DESC)` on `audit_logs`.
+  - **API contract (additive)**: auth responses' `user` now include `role` (`USER`/`ADMIN`). Frontend `UserSummary.role` is optional so sessions stored earlier still load.
+  - Frontend: `AdminApiService`, `adminGuard`, `/admin` lazy route, `AdminComponent` (wallet search + status filter + freeze/unfreeze with required reason, audit log with action filter and pagination), Admin nav link shown only for admins (desktop + mobile).
+  - Admin accounts: `admin@wallet.demo` from the dev seeder, or `UPDATE users SET role = 'ADMIN' WHERE email = ...` then log in again (role is a JWT claim).
+  - Tests: `AdminIntegrationTest` (4), `admin.component.spec.ts` (2), `adminGuard` spec (+1).
+- **8.7 Docker images & Prometheus metrics — DONE (`c010472`)**:
+  - `backend/Dockerfile`: multi-stage (`eclipse-temurin:21-jdk` build -> `21-jre-alpine` runtime), layered jar, non-root user, healthcheck on `/actuator/health`; strips CRLF from `mvnw` for Windows checkouts.
+  - `frontend/Dockerfile` + `nginx.conf`: Node 24 build -> `nginx:1.29-alpine`; proxies `/api/` to `backend:8080` (SSE stream unbuffered, 1h read timeout), SPA fallback, immutable caching for hashed assets; `/actuator` is not proxied.
+  - `docker-compose.yml`: `backend` + `frontend` under the opt-in `app` profile (`docker compose --profile app up -d --build`, UI on `http://localhost:8088`); plain `docker compose up` still starts only Postgres + Kafka. Kafka gained an `INTERNAL://kafka:29092` listener for containers (host apps keep `localhost:9092`). `JWT_SECRET` comes from the environment / `.env` (see `.env.example`).
+  - Metrics (`micrometer-registry-prometheus`, `/actuator/prometheus`, unauthenticated so the backend port must stay private): `wallet.transfers.completed` / `wallet.topups.completed` counters and `*.amount` summaries (recorded **after commit** via `TransactionSynchronization`, replays and rollbacks excluded, behind the `WalletMetrics` port), `wallet.outbox.pending` and `wallet.outbox.oldest.pending.age` gauges, `wallet.kafka.dlt.records{topic}`, `wallet.ratelimit.rejected{rule}`.
+  - Repo hygiene: `.gitattributes` (LF for `*.sh` and `backend/mvnw`), `backend/mvnw` marked executable in the git index (was `100644`, which would make `./mvnw` fail in GitHub Actions).
+  - Verified: both images build; backend container without `JWT_SECRET` exits with the jwt-secret failure analysis; `nginx -t` passes. The full containerized stack was **not** started (it would recreate the running dev Kafka container).
+  - Tests: `WalletMetricsIntegrationTest` (1).
+- **8.8 Scheduled transfers (Phase 3) — DONE (`c010472`)**:
+  - Done: `V4__scheduled_transfers.sql`, `ScheduledTransfer` (recurrence anchored on `start_at`, missed occurrences skipped), `ManageScheduledTransfersUseCase` (create/list/pause/resume/cancel, max 20 open), `RunDueScheduledTransfersUseCase` (per-occurrence `REQUIRES_NEW` tx, `FOR UPDATE SKIP LOCKED`, idempotency key `sched-<id>-<epoch>`), `ScheduledTransferJob` (`wallet.scheduled-transfers.*`), `ScheduledTransferController` (`/api/v1/scheduled-transfers`), `HttpMessageNotReadableException` -> `400`.
+  - Frontend: `ScheduledTransferApiService` + `ScheduledTransfersComponent` embedded under the Transfer screen (create form with `datetime-local` converted to a UTC instant, list with next run / run count / last error, pause / resume / cancel).
+  - Tests: `ScheduledTransferTest` (5), `ScheduledTransferIntegrationTest` (6), `scheduled-transfers.component.spec.ts` (4).
+- README updated for all of Step 8 (API table, guarantees, config env vars, containerized quick start, metrics).
+
+### Step 9: Second backlog of 10 tasks (2026-12-19) — DONE (`c010472`)
+- **9.1 CI E2E**: `.github/workflows/e2e.yml` builds both images, starts `docker compose --profile app` with ephemeral `JWT_SECRET` / `TOTP_ENCRYPTION_KEY`, runs Playwright against `:8088`, uploads the report and container logs on failure. Not yet run on GitHub (nothing pushed).
+- **9.2 Login lockout**: `V5__login_lockout.sql` (`failed_login_count`, `locked_until`). 5 wrong passwords lock for 15 min (`LOGIN_MAX_FAILED_ATTEMPTS`, `LOGIN_LOCK_DURATION`) -> `423 ACCOUNT_LOCKED` + `Retry-After`; audits `LOGIN_FAILED` / `ACCOUNT_LOCKED`. Unknown email keeps the generic `401`. Trade-off: `423` tells an attacker who already made 5 attempts that the email exists.
+- **9.3 Change password**: `POST /api/v1/me/password` (`422 CURRENT_PASSWORD_INCORRECT` / `PASSWORD_UNCHANGED`, never `401` so the client does not refresh) revokes every refresh token, audits `PASSWORD_CHANGED`. Frontend Account page; login shows "Password changed". Issued access tokens stay valid until expiry (15 min).
+- **9.4 Daily transfer limit**: `V6` (`wallets.daily_transfer_limit`, index on `transfers(from_wallet_id, created_at)`), `DailyTransferLimitPolicy` checked under the sender lock, default `50000.00` per `Asia/Bangkok` day, `422 DAILY_LIMIT_EXCEEDED`; also applies to scheduled runs. `GET /wallets/me/daily-limit`, admin `PUT /admin/wallets/{id}/daily-limit` (audit `WALLET_DAILY_LIMIT_CHANGED`), admin "Daily limit" column, Transfer page shows remaining.
+- **9.5 Reconciliation**: `ReconcileLedgerUseCase` (one REPEATABLE READ snapshot: balance vs credits-debits), `LedgerReconciliationJob` every 15 min (`RECONCILIATION_ENABLED`), gauges `wallet_reconciliation_mismatch_count` (-1 = not run) and `wallet_reconciliation_last_run_seconds`, ERROR log with wallet ids only, admin `POST /admin/reconciliation` + "Run check" card. Read-only: it never repairs.
+- **9.6 Bank account / PromptPay recipients** (replaces email in the UI): `V7` (`payment_aliases`, `saved_recipients`, `transfers.recipient_display`, scheduled transfers get `recipient_type/bank_code/value`). 14 Thai banks in `wallet.banks` (application.yml) with account lengths (10 digits; GSB 12 or 15; GHB, BAAC 12) — from public non-bank sources. Phone `0[689]` + 8 digits (`+66` accepted). `RecipientDirectory` normalizes/resolves; `POST /recipients/lookup` (POST so numbers stay out of URLs; rate-limited) returns masked name. Transfers accept `recipient` or legacy `recipientEmail`; paying by alias never returns or shows the recipient's email (history shows `KBANK xxx-x-x4567-x` to the sender and the sender's full name to the recipient). Mock only: alias ownership is not verified. Frontend: shared `RecipientFieldsComponent` (type toggle, bank grid with icons, length counter), lookup + masked confirm card, saved recipients, Account "Receive money" linking. Icons: generated SVG badges in `frontend/public/banks/<code>.svg` (approximate brand colors, not official logos; replace the files to use licensed logos).
+- **9.7 Notification inbox**: `V8__notifications.sql` (dedupe unique on user/type/reference). `TransferNotificationConsumer` stores "Money received" (sender full name, no emails) then pushes SSE. `GET /notifications`, `/unread-count`, `POST /{id}/read`, `/read-all`. Frontend bell with unread badge in sidebar and mobile header.
+- **9.8 Admin reversal**: `V9` (`transfer_reversals` unique per transfer, `REVERSAL_IN/OUT` ledger types, transfer status `REVERSED`). `POST /admin/transfers/{id}/reversal` + `Idempotency-Key`, works on frozen wallets, `409 TRANSFER_ALREADY_REVERSED`, `422 REVERSAL_INSUFFICIENT_BALANCE`, audit + notifications to both users. Admin "Reverse transfer" on `TRANSFER_COMPLETED` audit rows; history labels Refund / Reversed. Not reflected in Kafka daily summaries (no outbox event for reversals).
+- **9.9 Redis rate limiter**: `RateLimiter` interface; `RedisRateLimiter` (atomic Lua token bucket, Redis server clock, keys expire 2 min, fails open + `wallet_ratelimit_store_errors_total`) when `RATE_LIMIT_STORE=redis`; in-memory stays default. Compose adds `redis` and the containerized backend uses it.
+- **9.10 TOTP 2FA + step-up**: `V10` (`user_totp` AES-GCM encrypted secret with `TOTP_ENCRYPTION_KEY`, `last_used_step` replay guard, hashed recovery codes, `mfa_challenges`). RFC 6238 implemented in `domain/model/Totp` (no library). Two-step login (`/auth/login` -> `mfaRequired` + challenge, `/auth/login/mfa`; 5 tries, 5 min, wrong codes count towards lockout). Step-up: with 2FA on, transfers and new schedules >= `MFA_STEP_UP_AMOUNT` (10,000) need `otp` (`403 MFA_REQUIRED` / `MFA_INVALID`), checked inside the transfer transaction after the idempotency replay check. Frontend: login code step, Account 2FA card with locally rendered QR (`qrcode` npm package), recovery codes shown once, OTP prompt on Transfer and Scheduled forms.
+- Tests added: `AccountSecurityIntegrationTest` (5), `DailyLimitIntegrationTest` (3), `LedgerReconciliationIntegrationTest` (1), `PaymentAliasIntegrationTest` (6), `TransferReversalIntegrationTest` (4), `MfaIntegrationTest` (1, full lifecycle), `RedisRateLimiterTest` (4, Redis container), `TotpTest` (4, RFC vectors), `AesGcmSecretCipherTest` (2), notification assertions in `KafkaOutboxAndConsumersIntegrationTest`; frontend specs for change password, linked accounts, notification bell, two-factor, login MFA step, transfer bank picker / lookup / OTP, admin limit / reconciliation / reversal. E2E transfer now pays by SCB account number.
+- New required env var: `TOTP_ENCRYPTION_KEY` (base64 of 32 bytes) outside the `dev` profile; added to `.env.example`, compose and the E2E workflow.
+
+### Step 10: Transfer Email OTP (V11), UX Polish, Profile (V12), Card 3DS + Webhook (V13) & Admin Backoffice — DONE (`c010472`)
+- **Transfer Email OTP, Mock Mailbox & Favorites (`V11__otp_mailbox_favorites.sql`)**:
+  - `transfer_otp_challenges`: per-transfer one-time code (only SHA-256 `code_hash` stored), bound to a recipient + amount `fingerprint`, short `reference`, expiry, attempt counter, `consumed_at`.
+  - `mock_emails`: simulated outgoing email (nothing is sent); shown in the `/mailbox` page (`MailboxComponent`) and as the floating "Mock Email" push banner.
+  - `favorite_transfers` (recipient type / bank / value, amount, note, nickname) via `FavoritesUseCase` + `FavoriteController`; `transfers` gained `recipient_type`, `recipient_bank_code`, `recipient_value` (sender-only) so a past transfer can be saved as a favorite.
+  - Tests: `TransferOtpIntegrationTest`; favorites create/list/delete in `PaymentAliasIntegrationTest`; mailbox read in `CardTopupWebhookIntegrationTest`; frontend `favorites.component.spec.ts`, `receipt.component.spec.ts`.
+- **Bank Icons, Formatting & Navigation**:
+  - Replaced placeholder bank SVGs with 14 Thai bank PNG logos + PromptPay (`frontend/public/banks/*.png`) and VISA/Mastercard/JCB SVGs (`frontend/public/cards/*.svg`).
+  - Added standard Thai bank auto-dash formatting (`xxx-x-xxxxx-x`, GHB `xxx-xx-xxxxxx-x`, BAAC `xxx-x-xxxxx-xxx`, GSB `xxxx-xxxx-xxxx`) with strict digit cap in `RecipientFieldsComponent` + `recipient-draft.spec.ts`.
+  - Upgraded `AppShellComponent` to Modern Banking App Bar (Desktop Top Navigation Bar + 5-tab Mobile Bottom Banking Tabbar with centered `Transfer` CTA).
+  - Upgraded History date filter with `flatpickr` calendar + 24h time picker + Quick Period pills (`Today`, `Last 7 days`, `Last 30 days`, `This month`).
+  - Refactored Transfer Confirm to show Sender & Recipient profile avatars + bank badge, opening an OTP Verification Modal with floating Mock Email push banner + `TransferSessionService` persistence.
+  - Commented out PromptPay UI switcher until real QR scan is needed.
+  - Added multi-tab `localStorage` session sync in `AuthService` to prevent false `REFRESH_TOKEN_REUSE_DETECTED` logouts.
+- **User Profile (`V12__user_profile.sql`)**:
+  - `GET/PUT /api/v1/me/profile` (`firstName`, `lastName`, `nickname`, `avatarUrl` resized to 256×256) + `ProfileComponent` on Account page + `avatarUrl` in `RecipientPreview`.
+- **Credit Card Top-Up 3DS + Signed Webhook + Saved Cards (`V13__card_topup_webhooks.sql`)**:
+  - `GET/DELETE /api/v1/cards`, `POST/GET /api/v1/topups/card/intents`, `POST /3ds/verify`, `POST /api/v1/webhooks/payment-gateway` (HMAC-SHA256 signature + replay window + idempotent settlement).
+  - `CardTopupComponent` + `CardTopupSessionService` + floating 3DS email push banner on Dashboard (stacked below Available Balance).
+  - Tests: `CardTopupWebhookIntegrationTest` (3 tests).
+- **Admin Backoffice Separation & Transaction Monitor**:
+  - Retail money endpoints enforce `hasRole("USER")`; `/api/v1/admin/**` enforces `hasRole("ADMIN")`; `GET /api/v1/admin/wallets` excludes `ADMIN` users; added `GET /api/v1/admin/transactions`.
+  - Frontend: `userOnlyGuard`, Admin auto-redirect to `/admin`, dedicated `Admin Backoffice` nav, hidden `Receive money` on Admin Account, and `Monitor user transactions` table with direct `Reverse` action.
+- **Verification**: Frontend **64/64 tests (18 files)**, ESLint, Prettier, `ng build` — **PASS**.
+
+### Step 11: 11-Task Hardening, Risk & Ops Roadmap (V14) — DONE (`67b302f`)
+1. **Frontend Tests & E2E**: Fixed `NG04002` unhandled route rejections in `transfer.component.spec.ts`, added `transfer-session.service.spec.ts`, updated `login`, `linked-accounts`, `scheduled-transfers` specs and `e2e/wallet-phase1.spec.ts` for OTP Modal (64/64 tests, 18 files).
+2. **Checkpoint Commit**: Recorded Step 10 in `PROGRESS.md` and created checkpoint commit `c010472`.
+3. **14 Thai Banks Seeder**: Upgraded `DevDataSeeder` to seed mock bank accounts for all 14 Thai banks (`user01`–`user11` + `alice`/`bob`/`charlie`) and excluded `admin@wallet.demo` from retail top-ups/transfers.
+4. **Fail-Fast Webhook Secret**: Added `PaymentGatewayProperties` (validates `PAYMENT_WEBHOOK_SECRET` >= 32 bytes outside `dev`), removed fallback secret from `CardTopupUseCase`, updated `.env.example`, `docker-compose.yml`, `.github/workflows/e2e.yml`, and added `PaymentGatewayPropertiesTest`.
+5. **Reversal Outbox & Kafka Daily Summary**: Added `wallet.transfer.reversed` (+ `.DLT`) in `KafkaConfig`, emitted outbox event inside `ReverseTransferUseCase`, and handled idempotent subtraction (`GREATEST(0, ...)`) in `DailySummaryConsumer`.
+6. **Webhook Delivery Log & Replay (`V14`)**: Added `webhook_deliveries` table, logged every payment gateway webhook attempt in `CardTopupUseCase`, added `GET /api/v1/admin/webhooks` + `POST /api/v1/admin/webhooks/{deliveryId}/retry`, and built the **Payment Webhook Deliveries** table in Admin Console.
+7. **Risk & Fraud Velocity Alerts (`V14`)**: Added `risk_alerts` table and `RiskAlertUseCase` (`HIGH_AMOUNT_RATIO` >= 80% daily limit, `VELOCITY_BURST` >= 3 transfers in 60s) wired into `TransferUseCase`, added `GET /api/v1/admin/risk-alerts`, `POST /dismiss`, `POST /freeze`, and built the **Risk & Fraud Alerts** queue in Admin Console.
+8. **k6 Load & Concurrency Benchmark**: Added `k6/wallet-load-test.js` (opposite-direction `alice` ↔ `bob` deadlock test, idempotency replay test, and post-load `reconciliation` mismatch check) + `k6/README.md`.
+9. **Prometheus + Grafana Observability Profile**: Added `prometheus` (`:9091`) and `grafana` (`:3006`) under `profiles: ["observability"]` in `docker-compose.yml`, plus `infra/prometheus/prometheus.yml` and pre-provisioned Grafana dashboard `infra/grafana/dashboards/digital-wallet.json`.
+10. **Nginx Security Headers**: Hardened `frontend/nginx.conf` with `server_tokens off`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Content-Security-Policy`; verified `docker compose --profile app --profile observability config --quiet`.
+11. **Monthly Statement PDF Export**: Added dependency-free pure-Java PDF 1.4 writer (`StatementPdfWriter`), `GET /api/v1/transactions/statement.pdf?month=YYYY-MM`, integration test (`RiskWebhookAndStatementIntegrationTest`), and month picker + **Download Statement PDF** button on History page.
+
+### Still open (as of 2026-12-19, Step 12)
+- **Push**: local `main` is **8 commits ahead** of `origin/main` (`9738efe`); `c0416d3`…`67b302f` are not on GitHub yet, so the Step 9 E2E workflow (`.github/workflows/e2e.yml`) and CI have never run on these changes.
+- **Steps 12 and 13 are uncommitted** (user asked not to commit yet).
+- **Env vars outside `dev`**: `JWT_SECRET`, `TOTP_ENCRYPTION_KEY` (base64 of 32 bytes), `PAYMENT_WEBHOOK_SECRET` (>= 32 bytes) — all fail fast at startup when missing.
+- **Local dev launcher**: `.claude/launch.json` (untracked) defines `backend-dev` (runs `backend/target/wallet-0.0.1-SNAPSHOT.jar` with the `dev` profile and the AF_UNIX `JAVA_TOOL_OPTIONS` workaround, `:8080`) and `frontend` (`npm start`, `:4200`).
+
+> **Windows test note**: if Kafka-backed tests fail with `Unable to establish loopback connection` / `Invalid argument: connect`, the JDK cannot create its AF_UNIX pipe in `%TEMP%`. Run with `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first).
+
 ## Latest Verification Snapshot
-- **Backend**: `.\mvnw.cmd spotless:apply checkstyle:check verify` -> **PASS** (`Tests run: 20, Failures: 0, Errors: 0`, 0 Spotless/Checkstyle violations, ArchUnit 3/3 pass, JaCoCo analyzed 86 classes).
-- **Frontend**: `npm run lint`, `npm run format:check`, `npm test -- --watch=false` (`2 passed`), `npm run build` (`85.00 kB` gzipped initial + lazy feature chunks) -> **PASS**.
-- **Playwright E2E (live full stack)**: `npx playwright test --reporter=list` -> **3 passed (4.0s)**.
-- **Infra**: `docker compose up -d --wait` -> both `digital-wallet-postgres` (`:5439`) and `digital-wallet-kafka` (`:9092`) **healthy**.
+- **Full gate** (2026-12-19, Step 13): `scripts/verify-all.ps1` in one run — every step **PASS**:
+  - Infra: compose config, `promtool check config` (11 rules), Postgres / Kafka / Redis healthy (Redis on 6380; `storepilot-redis` owns 6379).
+  - Backend: Spotless + Checkstyle 0 violations; `verify` **169 tests, 0 failures** (ArchUnit, Testcontainers PG 18 + Kafka + Redis, OpenAPI snapshot, JaCoCo); PIT **90 %** (168/186, threshold 85 %).
+  - Frontend: lint, format:check, `api:check`, unit tests **94 passed (24 files)**, production build.
+  - E2E on `docker compose --profile app` (:8088): Playwright **10 passed, 1 skipped** (admin a11y needs `E2E_ADMIN_*`; passes against the dev stack).
+- A previous run failed once because the `apache/kafka-native:latest` Testcontainer exited on start (61 context errors, no code change needed; re-run green). Pinning that image tag is worth doing. **Fixed 2026-12-22:** it segfaulted again in CI, so tests now use the JVM image `apache/kafka:3.9.2` (3.9.0, used in `docker-compose.yml`, rejects the Testcontainers listener).
+- Step 12 k6 numbers still apply (`k6/RESULTS.md`); not re-run after Step 13.
 
 ## Remaining Build Order
 
 ### Phase 3 (Optional / If Time)
-- Admin freeze wallet & audit log view, CSV export, scheduled transfer.
+- Done in Step 8 (admin freeze & audit view, CSV export, scheduled transfers). No further build-order items.
 
-## Git Commit Log (Local `main` — Not Pushed to GitHub Yet)
-| Commit | Section | Summary |
-|---|---|---|
-| `4f1bebc` | Step 1 & CI/Sonar | `chore: scaffold monorepo, docker-compose, flyway V1, lint, and CI` |
-| `d0d5fe8` | Step 2 (Auth) | `feat(auth): add JWT auth, refresh token rotation, and wallet creation` |
-| `d55a0a2` | Step 3 (Top up) | `feat(topup): add idempotent top-ups and ledger recording` |
-| `7e25367` | Step 4 & 5A (Transfer + History) | `feat(transfer): add concurrency-safe transfers, outbox events, and history API` |
-| `b1eab15` | Step 7 (Phase 2 Kafka) | `feat(kafka): add outbox publisher, deduplicated consumers, DLT, SSE, and daily summary` |
-| `299dd6b` | Dev Mock Data | `feat(dev): add idempotent dev mock data seeder (1,000 ledger entries)` |
-| `925854c` | Step 5B & 6 (Frontend + E2E) | `feat(frontend): add Angular 22 Phase 1 & 2 UI, Tailwind v4 theme, SSE toast, chart, and Playwright E2E` |
-| *(this commit)* | Docs & Multi-Agent | `docs: add multi-agent instructions and detailed commit progress log` |
+### Step 12: Third backlog — quality gates, invariants, async risk, contract (V15) — DONE (uncommitted, user asked not to commit)
+Done small -> big. API contract change is additive only (`ReconciliationReport` gained fields; audit-log `metadata` now documented as an object, which it always was on the wire).
+1. **T7 Prometheus alert rules**: `infra/prometheus/alerts.yml` (10 rules: `LedgerReconciliationMismatch`, `LedgerInvariantViolation`, `LedgerReconciliationStale`, `OutboxPublisherLagging`, `OutboxBacklogGrowing`, `KafkaDeadLetterRecords`, `WalletBackendDown` (absent of any healthy target), `RateLimitStoreErrors`, `HighServerErrorRate`, `HighP95Latency`), loaded via `rule_files` + compose mount; Grafana dashboard v2 adds "Double-entry Invariant Violations" and "Firing Alerts" (`ALERTS{alertstate="firing"}`) panels. Enabled `management.metrics.distribution.percentiles-histogram.http.server.requests` so the existing p95 panel and the latency alert actually have buckets. `promtool check config` passes.
+2. **T4 Expired data cleanup**: `PurgeExpiredDataUseCase` + `ExpiredDataRepository` / `JdbcExpiredDataRepository` + `ExpiredDataCleanupJob` (`adapter.in.scheduling`, cron `wallet.cleanup.cron` 03:45). Deletes `transfer_otp_challenges` and `mfa_challenges` expired longer than `CHALLENGE_CLEANUP_GRACE` (PT24H) and `mock_emails` older than `MOCK_EMAIL_RETENTION` (P30D), batches of 1,000 with `FOR UPDATE SKIP LOCKED`; config validated at startup. `V15__cleanup_indexes.sql` adds `idx_transfer_otp_expires`, `idx_mock_emails_created`. Tests: `PurgeExpiredDataUseCaseTest` (4), `ExpiredDataCleanupIntegrationTest` (1).
+3. **T2 Local CI parity**: `scripts/verify-all.ps1` (PS 5.1): compose config + promtool + infra health, backend `spotless:check checkstyle:check verify` + PIT, frontend lint / format / `api:check` / tests / build, then E2E on `docker compose --profile app` (:8088) with ephemeral secrets when no `.env`; summary table, exit 1 on any failure; `-Skip*`, `-Fix`, `-KeepStack`, `-CleanInstall`, `-SkipMutation`. Never runs `down -v` (dev volume survives). Compose Redis host port is now `${REDIS_HOST_PORT:-6379}`; the script picks a free port when another stack owns 6379 (here: `storepilot-redis`).
+4. **T5 Double-entry invariants**: `ReconcileLedgerUseCase` now also reports `invariants[]` (`TRANSFER_PAIRS`, `REVERSAL_PAIRS` incl. `REVERSED` status vs reversal row, `TOPUP_CREDITS`, `SYSTEM_TOTAL` = sum of balances vs sum of top-ups) plus `totalWalletBalance` / `totalTopups`, all in the same REPEATABLE READ snapshot; `consistent()` requires both. New gauge `wallet_ledger_invariant_violations` (-1 until first run); ERROR log per violated invariant (ids/counts only). Admin card shows OK / count chips and totals. Tests: new case in `LedgerReconciliationIntegrationTest` (orphan TRANSFER_IN + uncredited top-up, baseline-relative), admin spec updated.
+5. **T3 Accessibility gate**: `@axe-core/playwright` + `e2e/accessibility.spec.ts` (WCAG 2.1 A/AA, fails on serious/critical): login, register, dashboard, transfer form, confirm, OTP modal, history, account; admin when `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` are set. Fixed: `text-emerald-600` money/credit text (3.65:1) -> `text-emerald-700` app-wide; History "Export CSV" / "Download Statement PDF" `aria-label`s now contain the visible text. 3/3 passed against the dev stack (incl. admin).
+6. **T9 Mutation testing**: `-Pmutation` profile (`pitest-maven` 1.31.0 + junit5 plugin 1.2.3, STRONGER mutators, unit tests only) on `RequestHashUtil`, `TopupUseCase`, `DailyTransferLimitPolicy`, `StepUpPolicy`, `RiskAlertUseCase`, `RefreshTokenUseCase`, `PurgeExpiredDataUseCase`, `DailyLimitStatus`, `ScheduledTransfer`, `Totp`, `OutboxCleanupJob`; threshold **85 %**. New unit tests: `TopupUseCaseTest` (7), `DailyTransferLimitPolicyTest` (4, Bangkok day boundary), `StepUpPolicyTest` (6), more `TotpTest` (RFC 4648 vectors, drift window). PIT found a real gap: the expired-refresh-token test passed only because the user lookup mock was empty — fixed. Score 76 % -> 89 % (before adding `RiskAlertUseCase`). Remaining survivors are logging guards and a dead back-walk loop in `nextOccurrenceAfter` (UTC never overshoots). Backend CI runs it and uploads `pit-reports`. Windows: needs `-Djava.io.tmpdir=C:\tmp\pit` + `TEMP/TMP` (minion Unix socket), handled by `verify-all.ps1`.
+7. **T6 OpenAPI contract**: `OpenApiContractSnapshotTest` (part of `verify`) compares sorted `/v3/api-docs` (servers removed) with `docs/openapi.json`; on mismatch it lists BREAKING (removed operation / schema / property, changed type, newly required) vs additive changes. Update: `-Dopenapi.snapshot.update=true`. Frontend: `npm run api:generate` (`openapi-typescript@7.13.0` via npx — its peer is TS 5 and the project is on TS 6, so it is not a devDependency) -> `src/app/core/models/api-schema.d.ts` (lint/prettier ignored); `api-contract.ts` asserts at type level that 30 hand-written models only use properties the backend sends with the same primitive kind; `npm run api:check` (`--check` + `tsc -p tsconfig.contract.json`) in frontend CI and verify-all. Caught a real drift: audit-log `metadata` (`@JsonRawValue`) was documented as `string`; now `@Schema(types = {"object"})`.
+8. **T8 Async risk alerts**: `TransferUseCase` no longer calls `RiskAlertUseCase`; new `RiskAlertConsumer` (`wallet-risk-group`) on `wallet.transfer.completed`, deduplicated via `processed_events` in the same transaction as the alert inserts. `evaluateTransfer(..., occurredAt)` looks up the custom daily limit itself and counts velocity in `[occurredAt-60s, occurredAt]` (`RiskAlertRepository.countTransfersBetween`), so lag/replays give the same result. Tests: `RiskAlertUseCaseTest` (5), `RiskWebhookAndStatementIntegrationTest` now waits for the alert of its own transfer and replays the same outbox event through the consumer (no second alert).
+9. **T10 Portfolio polish**: README "Architecture" section with 3 Mermaid diagrams (component view, transfer + outbox + consumers sequence, reversal sequence; rendered OK with Mermaid 11), new guarantees 13–14, config/env table, metrics/alerts, verification commands. k6 run recorded in `k6/RESULTS.md` (0 deadlocks, transfer p95 122 ms, 245/245 replays identical, ledger + pairs balanced; 9/9,167 failures were Docker Desktop `dial: i/o timeout`). Fixed k6 default `DEMO_PASSWORD` (`Password123!` -> seeder's `DemoPass123!`) and added a post-load double-entry check. `.claude/launch.json` gained `backend-dev-loadtest` (`RATE_LIMIT_ENABLED=false`).
+10. **T1 Full verification gate**: all gates green, see "Latest Verification Snapshot" (also fixed the frontend image healthcheck, `frontend/Dockerfile`).
+
+### Step 13: Error handling & resilience (2026-12-19) — DONE (uncommitted, user asked not to commit)
+Findings that motivated it: `handleUnexpected` logged nothing; `IllegalArgumentException` text reached clients; framework exceptions fell through to 500; no DB timeouts and DB outages / unique races were 500s; frontend had no central error handling (25 silent `error: () => ...` callbacks, nothing for offline / 429 / 5xx); Redis (rate limiting only — no cached business data, so no stale-data risk; buckets `PEXPIRE` 120 s, command timeout 500 ms) made `/actuator/health` 503 when down and added up to 500 ms per request while slow. Done in the order 1-2, 3, 4-5, 6, 7, 9, 10, 8.
+1. **500 logging + no leaking text**: `handleUnexpected` logs the stack trace (method, path; `requestId` via MDC; never bodies). New `domain.exception.InvalidInputException` (extends `IllegalArgumentException`) for the 27 intentional validation throws (message returned); any other `IllegalArgumentException` -> generic 400 + WARN log. Type mismatch names only the parameter (no `java.*` types).
+2. **Framework exceptions**: `NoResourceFoundException` 404 `NOT_FOUND`, 405 `METHOD_NOT_ALLOWED` + `Allow`, 415 `UNSUPPORTED_MEDIA_TYPE`, 400 `MISSING_PARAMETER`; SSE `AsyncRequestTimeoutException` / `AsyncRequestNotUsableException` swallowed (committed event stream). Tests: `GlobalExceptionHandlerTest` (unit, logback `ListAppender`), `ErrorHandlingIntegrationTest` (5).
+3. **Redis out of readiness/liveness**: `management.endpoint.health.probes` + groups `liveness` (livenessState), `readiness` (readinessState, db), `dependencies` (db, redis; `validate-group-membership: false` because redis only exists when enabled); backend Docker HEALTHCHECK uses `/actuator/health/readiness`; `/actuator/health/**` permitted; `spring.data.redis.connect-timeout: 1s`. Test: `HealthProbesIntegrationTest` (Redis on port 1: readiness/liveness UP, dependencies + full health 503).
+4. **Angular `GlobalErrorHandler`**: unwraps promise rejections, logs, toasts; failed lazy chunk after a deploy -> reload once (sessionStorage guard against loops), otherwise "new version" toast; HTTP errors left to the interceptor/components.
+5. **Frontend error layer** (`core/errors/`): `describeHttpError` (one ProblemDetail parser: status, code, message, requestId, Retry-After, field errors), `errorInterceptor` (status 0 -> offline banner + toast, 429 -> countdown banner from `Retry-After`, 5xx -> toast with `requestId`, 403 `FORBIDDEN` -> toast; business 4xx left to the form; `SILENT_ERRORS` context for best-effort calls like logout), `ToastService` (dedupe, max 4, auto-dismiss, `reportUnlessGlobal`), `ConnectivityService`, `ToastHostComponent` in the root (role=alert/status). 16 silent load/update callbacks now report (admin x9, dashboard x2, history, mailbox, profile, saved cards); the rest are intentional best-effort or already show inline text. Login uses the shared parser.
+6. **Database resilience**: Hikari `connection-timeout` 3 s, `connection-init-sql` `statement_timeout` 30 s / `lock_timeout` 5 s (`DB_*` env vars). `CannotCreateTransactionException` / `DataAccessResourceFailureException` -> 503 `SERVICE_UNAVAILABLE` + `Retry-After: 5`; lock / statement timeout / deadlock -> 503 `DATABASE_BUSY` + `Retry-After: 1`; untranslated `DataIntegrityViolationException` -> 409 `CONFLICT` (no SQL text). Finding: Spring 7 does not translate PostgreSQL `55P03` (lock_not_available), it arrives as `UncategorizedSQLException` — mapped by SQLState (55P03, 57014, 40P01, 40001). Flyway `init-sqls` deliberately not used (would leak session settings into pooled connections). Test: `DatabaseResilienceIntegrationTest` (row lock held elsewhere -> 503 in ~500 ms; retry with the same key credits exactly once).
+7. **Degraded Redis limiter**: `RedisRateLimiter` circuit breaker (3 consecutive failures -> open 30 s, then one half-open probe; `RATE_LIMIT_REDIS_FAILURE_THRESHOLD` / `_OPEN_DURATION`), per-instance `TokenBucketRateLimiter` fallback (still limiting, reset when the circuit closes). Metrics `wallet_ratelimit_circuit_state`, `wallet_ratelimit_fallback_decisions_total`; alert `RateLimitCircuitOpen`. Tests: `RedisRateLimiterCircuitTest` (6, fake clock), `RedisRateLimiterTest` updated (degrades instead of fully open).
+8. **Error-path E2E**: `e2e/error-paths.spec.ts` (route mocks): 500 toast with requestId + axe clean, 429 countdown, 403 toast vs 422 inline, 423 catalogued login message, offline banner + unknown top-up resolved once after reconnect. E2E stacks set `RATE_LIMIT_AUTH_PER_MINUTE=200` (suite registers many users from one IP; limiting itself is covered by `RateLimitIntegrationTest`). Fixed an admin `text-slate-400` contrast issue the a11y run found with real data.
+9. **Error-code catalog**: `adapter.in.web.ApiErrorCode` (56 codes with status); `ApiErrorCodeCatalogTest` scans the sources so the enum can neither miss nor keep stale codes. `OpenApiConfig` customizer publishes `ProblemDetail` (code enum) and problem+json error responses on every operation (snapshot refreshed — additive). Frontend: `ApiErrorCode` = generated union, `ProblemDetail.code` typed with it (code comparisons compile-checked), message catalog typed `Partial<Record<ApiErrorCode, string>>`, contract check added for `ProblemDetail`.
+10. **Client timeout + safe money retry**: `resilienceInterceptor` (innermost): `timeout({ each })` 15 s (60 s for CSV/PDF; a unit test caught that `first` never fires because HttpClient emits `Sent` immediately), retries GET/HEAD and `Idempotency-Key` writes up to 2x on status 0 / 502 / 504 / 503 with `Retry-After` <= 5 s (exponential back-off + jitter), never on 500; `NO_RETRY` opt-out. Transfer and top-up show "result unknown" after a dropped connection and re-send the same key ("Check transfer status"); backend checks the idempotency replay before OTP, so the retry needs no new code.
+- Tests added: backend `GlobalExceptionHandlerTest` (8), `ErrorHandlingIntegrationTest` (5), `HealthProbesIntegrationTest` (2), `DatabaseResilienceIntegrationTest` (1), `RedisRateLimiterCircuitTest` (6), `ApiErrorCodeCatalogTest` (2); frontend `http-error`, `error.interceptor`, `toast.service`, `global-error-handler`, `error-messages`, `resilience.interceptor` specs + transfer "result unknown" case; Playwright `error-paths.spec.ts` (5).
+
+### Step 14: Fourth backlog — security, data integrity, ops & UX (2026-12-19) — 7/10 DONE (uncommitted, user asked not to commit)
+Order small -> big: 6, 1, 2, 3, 4, 8, 10, 9, 5, 7. Everything must be verifiable locally (no push needed).
+**Status (2026-12-19, resumed):** DONE in this session — T6, T1, T2, T3, T4, T8, T10. NOT STARTED (open for other agents) — T9 PII encryption (next migration V18), T5 httpOnly refresh cookie + CSRF, T7 i18n (overlaps STEP_15_HANDOFF.md T15-09), README Step 14 section, full verify-all -Security.
+- T1 verified: images rebuilt after the apk upgrade + lz4/snappy overrides -> Trivy HIGH/CRITICAL **clean** for backend and frontend; repo scan (`--offline-scan`) clean; ZAP baseline on :8088 **0 FAIL, 63 PASS, 4 WARN** (10049 cacheable content, 10055 CSP style-src unsafe-inline, 10063 Permissions-Policy, 90004 COEP) — candidates for nginx hardening; actionlint clean; npm audit 0 high (7 moderate, dev-only typescript-eslint/minimatch). OWASP Dependency-Check **not run locally** (first NVD download needs NVD_API_KEY to be practical; runs in security.yml).
+- T10 verified: `ChaosIntegrationTest` 3/3 (Toxiproxy): DB cut -> 503 SERVICE_UNAVAILABLE + Retry-After in < 10 s and same-key retry credits once; black-holed DB cut by JDBC socketTimeout -> 503; Redis latency > command timeout -> circuit OPEN, auth keeps answering, CLOSED after half-open probe. Finding fixed: rollback failure (`TransactionSystemException`) masked the I/O error and produced 500; now SQLState 08 / socket errors in the cause chain -> 503. New `DB_SOCKET_TIMEOUT_SECONDS` (35).
+- OpenAPI snapshot + `api-schema.d.ts` already contain /transactions/feed, traceId and audit-chain/verify (regenerated in this working tree); frontend lint, format:check, api:check, 94/94 tests pass.
+1. **T6 Backup & restore drill**: `scripts/backup-db.ps1` / `restore-db.ps1` (`pg_dump -Fc` / `pg_restore` in the Postgres container) + Testcontainers drill test (dump -> restore into a fresh DB -> balances, row counts and double-entry invariants identical) + README runbook. (Replaces maker-checker: not needed for a single-admin mock backoffice.)
+2. **T1 Security scanning (local first)**: `verify-all.ps1 -Security`: OWASP Dependency-Check (`-Psecurity`), `npm audit --audit-level=high`, Trivy image scan, ZAP baseline against the E2E stack, `actionlint` for workflows; same jobs in `.github/workflows/security.yml` (runs on GitHub once pushed).
+3. **T2 Keyset pagination**: history cursor (`occurred_at`, `id`) instead of OFFSET, opaque cursor, index; frontend "Load more".
+4. **T3 Kafka event contracts**: JSON Schema per topic in `docs/events/`, producer + consumer tests validate payloads against it.
+5. **T4 Tamper-evident audit log**: SHA-256 hash chain on `audit_logs` (prev_hash, hash), verifier use case + admin endpoint + alert metric.
+6. **T8 OpenTelemetry tracing**: Micrometer Tracing (OTel bridge) across HTTP -> outbox -> Kafka consumers, trace id in logs and ProblemDetail, optional Jaeger in the observability profile.
+7. **T10 Chaos tests**: Toxiproxy Testcontainers for Postgres / Redis / Kafka latency and cuts; assert 503 / degraded limiter / outbox catch-up and no double credit.
+8. **T9 PII encryption & retention**: encrypt phone / national-id-like profile fields at rest (AES-GCM, blind index for lookup), mask in admin views and logs, retention purge for closed data.
+9. **T5 httpOnly refresh cookie + CSRF**: refresh token moves from JS storage to `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`, double-submit CSRF token on refresh/logout, access token in memory only.
+10. **T7 Thai/English i18n**: runtime language switch (th/en), translated UI and error catalog, locale-aware money/date formatting, persisted preference.
+
+### Step 15: Angular & Spring Boot advanced concepts (2026-12-19) — 12/12 DONE with noted gaps (uncommitted, user asked not to commit)
+Backlog and per-task notes (Thai): [STEP_15_HANDOFF.md](STEP_15_HANDOFF.md). Done in phase order A→E.
+- **A Pipes & Directives**: `ThbCurrencyPipe` / `formatThb` everywhere incl. PNG; `*appHasRole`; `core/permissions` (capability vs permission services, `*appBrowserCapability`, `[appPermissionState]`); receipt Save As / Share (`ReceiptExportService`); desktop notifications (`DesktopNotificationService`, Account card).
+- **B RxJS**: `GET /recipients/saved?q&bankCode&limit` (owner-scoped) + `createRecipientSearch` (marble-tested) + accessible `RecipientAutocompleteComponent` in Transfer.
+- **C NgRx 22.0.1**: wallet store (facade, session reset, stale-answer guard, masked DevTools) and history store (Entity, switchMap/exhaustMap on the Step 14 cursor feed).
+- **D i18n**: `@angular/localize`, Thai build under `/th/` (nginx), language switcher, `npm run i18n:th` with missing-translation failure (build fails on an untranslated marker); **430 messages** translated across all in-scope pages incl. TS-generated text, PNG receipt and an ICU plural; `e2e/i18n.spec.ts` (Thai Login → Transfer → Receipt, switch to EN on the same route, no overflow at 375px). Findings fixed: the nginx build never applied the main stylesheet (CSP blocked Angular critical-CSS inline script → `inlineCritical: false`), Google Fonts blocked by CSP (`font-src` + fonts.gstatic.com), closed flatpickr widened History by ~194px on phones, stale E2E selectors after Steps 14/15, duplicate 5xx toast from the history store.
+- **E Spring Boot**: `@TrackExecutionTime` + `ExecutionTimingAspect` (timer `wallet.usecase.duration`, includes commit); Spring Cache monthly summary (`/summaries/monthly`, Redis or memory, DB fallback, `wallet.cache.errors`); Spring Batch monthly statements (`V18`, restartable job, `/statements`, admin job history/retry + audit).
+- **Migration numbering**: V18 is now used by Step 15 (Batch). Step 14 T9 (PII) must take the next free number (V19+).
+- **Verification (2026-12-19)**: backend `spotless:check checkstyle:check verify` exit 0 — **195 tests, 0 failures** (ArchUnit, Flyway V18, OpenAPI snapshot, JaCoCo); frontend lint, format:check, api:check, **135 tests (35 files)**, production build with en-US + th. Docker E2E (after T15-09): Playwright **12 passed, 1 skipped** (admin a11y needs `E2E_ADMIN_*`) on `docker compose --profile app` :8088, incl. the Thai build. Not run: PIT.
+- New env: `CACHE_STORE` (memory|redis, compose: redis), `CACHE_TTL`, `STATEMENTS_ENABLED`.
+
+### Step 16: Frontend Clean Architecture (2026-12-20) — DONE (uncommitted, user asked not to commit)
+Frontend only, no API or backend change. Guide: [docs/frontend-architecture.md](docs/frontend-architecture.md); rules mirrored in `AGENTS.md` ("Frontend Architecture Rules"). Behaviour unchanged: `data-testid`s, i18n ids and component specs kept.
+- **Phase 1 Dependency direction**: `SessionCleanupService` (logout hook; `AuthService` no longer imports features); `SessionActions` / `sessionChanged` -> `core/session`; wallet store -> `core/state/wallet`; app shell -> `layout/`; favorites -> `features/dashboard/favorites`; HTTP services -> `core/api`; notifications -> `core/notifications`.
+- **Phase 2 Enforcement**: local ESLint rule `architecture/boundaries` (`frontend/eslint/architecture-boundaries.js`, resolves relative paths like ArchUnit): layer graph, no feature -> feature, `core/api` only from `data/`, no DTOs in UI (except `auth`), `domain/` free of `@angular/*`.
+- **Phase 3 data-access**: a facade (adapter) per feature; 18 components stopped calling HTTP services; `problemOf()` replaces 15 copies of ProblemDetail parsing.
+- **Phase 4 Container / ui split**: `admin` 1,371 -> ~500 lines (7 `ui/` sections incl. one pager), `transfer` 1,010 -> ~600 (confirm, OTP modal, email banner), `card-topup` 776 -> ~480 (3DS step, result, saved cards, banner).
+- **Phase 5 Screen rules as pure functions**: `features/*/domain/` (transfer rules, schedule time, history periods, admin rules, card brand, initials) + `shared/mock-email/otp-code.ts`.
+- **Entities (AIS pattern, `C:\work projects\next-myais2-oda-presentation-customer-payment-billing`)**: `src/app/domain` (entities for 10 areas, `Either`, one `FailureEntity`, `PageEntity`, 9 repository interfaces split by area, 57 thin use cases, `IdempotencyKeyProvider`) and `src/app/data/repositories` (9 `RepositoryImpl` + DTO -> entity mappers, `toEither`, `withoutTrailingUndefined`). Composition root `injection.ts` (AIS `injection.dart`); the admin area is provided by its lazy route (`injection.admin.ts`, `admin.routes.ts`) to keep it out of the initial bundle. Error helpers and `GlobalErrorHandler` accept `FailureEntity`, so outcome-unknown, already-reported and business-code handling is unchanged. Out of scope on purpose: sign-in / session (`AuthService`, interceptors) and the SSE stream stay core infrastructure.
+- **Verification (2026-12-20)**: frontend lint (incl. boundaries; RuleTester 48 cases), format:check, api:check, **179 tests (47 files)**, production build en-US + th (initial bundle 494 kB, under the 500 kB budget), `npm run i18n:th` (430 ids unchanged, Thai text unchanged). Manual run on the dev stack: top-up, card 3DS (success + simulated decline), transfer with OTP, rejected transfer over the daily limit (422 shown inline), history load more, account, mailbox, notifications, receipt, admin (pager, forms, filters; nothing frozen or reversed). Docker E2E (`verify-all.ps1 -SkipInfra -SkipBackend -SkipFrontend`, images rebuilt, :8088): Playwright **12 passed, 1 skipped** (admin a11y needs `E2E_ADMIN_*`), same as Step 15, incl. error paths and the Thai build. Not run this step: backend gates and PIT (no backend change).
+
+## Git Commit Log (Local `main`)
+`origin/main` = `9738efe`; the 8 commits after it are local only.
+
+| Commit | Section | Summary | Pushed |
+|---|---|---|---|
+| `4f1bebc` | Step 1 & CI/Sonar | `chore: scaffold monorepo, docker-compose, flyway V1, lint, and CI` | yes |
+| `d0d5fe8` | Step 2 (Auth) | `feat(auth): add JWT auth, refresh token rotation, and wallet creation` | yes |
+| `d55a0a2` | Step 3 (Top up) | `feat(topup): add idempotent top-ups and ledger recording` | yes |
+| `7e25367` | Step 4 & 5A (Transfer + History) | `feat(transfer): add concurrency-safe transfers, outbox events, and history API` | yes |
+| `b1eab15` | Step 7 (Phase 2 Kafka) | `feat(kafka): add outbox publisher, deduplicated consumers, DLT, SSE, and daily summary` | yes |
+| `299dd6b` | Dev Mock Data | `feat(dev): add idempotent dev mock data seeder (1,000 ledger entries)` | yes |
+| `925854c` | Step 5B & 6 (Frontend + E2E) | `feat(frontend): add Angular 22 Phase 1 & 2 UI, Tailwind v4 theme, SSE toast, chart, and Playwright E2E` | yes |
+| `49fbde3` | Docs & Multi-Agent | `docs: add multi-agent instructions and detailed commit progress log` | yes |
+| `9738efe` | Docs | `docs: expand README with architecture, API, Kafka, mock data, and quick start` | yes |
+| `c0416d3` | 8.1 | `feat(config): require JWT_SECRET at startup and add outbox retention cleanup` | no |
+| `754d7b0` | 8.2 | `feat(auth): add logout endpoint and refresh token reuse detection` | no |
+| `8697cc3` | 8.3 | `test: add backend and frontend unit tests for auth, hashing, outbox cleanup, and history` | no |
+| `a0896b4` | 8.4 | `feat(security): add in-memory token bucket rate limiting for auth and money endpoints` | no |
+| `f73fcbc` | 8.5 | `feat(history): add streamed CSV export of transactions with Excel-safe output` | no |
+| `3002418` | 8.6 | `feat(admin): add wallet freeze/unfreeze and audit log console for ADMIN role` | no |
+| `c010472` | 8.7–8.8, Step 9, Step 10 (V4–V13) | `feat: add V4-V13 features, card 3DS webhooks, profile, UX polish, and admin backoffice` | no |
+| `67b302f` | Step 11 (V14) | `feat: complete 11-task hardening, risk alerts, webhook monitor, observability, k6, and PDF statement` | no |
+
+## P0 observability (2026-12-19)
+OBS-01. Loki 3.5.8 uses internal storage, 168h retention and a named volume. The isolated Compose readiness probe passed.
+
+OBS-02. Alloy collects only the selected Compose project. Verified eight services including all five application containers, API correlation fields, JSON access logs and Alloy configuration validation.
+
+OBS-03. Provisioned Wallet Loki and linked the logs dashboard. All 12 queries ran against Loki through Grafana. Prior logs survived a Loki restart.
+
+OBS-04. Verified transfer and idempotent replay via Nginx with HTTP, wallet lock, two balance writes, outbox send and three consumer spans in Jaeger. Replay succeeded while Loki and Jaeger were offline. After recovery correlation passed. Synthetic bearer and query markers were absent from Loki. See [P0 setup](docs/observability/p0.md).
+
+Isolated verification. P0-only backend passed 110 tests before the security response follow-up, then all 3 focused trace tests passed. Combined backend passed spotless:apply checkstyle:check verify (188 tests). P0-only frontend passed lint, 64 tests, build and formatting with LF. Combined frontend passed lint, 94 tests and build after regenerating stale API types in the test copy only. Three existing frontend files failed formatting. P1 and P2 deferred.
+
+## P1 observability (2026-12-19)
+
+OBS-05. Grafana 11.5 resolved the simulator service, searched the Jaeger API and rendered a 13-span transfer in Explore. Jaeger 2.20.0 retains the search endpoints missing in 2.23.0 and binds only to loopback.
+
+OBS-06. Verified the Grafana span link resolves matching HTTP, outbox and Kafka logs and the Loki derived field links back to the same trace. Correlation IDs remain out of Loki labels.
+
+OBS-07. Verified the dedicated PostgreSQL 18 monitoring role had no superuser or wallet table read access. The isolated lock drill recorded one blocker, one waiter, a 10.5s wait and 26 connections. All 14 panels and six rules passed.
+
+OBS-08. On an isolated Kafka topic, the probe group reached 110 records of lag. Consuming all 110 returned the lag to zero. Verified 12 panels and four alert rules.
+
+OBS-09. RedisDown fired during the isolated outage and cleared after restart. The rate limiter circuit opened then closed. Verified 12 Redis queries, five rules and promtool fixtures. [P1 runbook](docs/observability/p1.md). Working tree verification passed the regenerated API contract, frontend lint, formatting, 94 tests and production build, both Docker builds and the full 188-test backend verify. P2 remains on hold.
+
+## Architecture documentation (2026-12-22)
+
+Updated the [README](README.md) with Angular and Spring Boot package maps, a Clean Architecture transfer walkthrough, OTP policy and retry behavior. Verified 64 local README links and anchors, rendered all three SVG diagrams in Chrome and checked text bounds. Documentation only. Application tests were not rerun.
+
+Added the [system overview](docs/architecture/system-overview.svg) to the README. Checked Compose and Grafana configuration, rendered the diagram in Chrome and validated the SVG and README links.
+
+Added the [PostgreSQL ER diagram](docs/architecture/postgresql-erd.svg) and README relationship guide. Applied V1–V18 SQL to an isolated PostgreSQL 18.4 cluster and stopped it after catalog inspection. Chrome checks matched 32 tables, 37 foreign keys and 280 column descriptions. All 74 local README link occurrences resolved.
+
+Added the [transfer sequence](docs/architecture/transfer-sequence.svg) to the README, separating the sender receipt from recipient SSE delivery and inbox fallback. Checked the implementation and rendered all six SVGs in Chrome. All 84 local README link occurrences resolved. Documentation only, no live transfer executed.
+
+## Local commit and CI review (2026-12-22)
+
+The [commit plan](COMMIT_PLAN.md) inventories the 467 original changes from `67b302f`. The local series includes the plan itself, the historical handoff and the Windows launch configuration. Earlier “uncommitted” notes describe those sessions. No remote publication is part of this milestone.
+
+| Local check | Result on the combined changes |
+| --- | --- |
+| Backend | Spotless check, Checkstyle and Maven verify passed. All 195 tests ran with no failures, errors or skips. PIT killed 179 of 198 mutations (90%, minimum 85%). |
+| Frontend | Clean install, lint, formatting, OpenAPI type check, 179 tests and production build passed. Thai extraction produced 430 translated messages with four duplicate-ID warnings. Regenerated catalogs differed only in source line references. |
+| Browser | Playwright passed all 13 tests on isolated Compose images with temporary credentials and an admin fixture. This included the localized builds and accessibility tests. |
+| Workflows and monitoring | actionlint passed. promtool validated the configuration, 13 wallet rules and 15 dependency rules. Dependency fixtures passed. |
+| Dependencies | npm audit passed its high-severity threshold and reported seven moderate findings. The offline Trivy repository check passed with a Maven resolution warning. A separate secret scan passed. |
+| Container images | Frontend passed. **Backend failed** the Trivy image gate on `tomcat-embed-core:11.0.27` ([CVE-2026-118028](https://tomcat.apache.org/security-11.html)). Trivy lists 11.0.29 as the fixed 11.x release. No suppression was added. Assess the dependency upgrade and rescan before merging. |
+
+The local image result is a package finding. It does not establish whether the application's runtime configuration uses the affected RewriteValve feature. The GitHub-hosted workflows, SonarQube Cloud, OWASP Dependency-Check and ZAP were not run as part of this review. See [backend](.github/workflows/backend-ci.yml), [frontend](.github/workflows/frontend-ci.yml), [E2E](.github/workflows/e2e.yml), [security](.github/workflows/security.yml) and [Sonar](.github/workflows/sonar.yml) for the configured jobs and triggers.
+
+## Security findings and SonarQube gate (2026-12-22)
+
+Follow-up to the review above, on `codex/observability-stack`. It supersedes the failed backend image row.
+
+**Changes**
+- Tomcat 11.0.30 (CVE-2026-118028) and typescript-eslint 8.77.0 (clears the seven moderate npm findings).
+- nginx sends one set of security headers on every route, with a per-request CSP style nonce instead of `unsafe-inline`.
+- Idempotency keys use Web Crypto only. The `Math.random()` fallback is gone.
+- `CacheConfig` uses `immediateWrites()`. Spring Data Redis wrote in the background, so a read after a refresh could be stale and failed writes skipped `errorHandler()`. This had made `MonthlySummaryCacheIntegrationTest` flaky.
+- `AuditChainRow` and `MonthlyStatement` compare array content, and their `toString()` leaves out metadata, amounts and PDF bytes.
+- TOTP stays on HMAC-SHA1 (RFC 6238). `java:S4790` is suppressed on `Totp.code` only.
+- The nginx image runs as the `nginx` user on container port 8080 (host port stays 8088). CI installs npm packages with `--ignore-scripts`.
+- Sonar now imports Angular LCOV (`npm run test:coverage`, new dev dependency `@vitest/coverage-v8`). Before this, all Angular code counted as uncovered.
+
+| Local check | Result |
+| --- | --- |
+| Backend | Spotless, Checkstyle and verify passed, 199 tests. PIT killed 169 of 187 (90%, minimum 85%). |
+| Frontend | `npm ci`, lint, format, API check, 218 tests and build passed. npm audit: 0 findings. |
+| Browser | Playwright 14 of 14 on an isolated stack, admin accessibility included. |
+| SonarQube (local Community, compared with `main` `9738efe`) | Gate passed: new coverage 82.0%, 0 new issues, 0.09% duplication. |
+| OWASP Dependency-Check | Passed (CVSS 7 limit). One medium match, CVE-2026-54285, is for opentelemetry-js, not the Java jar. |
+| Trivy, actionlint, ZAP | Repository and both images passed. ZAP: 0 failures, 1 warning (10049, `no-store` pages). |
+
+**Open:** SonarQube Cloud checks pull requests through Automatic Analysis, over the whole repository and without coverage. `sonar.yml` stays skipped until `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` are set. `plsql:CharVarchar` on V18 is a false positive (an Oracle rule on PostgreSQL) to mark in SonarQube Cloud. Dependency-Check runs weekly and on demand, not on pull requests, because the NVD download hits HTTP 429 without the optional `NVD_API_KEY` secret.

@@ -1,5 +1,9 @@
 package com.example.wallet.config;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.slf4j.MDC;
@@ -16,31 +20,71 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({
+    JwtProperties.class,
+    RateLimitProperties.class,
+    BankCatalogProperties.class,
+    PaymentGatewayProperties.class
+})
 public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, Environment environment, JwtAuthenticationFilter jwtAuthenticationFilter)
+            HttpSecurity http,
+            Environment environment,
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            RateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties,
+            MeterRegistry meterRegistry)
             throws Exception {
         boolean isDevProfile = Arrays.asList(environment.getActiveProfiles()).contains("dev");
 
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(problemDetailEntryPoint()))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(problemDetailEntryPoint())
+                        .accessDeniedHandler(problemDetailAccessDeniedHandler()))
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/api/v1/auth/**", "/actuator/health", "/actuator/info")
+                    // /actuator/prometheus is unauthenticated for scrapers: never publish the backend port publicly.
+                    // /api/v1/webhooks/payment-gateway authenticates via HMAC-SHA256 signature header.
+                    auth.requestMatchers(
+                                    "/api/v1/auth/**",
+                                    "/api/v1/webhooks/payment-gateway",
+                                    "/actuator/health",
+                                    "/actuator/health/**",
+                                    "/actuator/info",
+                                    "/actuator/prometheus")
                             .permitAll();
+                    auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
+                    // Retail money endpoints are strictly for customer accounts (USER); ADMIN is monitoring-only.
+                    auth.requestMatchers(
+                                    "/api/v1/wallets/**",
+                                    "/api/v1/topups/**",
+                                    "/api/v1/transfers/**",
+                                    "/api/v1/transactions/**",
+                                    "/api/v1/scheduled-transfers/**",
+                                    "/api/v1/favorites/**",
+                                    "/api/v1/cards/**",
+                                    "/api/v1/summaries/**",
+                                    "/api/v1/recipients/**",
+                                    "/api/v1/mailbox/**",
+                                    "/api/v1/notifications/**",
+                                    "/api/v1/me/aliases/**")
+                            .hasRole("USER");
                     if (isDevProfile) {
                         auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                                 .permitAll();
                     }
                     auth.anyRequest().authenticated();
                 })
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                // After JWT parsing so per-user budgets can use the authenticated principal.
+                .addFilterAfter(
+                        new RateLimitFilter(rateLimiter, rateLimitProperties, meterRegistry),
+                        JwtAuthenticationFilter.class);
 
         return http.build();
     }
@@ -51,23 +95,49 @@ public class SecurityConfig {
     }
 
     private AuthenticationEntryPoint problemDetailEntryPoint() {
-        return (request, response, authException) -> {
-            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-            String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
-            String requestIdField = requestId != null ? ",\"requestId\":\"" + escapeJson(requestId) + "\"" : "";
-            String body = "{"
-                    + "\"type\":\"https://wallet.example.com/errors/unauthorized\","
-                    + "\"title\":\"Unauthorized\","
-                    + "\"status\":401,"
-                    + "\"detail\":\"Authentication is required to access this resource.\","
-                    + "\"instance\":\"" + escapeJson(request.getRequestURI()) + "\","
-                    + "\"code\":\"UNAUTHORIZED\""
-                    + requestIdField
-                    + "}";
-            response.getWriter().write(body);
-        };
+        return (request, response, authException) -> writeProblem(
+                request,
+                response,
+                HttpStatus.UNAUTHORIZED,
+                "unauthorized",
+                "Authentication is required to access this resource.",
+                "UNAUTHORIZED");
+    }
+
+    private AccessDeniedHandler problemDetailAccessDeniedHandler() {
+        return (request, response, accessDeniedException) -> writeProblem(
+                request,
+                response,
+                HttpStatus.FORBIDDEN,
+                "forbidden",
+                "You do not have permission to access this resource.",
+                "FORBIDDEN");
+    }
+
+    private void writeProblem(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            String type,
+            String detail,
+            String code)
+            throws IOException {
+        response.setStatus(status.value());
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        String requestIdField = requestId != null ? ",\"requestId\":\"" + escapeJson(requestId) + "\"" : "";
+        String body = "{"
+                + "\"type\":\"https://wallet.example.com/errors/" + type + "\","
+                + "\"title\":\"" + status.getReasonPhrase() + "\","
+                + "\"status\":" + status.value() + ","
+                + "\"detail\":\"" + detail + "\","
+                + "\"instance\":\"" + escapeJson(request.getRequestURI()) + "\","
+                + "\"code\":\"" + code + "\""
+                + requestIdField
+                + TraceIdResponseFilter.problemField(response)
+                + "}";
+        response.getWriter().write(body);
     }
 
     private String escapeJson(String value) {

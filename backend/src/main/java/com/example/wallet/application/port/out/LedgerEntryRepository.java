@@ -1,12 +1,15 @@
 package com.example.wallet.application.port.out;
 
+import com.example.wallet.domain.model.HistoryCursor;
 import com.example.wallet.domain.model.LedgerEntry;
 import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public interface LedgerEntryRepository {
 
@@ -24,4 +27,15 @@ public interface LedgerEntryRepository {
 
     PagedResult<TransactionItem> findTransactions(
             UUID walletId, Instant from, Instant to, String entryType, int page, int size);
+
+    /**
+     * Keyset page: up to {@code limit} rows strictly older than {@code after} (newest first), using the
+     * {@code (wallet_id, created_at DESC, id DESC)} index instead of OFFSET. {@code after} null = first page.
+     */
+    List<TransactionItem> findTransactionsBefore(
+            UUID walletId, Instant from, Instant to, String entryType, HistoryCursor after, int limit);
+
+    /** Streams matching rows newest first to {@code consumer}, at most {@code maxRows}; returns rows streamed. */
+    int streamTransactions(
+            UUID walletId, Instant from, Instant to, String entryType, int maxRows, Consumer<TransactionItem> consumer);
 }

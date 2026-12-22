@@ -1,18 +1,23 @@
 package com.example.wallet.application.usecase;
 
+import com.example.wallet.application.observability.TrackExecutionTime;
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.OutboxEventRepository;
 import com.example.wallet.application.port.out.TransferRepository;
 import com.example.wallet.application.port.out.UserRepository;
+import com.example.wallet.application.port.out.WalletMetrics;
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.domain.exception.InsufficientBalanceException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
+import com.example.wallet.domain.exception.TransferOtpException;
 import com.example.wallet.domain.exception.WalletFrozenException;
 import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.LedgerEntry;
+import com.example.wallet.domain.model.NameMasking;
+import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.domain.model.Transfer;
 import com.example.wallet.domain.model.User;
 import com.example.wallet.domain.model.Wallet;
@@ -35,6 +40,10 @@ public class TransferUseCase {
     private final LedgerEntryRepository ledgerEntryRepository;
     private final AuditLogRepository auditLogRepository;
     private final OutboxEventRepository outboxEventRepository;
+    private final WalletMetrics walletMetrics;
+    private final DailyTransferLimitPolicy dailyTransferLimitPolicy;
+    private final RecipientDirectory recipientDirectory;
+    private final TransferOtpService transferOtpService;
 
     public TransferUseCase(
             UserRepository userRepository,
@@ -42,16 +51,26 @@ public class TransferUseCase {
             TransferRepository transferRepository,
             LedgerEntryRepository ledgerEntryRepository,
             AuditLogRepository auditLogRepository,
-            OutboxEventRepository outboxEventRepository) {
+            OutboxEventRepository outboxEventRepository,
+            WalletMetrics walletMetrics,
+            DailyTransferLimitPolicy dailyTransferLimitPolicy,
+            RecipientDirectory recipientDirectory,
+            TransferOtpService transferOtpService) {
+        this.transferOtpService = transferOtpService;
+        this.dailyTransferLimitPolicy = dailyTransferLimitPolicy;
+        this.recipientDirectory = recipientDirectory;
         this.userRepository = userRepository;
         this.walletRepository = walletRepository;
         this.transferRepository = transferRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.auditLogRepository = auditLogRepository;
         this.outboxEventRepository = outboxEventRepository;
+        this.walletMetrics = walletMetrics;
     }
 
-    @Transactional
+    /** Transfer addressed by the recipient's email (kept for API compatibility and scheduled transfers). */
+    @Transactional(noRollbackFor = TransferOtpException.class)
+    @TrackExecutionTime("transfer")
     public TransferResult execute(
             UUID senderUserId,
             String idempotencyKey,
@@ -59,22 +78,61 @@ public class TransferUseCase {
             BigDecimal rawAmount,
             String rawNote,
             String requestId) {
-        String normalizedRecipientEmail = recipientEmail.trim().toLowerCase(Locale.ROOT);
+        return execute(
+                senderUserId,
+                idempotencyKey,
+                RecipientRef.email(recipientEmail.trim().toLowerCase(Locale.ROOT)),
+                rawAmount,
+                rawNote,
+                requestId);
+    }
+
+    /** Server-initiated transfer (scheduled runs): no step-up code is asked for. */
+    @Transactional(noRollbackFor = TransferOtpException.class)
+    @TrackExecutionTime("transfer")
+    public TransferResult execute(
+            UUID senderUserId,
+            String idempotencyKey,
+            RecipientRef recipient,
+            BigDecimal rawAmount,
+            String rawNote,
+            String requestId) {
+        return execute(senderUserId, idempotencyKey, recipient, rawAmount, rawNote, requestId, null, null, false);
+    }
+
+    /**
+     * Transfer addressed by email, PromptPay phone or bank account. {@code recipient} must already be normalized
+     * ({@link RecipientDirectory#normalize}). With {@code userInitiated}, a one-time code is required
+     * ({@link TransferOtpService}); it is checked inside this transaction, after the idempotency replay check and
+     * before money moves, so a replayed request needs no fresh code. A wrong code is committed as a failed attempt.
+     */
+    @Transactional(noRollbackFor = TransferOtpException.class)
+    @TrackExecutionTime("transfer")
+    public TransferResult execute(
+            UUID senderUserId,
+            String idempotencyKey,
+            RecipientRef recipient,
+            BigDecimal rawAmount,
+            String rawNote,
+            String requestId,
+            String otp,
+            UUID otpChallengeId,
+            boolean userInitiated) {
         BigDecimal amount = RequestHashUtil.normalizeMoney(rawAmount);
         String trimmedKey = idempotencyKey.trim();
         String normalizedNote = (rawNote != null && !rawNote.isBlank()) ? rawNote.trim() : null;
         String canonicalNote = normalizedNote != null ? normalizedNote : "";
+        // Email keeps its original hash format so keys used before alias support still replay correctly.
+        String recipientKey = recipient.type() == RecipientRef.Type.EMAIL ? recipient.value() : recipient.canonical();
         String requestHash = RequestHashUtil.sha256Hex(
-                "TRANSFER|" + normalizedRecipientEmail + "|" + amount.toPlainString() + "|" + canonicalNote);
+                "TRANSFER|" + recipientKey + "|" + amount.toPlainString() + "|" + canonicalNote);
 
         User senderUser = userRepository
                 .findById(senderUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "Sender user not found."));
 
-        User recipientUser = userRepository
-                .findByEmail(normalizedRecipientEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "RECIPIENT_NOT_FOUND", "Recipient '" + normalizedRecipientEmail + "' was not found."));
+        ResolvedRecipient resolved = recipientDirectory.resolve(recipient);
+        User recipientUser = resolved.user();
 
         if (senderUser.id().equals(recipientUser.id())) {
             throw new SelfTransferNotAllowedException();
@@ -83,15 +141,15 @@ public class TransferUseCase {
         Wallet senderWalletRef = walletRepository
                 .findByUserId(senderUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Sender wallet not found."));
-        Wallet recipientWalletRef = walletRepository
-                .findByUserId(recipientUser.id())
-                .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Recipient wallet not found."));
 
         // Lock both wallets in ascending UUID order inside PostgreSQL to prevent deadlocks
         List<Wallet> lockedWallets =
-                walletRepository.findByIdsInOrderForUpdate(senderWalletRef.id(), recipientWalletRef.id());
+                walletRepository.findByIdsInOrderForUpdate(senderWalletRef.id(), resolved.walletId());
         Wallet senderWallet = findWalletById(lockedWallets, senderWalletRef.id());
-        Wallet recipientWallet = findWalletById(lockedWallets, recipientWalletRef.id());
+        Wallet recipientWallet = findWalletById(lockedWallets, resolved.walletId());
+        // Addressed by alias: the sender sees a masked name and number, never the recipient's email.
+        String recipientEmailForSender = resolved.display() == null ? recipientUser.email() : null;
+        String recipientName = NameMasking.mask(recipientUser.fullName());
 
         // Check idempotency after acquiring locks
         Optional<Transfer> existing =
@@ -109,7 +167,9 @@ public class TransferUseCase {
                     previous.id(),
                     previous.fromWalletId(),
                     previous.toWalletId(),
-                    normalizedRecipientEmail,
+                    recipientEmailForSender,
+                    recipientName,
+                    resolved.display(),
                     previous.amount(),
                     balanceAfter,
                     previous.note(),
@@ -125,13 +185,28 @@ public class TransferUseCase {
             throw new InsufficientBalanceException();
         }
 
+        // Sender wallet is locked above, so concurrent transfers see each other's amounts in the daily sum.
+        dailyTransferLimitPolicy.check(senderWallet.id(), amount);
+        if (userInitiated) {
+            transferOtpService.authorize(senderUser.id(), recipient, amount, otpChallengeId, otp);
+        }
+
         Wallet updatedSender = walletRepository.updateBalance(
                 senderWallet.id(), senderWallet.balance().subtract(amount));
         Wallet updatedRecipient = walletRepository.updateBalance(
                 recipientWallet.id(), recipientWallet.balance().add(amount));
 
         Transfer transfer = transferRepository.insert(
-                senderWallet.id(), recipientWallet.id(), trimmedKey, requestHash, amount, normalizedNote);
+                senderWallet.id(),
+                recipientWallet.id(),
+                trimmedKey,
+                requestHash,
+                amount,
+                normalizedNote,
+                resolved.display(),
+                recipient);
+
+        // Risk rules run asynchronously in RiskAlertConsumer (wallet.transfer.completed), off the money hot path.
 
         ledgerEntryRepository.insert(
                 senderWallet.id(),
@@ -175,12 +250,15 @@ public class TransferUseCase {
                 + "\"occurredAt\":\"" + transfer.createdAt() + "\""
                 + "}";
         outboxEventRepository.insert("TRANSFER", transfer.id(), OUTBOX_EVENT_TYPE, outboxPayload);
+        walletMetrics.transferCompleted(amount);
 
         return new TransferResult(
                 transfer.id(),
                 transfer.fromWalletId(),
                 transfer.toWalletId(),
-                recipientUser.email(),
+                recipientEmailForSender,
+                recipientName,
+                resolved.display(),
                 transfer.amount(),
                 updatedSender.balance(),
                 transfer.note(),

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
-import { AppShellComponent } from './core/layout/app-shell.component';
+import { adminGuard, authGuard, guestGuard, userOnlyGuard } from './core/guards/auth.guard';
+import { AppShellComponent } from './layout/app-shell.component';
 
 export const routes: Routes = [
   {
@@ -27,18 +27,43 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
+        canActivate: [userOnlyGuard],
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
         path: 'transfer',
+        canActivate: [userOnlyGuard],
         loadComponent: () =>
           import('./features/transfer/transfer.component').then((m) => m.TransferComponent),
       },
       {
         path: 'history',
+        canActivate: [userOnlyGuard],
         loadComponent: () =>
           import('./features/history/history.component').then((m) => m.HistoryComponent),
+      },
+      {
+        path: 'transfer/receipt/:id',
+        canActivate: [userOnlyGuard],
+        loadComponent: () =>
+          import('./features/receipt/receipt.component').then((m) => m.ReceiptComponent),
+      },
+      {
+        path: 'mailbox',
+        canActivate: [userOnlyGuard],
+        loadComponent: () =>
+          import('./features/mailbox/mailbox.component').then((m) => m.MailboxComponent),
+      },
+      {
+        path: 'account',
+        loadComponent: () =>
+          import('./features/account/account.component').then((m) => m.AccountComponent),
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadChildren: () => import('./admin.routes'),
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

@@ -1,0 +1,26 @@
+# Loaded in addition to src/main/resources/application.yml (classpath:/config/ has higher precedence).
+wallet:
+  security:
+    jwt-secret: test-only-jwt-secret-key-that-is-at-least-32-bytes
+  mfa:
+    encryption-key: QvR0TT4Axxzv9tsDt3vlEqxNgjRWB5uyh1d8+oqrgUw=
+  payment-gateway:
+    webhook-secret: test-only-payment-webhook-secret-key-at-least-32-bytes
+  # The shared test context registers many users from one IP; RateLimitIntegrationTest enables it explicitly.
+  rate-limit:
+    enabled: false
+  # Tests drive RunDueScheduledTransfersUseCase directly instead of waiting for the poller.
+  scheduled-transfers:
+    enabled: false
+  # Most tests post transfers without a code; TransferOtpIntegrationTest turns it on in its own context.
+  transfer:
+    otp-required: false
+  # Tests call ReconcileLedgerUseCase directly.
+  reconciliation:
+    enabled: false
+  # Tests call AuditChainUseCase directly (no background sealer racing the assertions).
+  audit-chain:
+    enabled: false
+  # Tests start the statement job through StatementJobRunner.
+  statements:
+    enabled: false

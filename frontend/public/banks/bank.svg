@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="Bank">
+  <!-- Neutral placeholder shown before a bank is chosen. -->
+  <circle cx="12" cy="12" r="12" fill="#E2E8F0"/>
+  <path d="M6 10h12L12 6.5 6 10Zm1 1h2v5H7v-5Zm4 0h2v5h-2v-5Zm4 0h2v5h-2v-5ZM6 17h12v1.2H6V17Z" fill="#64748B"/>
+</svg>

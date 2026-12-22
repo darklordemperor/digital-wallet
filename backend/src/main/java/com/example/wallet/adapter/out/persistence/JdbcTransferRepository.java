@@ -1,12 +1,15 @@
 package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.TransferRepository;
+import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.domain.model.Transfer;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -43,7 +46,9 @@ public class JdbcTransferRepository implements TransferRepository {
             String idempotencyKey,
             String requestHash,
             BigDecimal amount,
-            String note) {
+            String note,
+            String recipientDisplay,
+            RecipientRef recipientRef) {
         return jdbcClient
                 .sql("""
                         INSERT INTO transfers (
@@ -52,7 +57,11 @@ public class JdbcTransferRepository implements TransferRepository {
                             idempotency_key,
                             request_hash,
                             amount,
-                            note
+                            note,
+                            recipient_display,
+                            recipient_type,
+                            recipient_bank_code,
+                            recipient_value
                         )
                         VALUES (
                             :fromWalletId,
@@ -60,7 +69,11 @@ public class JdbcTransferRepository implements TransferRepository {
                             :idempotencyKey,
                             :requestHash,
                             :amount,
-                            :note
+                            :note,
+                            :recipientDisplay,
+                            :recipientType,
+                            :recipientBankCode,
+                            :recipientValue
                         )
                         RETURNING id, from_wallet_id, to_wallet_id, idempotency_key, request_hash,
                                   amount, note, status, created_at
@@ -71,7 +84,48 @@ public class JdbcTransferRepository implements TransferRepository {
                 .param("requestHash", requestHash)
                 .param("amount", amount)
                 .param("note", note, Types.VARCHAR)
+                .param("recipientDisplay", recipientDisplay, Types.VARCHAR)
+                .param("recipientType", recipientRef.type().name())
+                .param("recipientBankCode", recipientRef.bankCode(), Types.CHAR)
+                .param("recipientValue", recipientRef.value())
                 .query(this::mapTransfer)
+                .single();
+    }
+
+    @Override
+    public Optional<Transfer> findById(UUID transferId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, from_wallet_id, to_wallet_id, idempotency_key, request_hash,
+                               amount, note, status, created_at
+                        FROM transfers
+                        WHERE id = :id
+                        """)
+                .param("id", transferId)
+                .query(this::mapTransfer)
+                .optional();
+    }
+
+    @Override
+    public void markReversed(UUID transferId) {
+        jdbcClient
+                .sql("UPDATE transfers SET status = 'REVERSED' WHERE id = :id AND status = 'COMPLETED'")
+                .param("id", transferId)
+                .update();
+    }
+
+    @Override
+    public BigDecimal sumOutgoingSince(UUID fromWalletId, Instant since) {
+        // Reversed transfers gave the money back, so they no longer use up the sender's daily limit.
+        return jdbcClient
+                .sql("""
+                        SELECT COALESCE(SUM(amount), 0)
+                        FROM transfers
+                        WHERE from_wallet_id = :fromWalletId AND created_at >= :since AND status = 'COMPLETED'
+                        """)
+                .param("fromWalletId", fromWalletId)
+                .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
+                .query(BigDecimal.class)
                 .single();
     }
 

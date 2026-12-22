@@ -1,0 +1,33 @@
+import { Observable } from 'rxjs';
+import { Either } from '../shared/either';
+import { FailureEntity } from '../shared/failure.entity';
+import {
+  MfaSetupEntity,
+  MfaStatusEntity,
+  UpdateProfileRequest,
+  UserProfileEntity,
+} from '../entities/account/account.entity';
+
+/** Profile, password and two-factor authentication. Bound to `AccountRepositoryImpl`. */
+export abstract class AccountRepository {
+  abstract getProfile(): Observable<Either<FailureEntity, UserProfileEntity>>;
+
+  abstract updateProfile(
+    request: UpdateProfileRequest,
+  ): Observable<Either<FailureEntity, UserProfileEntity>>;
+
+  abstract changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Observable<Either<FailureEntity, void>>;
+
+  abstract mfaStatus(): Observable<Either<FailureEntity, MfaStatusEntity>>;
+
+  abstract mfaSetup(): Observable<Either<FailureEntity, MfaSetupEntity>>;
+
+  abstract mfaEnable(
+    code: string,
+  ): Observable<Either<FailureEntity, { readonly recoveryCodes: readonly string[] }>>;
+
+  abstract mfaDisable(password: string, code: string): Observable<Either<FailureEntity, void>>;
+}

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="849" viewBox="0 0 1200 849" role="img" aria-labelledby="title desc">
+<title id="title">One transfer across two applications</title><desc id="desc">Read each column from top to bottom. The HTTP request connects the bottom left to the top right.</desc>
+<style>text{font-family:Arial,sans-serif;fill:#162e48}.key{font-size:17px;font-weight:bold;letter-spacing:1.8px}.name{font-family:Consolas,monospace;font-size:24px;font-weight:bold}.body{font-size:21px;fill:#39526b}</style>
+<rect width="1200" height="100%" rx="18" fill="#f2f6fb"/>
+<rect width="1200" height="136" rx="16" fill="#102841"/>
+<text x="38" y="38" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   03   /   CLEAN ARCHITECTURE</text>
+<text x="36" y="81" style="fill:white;font-size:36px;font-weight:bold">One transfer across two applications</text>
+<text x="38" y="115" style="fill:#d3e3f3;font-size:21px">Read each column from top to bottom. The HTTP request connects the bottom left to the top right.</text>
+<text x="34" y="178" class="key" style="fill:#1957b4">01   ANGULAR   /   SUBMIT TRANSFER</text>
+<g transform="translate(34 199)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#1957b4"/>
+<text x="22" y="36" class="name" style="fill:#1957b4">TransferComponent → TransferFacade</text>
+<text x="22" y="71" class="body">The screen keeps its retry key. The facade</text>
+<text x="22" y="99" class="body">calls the use case and unwraps the result.</text>
+<path d="M277 120v19m-7-7 7 8 7-8" fill="none" stroke="#1957b4" stroke-width="3"/>
+</g>
+<g transform="translate(34 344)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#1957b4"/>
+<text x="22" y="36" class="name" style="fill:#1957b4">SendTransferUseCase</text>
+<text x="22" y="71" class="body">Call the domain repository contract without</text>
+<text x="22" y="99" class="body">importing Angular or an HTTP client.</text>
+<path d="M277 120v19m-7-7 7 8 7-8" fill="none" stroke="#1957b4" stroke-width="3"/>
+</g>
+<g transform="translate(34 489)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#1957b4"/>
+<text x="22" y="36" class="name" style="fill:#1957b4">TransferRepository</text>
+<text x="22" y="71" class="body">Angular binds this abstract class to</text>
+<text x="22" y="99" class="body">TransferRepositoryImpl in injection.ts.</text>
+<path d="M277 120v19m-7-7 7 8 7-8" fill="none" stroke="#1957b4" stroke-width="3"/>
+</g>
+<g transform="translate(34 634)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#1957b4"/>
+<text x="22" y="36" class="name" style="fill:#1957b4">TransferRepositoryImpl</text>
+<text x="22" y="71" class="body">WalletApiService sends the request. A mapper</text>
+<text x="22" y="99" class="body">converts the response DTO to an entity.</text>
+
+</g>
+<text x="612" y="178" class="key" style="fill:#007363">02   SPRING BOOT   /   HANDLE REQUEST</text>
+<g transform="translate(612 199)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#007363"/>
+<text x="22" y="36" class="name" style="fill:#007363">TransferController</text>
+<text x="22" y="71" class="body">Read the authenticated sender, request body</text>
+<text x="22" y="99" class="body">and Idempotency-Key header.</text>
+<path d="M277 120v19m-7-7 7 8 7-8" fill="none" stroke="#007363" stroke-width="3"/>
+</g>
+<g transform="translate(612 344)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#007363"/>
+<text x="22" y="36" class="name" style="fill:#007363">TransferUseCase</text>
+<text x="22" y="71" class="body">Resolve the recipient, lock both wallets and</text>
+<text x="22" y="99" class="body">check for a replay before moving money.</text>
+<path d="M277 120v19m-7-7 7 8 7-8" fill="none" stroke="#007363" stroke-width="3"/>
+</g>
+<g transform="translate(612 489)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#007363"/>
+<text x="22" y="36" class="name" style="fill:#007363">application.port.out</text>
+<text x="22" y="71" class="body">Use cases depend on repository interfaces.</text>
+<text x="22" y="99" class="body">Spring supplies the JDBC implementations.</text>
+<path d="M277 120v19m-7-7 7 8 7-8" fill="none" stroke="#007363" stroke-width="3"/>
+</g>
+<g transform="translate(612 634)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#007363"/>
+<text x="22" y="36" class="name" style="fill:#007363">adapter.out.persistence</text>
+<text x="22" y="71" class="body">Write balances, transfer, ledger entries, audit</text>
+<text x="22" y="99" class="body">and outbox together in PostgreSQL.</text>
+
+</g>
+<text x="36" y="810" class="body" style="font-weight:bold">HTTP boundary    /    POST /api/v1/transfers   •   Kafka publication follows the database commit.</text>
+</svg>

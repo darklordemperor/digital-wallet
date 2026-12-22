@@ -5,9 +5,35 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5439/wallet}
     username: ${DB_USERNAME:wallet}
     password: ${DB_PASSWORD:wallet}
+    hikari:
+      # Fail fast when the pool is exhausted or Postgres is down (-> 503 SERVICE_UNAVAILABLE), instead of 30 s.
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:3000}
+      validation-timeout: 1000
+      data-source-properties:
+        # Client-side guard for a silent network (packets dropped, no RST): without it a query waits forever.
+        # Kept above statement_timeout so the server-side timeout (-> DATABASE_BUSY) normally fires first.
+        socketTimeout: ${DB_SOCKET_TIMEOUT_SECONDS:35}
+      # Server-side guards for every pooled connection: a runaway query or a lock held by a stuck transaction
+      # fails (-> 503 DATABASE_BUSY, safe to retry with the same Idempotency-Key) instead of piling up requests.
+      connection-init-sql: "SET statement_timeout = '${DB_STATEMENT_TIMEOUT:30s}'; SET lock_timeout = '${DB_LOCK_TIMEOUT:5s}'"
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Migrations share the pool, so they get the same timeouts. A long migration should start with
+    # SET LOCAL statement_timeout = ... (transaction-scoped, never leaks into pooled connections).
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Command timeout: a slow Redis must not hold requests (the limiter then fails open / degrades).
+      timeout: 500ms
+      connect-timeout: 1s
+  batch:
+    # Flyway V18 owns the Batch metadata tables; jobs start from StatementJobRunner, never at startup.
+    jdbc:
+      initialize-schema: never
+    job:
+      enabled: false
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -17,6 +43,9 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      # Consumers join the trace carried in the record's traceparent header (written by OutboxEventPublisher).
+      observation-enabled: true
 
 server:
   port: ${SERVER_PORT:8080}
@@ -36,19 +65,138 @@ springdoc:
     enabled: false
 
 management:
+  tracing:
+    sampling:
+      # Share of requests traced end to end (HTTP -> outbox -> Kafka consumers). Lower it under heavy load.
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+    export:
+      # Off unless a collector is running (docker compose --profile observability starts Jaeger on :16686).
+      enabled: ${TRACING_EXPORT_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        # Metrics stay on Prometheus scraping; the OpenTelemetry starter would otherwise also push them via OTLP.
+        enabled: false
+  health:
+    redis:
+      # Only meaningful with wallet.rate-limit.store=redis; otherwise Redis is not expected to be running.
+      enabled: ${REDIS_HEALTH_ENABLED:false}
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      # Histogram buckets for http.server.requests so the Grafana p95 panel and HighP95Latency alert work.
+      percentiles-histogram:
+        http.server.requests: true
   endpoint:
     health:
       show-details: never
+      # Kubernetes-style probes. Orchestration (Docker HEALTHCHECK) uses readiness, which deliberately leaves
+      # Redis out: rate limiting fails open / degrades without it, so a Redis outage must not take the API down.
+      # /actuator/health (all indicators) and the "dependencies" group still show Redis for operators.
+      probes:
+        enabled: true
+      # "redis" only exists with REDIS_HEALTH_ENABLED=true (RATE_LIMIT_STORE=redis); without it the group is just db.
+      validate-group-membership: false
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+        dependencies:
+          include: db,redis
 
 wallet:
+  outbox:
+    poll-delay-ms: 1000
+    retention-days: ${OUTBOX_RETENTION_DAYS:7}
+    cleanup-cron: "0 30 3 * * *"
+  # Nightly purge of expired transfer OTP / login MFA challenges and old mock emails (ExpiredDataCleanupJob).
+  cleanup:
+    enabled: ${EXPIRED_DATA_CLEANUP_ENABLED:true}
+    cron: "0 45 3 * * *"
+    challenge-grace: ${CHALLENGE_CLEANUP_GRACE:PT24H}
+    mock-email-retention: ${MOCK_EMAIL_RETENTION:P30D}
+  scheduled-transfers:
+    enabled: ${SCHEDULED_TRANSFERS_ENABLED:true}
+    poll-delay-ms: 30000
+  auth:
+    lockout:
+      max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:5}
+      duration: ${LOGIN_LOCK_DURATION:PT15M}
+  transfer:
+    # Per wallet per Asia/Bangkok calendar day; admins can override per wallet.
+    daily-limit: ${TRANSFER_DAILY_LIMIT:50000.00}
+    business-zone: Asia/Bangkok
+    # Every user-initiated transfer needs a one-time code (mock email, or the authenticator app with 2FA).
+    otp-required: ${TRANSFER_OTP_REQUIRED:true}
+  reconciliation:
+    enabled: ${RECONCILIATION_ENABLED:true}
+    cron: "0 */15 * * * *"
+  statements:
+    enabled: ${STATEMENTS_ENABLED:true}
+    cron: "0 0 2 1 * *"
+  cache:
+    # Report cache (monthly summaries): memory = per instance, redis = shared (needs spring.data.redis.*).
+    store: ${CACHE_STORE:memory}
+    ttl: ${CACHE_TTL:PT6H}
+  audit-chain:
+    enabled: ${AUDIT_CHAIN_ENABLED:true}
+    seal-interval: ${AUDIT_CHAIN_SEAL_INTERVAL:PT10S}
+    verify-cron: "0 7 * * * *"
+    # Optional base64 HMAC key (>= 32 bytes). Blank = derived from TOTP_ENCRYPTION_KEY (separate sub-key).
+    key: ${AUDIT_CHAIN_KEY:}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # memory: per-instance buckets. redis: shared buckets for several backend instances (needs spring.data.redis.*).
+    store: ${RATE_LIMIT_STORE:memory}
+    # Per IP. The E2E stack raises it (many fresh users from one runner IP); keep 10 in real deployments.
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:10}
+    refresh-per-minute: 30
+    transfer-per-minute: 30
+    topup-per-minute: 30
+    # Redis store only: after this many consecutive Redis failures stop calling it for open-duration and use
+    # per-instance in-memory buckets (degraded, still limiting), then probe once to close the circuit.
+    redis:
+      failure-threshold: ${RATE_LIMIT_REDIS_FAILURE_THRESHOLD:3}
+      open-duration: ${RATE_LIMIT_REDIS_OPEN_DURATION:PT30S}
   seed:
     enabled: false
     transfer-count: 450
+  mfa:
+    # No default: base64 of 32 random bytes (AES-256 key for stored TOTP secrets). The dev profile supplies one.
+    encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    # Transfers at or above this amount need a one-time code when the user has 2FA on.
+    step-up-amount: ${MFA_STEP_UP_AMOUNT:10000.00}
+  payment-gateway:
+    # No default: HMAC-SHA256 signing secret (>= 32 bytes) for card top-up webhooks. The dev profile supplies one.
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
   security:
-    jwt-secret: ${JWT_SECRET:change-me-in-prod-at-least-32-bytes-long-secret-key}
+    # No default: the app refuses to start without JWT_SECRET (>= 32 bytes). The dev profile supplies one.
+    jwt-secret: ${JWT_SECRET:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
+  # Thai banks for "pay by bank account". Colors are approximate brand colors for the generated badge icons.
+  # Account lengths come from public (non-bank) sources; GSB accepts both 12 and 15 because sources disagree.
+  banks:
+    - { code: "002", short-name: "BBL", name-th: "ธนาคารกรุงเทพ", name-en: "Bangkok Bank", color: "#1E4598", account-lengths: [10] }
+    - { code: "004", short-name: "KBANK", name-th: "ธนาคารกสิกรไทย", name-en: "Kasikornbank", color: "#138F2D", account-lengths: [10] }
+    - { code: "006", short-name: "KTB", name-th: "ธนาคารกรุงไทย", name-en: "Krungthai Bank", color: "#1BA5E1", account-lengths: [10] }
+    - { code: "011", short-name: "TTB", name-th: "ธนาคารทหารไทยธนชาต", name-en: "TMBThanachart Bank", color: "#0A4FA3", account-lengths: [10] }
+    - { code: "014", short-name: "SCB", name-th: "ธนาคารไทยพาณิชย์", name-en: "Siam Commercial Bank", color: "#4E2A84", account-lengths: [10] }
+    - { code: "025", short-name: "BAY", name-th: "ธนาคารกรุงศรีอยุธยา", name-en: "Bank of Ayudhya (Krungsri)", color: "#FEC43B", account-lengths: [10] }
+    - { code: "069", short-name: "KKP", name-th: "ธนาคารเกียรตินาคินภัทร", name-en: "Kiatnakin Phatra Bank", color: "#5B4B8A", account-lengths: [10] }
+    - { code: "022", short-name: "CIMBT", name-th: "ธนาคารซีไอเอ็มบี ไทย", name-en: "CIMB Thai Bank", color: "#C8102E", account-lengths: [10] }
+    - { code: "067", short-name: "TISCO", name-th: "ธนาคารทิสโก้", name-en: "TISCO Bank", color: "#12549F", account-lengths: [10] }
+    - { code: "024", short-name: "UOB", name-th: "ธนาคารยูโอบี", name-en: "United Overseas Bank (Thai)", color: "#0B3B8C", account-lengths: [10] }
+    - { code: "073", short-name: "LHB", name-th: "ธนาคารแลนด์ แอนด์ เฮ้าส์", name-en: "Land and Houses Bank", color: "#6D6E71", account-lengths: [10] }
+    - { code: "030", short-name: "GSB", name-th: "ธนาคารออมสิน", name-en: "Government Savings Bank", color: "#EB198D", account-lengths: [12, 15] }
+    - { code: "033", short-name: "GHB", name-th: "ธนาคารอาคารสงเคราะห์", name-en: "Government Housing Bank", color: "#F57D23", account-lengths: [12] }
+    - { code: "034", short-name: "BAAC", name-th: "ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร", name-en: "Bank for Agriculture and Agricultural Cooperatives", color: "#4B9B3F", account-lengths: [12] }

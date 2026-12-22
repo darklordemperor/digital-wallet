@@ -1,5 +1,6 @@
 package com.example.wallet;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -10,6 +11,8 @@ import com.example.wallet.application.usecase.TopupUseCase;
 import com.example.wallet.application.usecase.TransferUseCase;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -87,6 +90,58 @@ class TransactionHistoryIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void feedShouldWalkAllRowsWithKeysetCursorWithoutRepeatsEvenWhenNewRowsArrive() throws Exception {
+        RegisteredUser carol = registerUser("feed-carol");
+        for (int i = 1; i <= 5; i++) {
+            topupUseCase.execute(carol.userId(), "feed-" + UUID.randomUUID(), new BigDecimal(i + ".00"), "req");
+        }
+
+        JsonNode first = feedPage(carol, null, 2);
+        assertThat(first.get("items")).hasSize(2);
+        assertThat(first.get("hasMore").asBoolean()).isTrue();
+        assertThat(first.get("items").get(0).get("amount").decimalValue()).isEqualByComparingTo("5.00");
+
+        // A new row arriving between pages must not shift or repeat the following pages (OFFSET would).
+        topupUseCase.execute(carol.userId(), "feed-" + UUID.randomUUID(), new BigDecimal("99.00"), "req");
+
+        List<String> amounts = new ArrayList<>();
+        first.get("items")
+                .forEach(item -> amounts.add(
+                        item.get("amount").decimalValue().stripTrailingZeros().toPlainString()));
+        String cursor = first.get("nextCursor").asText();
+        while (cursor != null) {
+            JsonNode page = feedPage(carol, cursor, 2);
+            page.get("items")
+                    .forEach(item -> amounts.add(item.get("amount")
+                            .decimalValue()
+                            .stripTrailingZeros()
+                            .toPlainString()));
+            cursor = page.get("hasMore").asBoolean() ? page.get("nextCursor").asText() : null;
+            if (cursor == null) {
+                assertThat(page.get("nextCursor").isNull()).isTrue();
+            }
+        }
+        assertThat(amounts).containsExactly("5", "4", "3", "2", "1");
+
+        mockMvc.perform(get("/api/v1/transactions/feed")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + carol.accessToken())
+                        .param("cursor", "not-a-cursor"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    private JsonNode feedPage(RegisteredUser user, String cursor, int limit) throws Exception {
+        var request = get("/api/v1/transactions/feed")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + user.accessToken())
+                .param("limit", String.valueOf(limit));
+        if (cursor != null) {
+            request = request.param("cursor", cursor);
+        }
+        MvcResult result = mockMvc.perform(request).andExpect(status().isOk()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
     }
 
     private RegisteredUser registerUser(String prefix) throws Exception {

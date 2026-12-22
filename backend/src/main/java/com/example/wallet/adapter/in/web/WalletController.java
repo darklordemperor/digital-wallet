@@ -1,5 +1,6 @@
 package com.example.wallet.adapter.in.web;
 
+import com.example.wallet.application.usecase.DailyLimitUseCase;
 import com.example.wallet.application.usecase.GetMyWalletUseCase;
 import com.example.wallet.application.usecase.MyWalletResult;
 import com.example.wallet.domain.model.AuthenticatedUser;
@@ -19,9 +20,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class WalletController {
 
     private final GetMyWalletUseCase getMyWalletUseCase;
+    private final DailyLimitUseCase dailyLimitUseCase;
 
-    public WalletController(GetMyWalletUseCase getMyWalletUseCase) {
+    public WalletController(GetMyWalletUseCase getMyWalletUseCase, DailyLimitUseCase dailyLimitUseCase) {
         this.getMyWalletUseCase = getMyWalletUseCase;
+        this.dailyLimitUseCase = dailyLimitUseCase;
+    }
+
+    @GetMapping("/me/daily-limit")
+    @Operation(summary = "Today's outgoing transfer limit, amount used and remaining (Asia/Bangkok day)")
+    public DailyLimitResponse getMyDailyLimit(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        return DailyLimitResponse.from(dailyLimitUseCase.forUser(authenticatedUser.userId()));
     }
 
     @GetMapping("/me")

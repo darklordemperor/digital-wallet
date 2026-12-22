@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="924" viewBox="0 0 1200 924" role="img" aria-labelledby="title desc">
+<title id="title">Digital Wallet system architecture</title>
+<desc id="desc">Angular calls the Spring Boot monolith and receives SSE notifications. Spring uses Redis for rate limits and PostgreSQL for transactions. The outbox publisher sends committed events to Kafka for Spring listeners. Grafana queries Prometheus, Loki and Jaeger.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#1957b4"/></marker>
+  <marker id="event" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#007363"/></marker>
+</defs>
+<style>
+text{font-family:Arial,sans-serif;fill:#162e48;font-size:20px}
+.key{font-size:17px;letter-spacing:1.7px;font-weight:bold;fill:#1957b4}
+.name{font-size:26px;font-weight:bold}
+.box{fill:white;stroke:#c5d5e8;stroke-width:1.5}
+.call,.async{fill:none;stroke:#1957b4;stroke-width:3;marker-end:url(#arrow)}
+.async{stroke:#007363;stroke-dasharray:8 5;marker-end:url(#event)}
+.label{font-weight:bold;font-size:18px;fill:#1957b4}
+.green{fill:#007363}
+</style>
+<rect width="1200" height="924" rx="18" fill="#f2f6fb"/>
+<rect width="1200" height="104" rx="16" fill="#102841"/>
+<text x="34" y="34" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   SYSTEM OVERVIEW</text>
+<text x="32" y="78" style="fill:white;font-size:36px;font-weight:bold">From payment request to notification</text>
+<text x="32" y="145" class="key">BROWSER</text>
+<text x="400" y="145" class="key">ONE BACKEND DEPLOYMENT</text>
+<text x="894" y="145" class="key">DATA AND MESSAGING</text>
+<rect class="box" x="30" y="231" width="218" height="230" rx="14"/>
+<g text-anchor="middle">
+  <path d="M139 252l31 11-5 37-26 15-26-15-5-37Z" fill="#1957b4"/>
+  <path d="M125 298l14-34 14 34m-22-12h16" fill="none" stroke="white" stroke-width="4"/>
+  <text x="139" y="351" class="name">Angular SPA</text>
+  <text x="139" y="385">Transfer form</text>
+  <text x="139" y="415">Wallet and history</text>
+  <text x="139" y="443">Notifications</text>
+</g>
+<rect x="400" y="165" width="344" height="390" rx="14" fill="#e1ecfc" stroke="#8eb3e7"/>
+<text x="422" y="204" class="name">Spring Boot monolith</text>
+<rect class="box" x="418" y="222" width="308" height="88" rx="10"/>
+<text x="435" y="255" font-weight="bold">REST controllers</text>
+<text x="435" y="285">JWT and rate limiting</text>
+<rect class="box" x="418" y="325" width="308" height="92" rx="10"/>
+<text x="435" y="359" font-weight="bold">Transfer use case</text>
+<text x="435" y="390">Locks, checks and JDBC</text>
+<rect class="box" x="418" y="432" width="308" height="106" rx="10"/>
+<text x="435" y="462" font-weight="bold">Outbox publisher</text>
+<text x="435" y="493" font-weight="bold">Kafka consumers</text>
+<text x="435" y="521">Alerts, summaries and SSE</text>
+<rect class="box" x="894" y="165" width="276" height="108" rx="12"/>
+<text x="914" y="204" class="name">Redis</text>
+<text x="914" y="240">Shared rate limits</text>
+<rect class="box" x="894" y="289" width="276" height="128" rx="12"/>
+<text x="914" y="326" class="name">PostgreSQL 18</text>
+<text x="914" y="359">Balances, transfers,</text>
+<text x="914" y="389">ledger, audit and outbox</text>
+<rect class="box" x="894" y="433" width="276" height="122" rx="12"/>
+<text x="914" y="471" class="name">Apache Kafka</text>
+<text x="914" y="505">Transfer events</text>
+<text x="914" y="534">At-least-once delivery</text>
+<g text-anchor="middle">
+  <text x="324" y="260" class="label">REST + JWT</text>
+  <path class="call" d="M248 274H398"/>
+  <text x="324" y="397" class="label green">SSE updates</text>
+  <path class="async" d="M400 512H324V413H250"/>
+  <text x="819" y="215" class="label">Check limit</text>
+  <path class="call" d="M744 230H892"/>
+  <text x="819" y="323" class="label">Transaction</text>
+  <path class="call" d="M744 337H892"/>
+  <text x="819" y="380" class="label green">Read outbox</text>
+  <path class="async" d="M894 396H819V454H746"/>
+  <text x="851" y="448" class="label green">Send</text>
+  <path class="async" d="M744 470H892"/>
+  <text x="819" y="510" class="label green">Consume</text>
+  <path class="async" d="M894 526H746"/>
+</g>
+<path d="M30 588H1170" stroke="#b9cbdf"/>
+<text x="32" y="627" class="key green">OBSERVABILITY   /   OPTIONAL COMPOSE PROFILE</text>
+<text x="32" y="663">Grafana queries three sources. Arrows below show the direction of telemetry data.</text>
+<g class="box">
+  <rect x="30" y="687" width="430" height="60" rx="10"/>
+  <rect x="30" y="761" width="430" height="60" rx="10"/>
+  <rect x="30" y="835" width="430" height="60" rx="10"/>
+  <rect x="536" y="687" width="288" height="60" rx="10"/>
+  <rect x="536" y="761" width="288" height="60" rx="10"/>
+  <rect x="536" y="835" width="288" height="60" rx="10"/>
+</g>
+<text x="48" y="724">Actuator and infrastructure exporters</text>
+<text x="48" y="798">Container logs collected by Alloy</text>
+<text x="48" y="872">Spring Boot spans over OTLP</text>
+<text x="556" y="724"><tspan font-weight="bold">Prometheus</tspan> · Metrics</text>
+<text x="556" y="798"><tspan font-weight="bold">Loki</tspan> · Logs</text>
+<text x="556" y="872"><tspan font-weight="bold">Jaeger</tspan> · Traces</text>
+<rect x="900" y="687" width="270" height="208" rx="12" fill="#d8f3ec" stroke="#83cbbc"/>
+<g text-anchor="middle">
+  <text x="1035" y="749" class="name green">Grafana</text>
+  <text x="1035" y="790">Dashboards</text>
+  <text x="1035" y="823">Log exploration</text>
+  <text x="1035" y="856">Trace links</text>
+</g>
+<path class="call" d="M460 717H534"/><path class="call" d="M460 791H534"/><path class="call" d="M460 865H534"/>
+<path class="call" d="M824 717H898"/><path class="call" d="M824 791H898"/><path class="call" d="M824 865H898"/>
+</svg>

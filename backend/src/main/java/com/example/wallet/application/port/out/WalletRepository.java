@@ -17,4 +17,15 @@ public interface WalletRepository {
     List<Wallet> findByIdsInOrderForUpdate(UUID firstWalletId, UUID secondWalletId);
 
     Wallet updateBalance(UUID walletId, BigDecimal newBalance);
+
+    Optional<Wallet> findByIdForUpdate(UUID walletId);
+
+    Wallet updateStatus(UUID walletId, String status);
+
+    Optional<Wallet> findById(UUID walletId);
+
+    Optional<BigDecimal> findDailyTransferLimit(UUID walletId);
+
+    /** {@code null} clears the override so the application default applies. */
+    void updateDailyTransferLimit(UUID walletId, BigDecimal dailyLimit);
 }

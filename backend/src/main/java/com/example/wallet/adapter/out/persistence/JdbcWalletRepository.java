@@ -2,6 +2,8 @@ package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.domain.model.Wallet;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -17,8 +19,11 @@ public class JdbcWalletRepository implements WalletRepository {
 
     private final JdbcClient jdbcClient;
 
-    public JdbcWalletRepository(JdbcClient jdbcClient) {
+    private final ObservationRegistry observations;
+
+    public JdbcWalletRepository(JdbcClient jdbcClient, ObservationRegistry observations) {
         this.jdbcClient = jdbcClient;
+        this.observations = observations;
     }
 
     @Override
@@ -63,6 +68,11 @@ public class JdbcWalletRepository implements WalletRepository {
 
     @Override
     public List<Wallet> findByIdsInOrderForUpdate(UUID firstWalletId, UUID secondWalletId) {
+        return Observation.createNotStarted("wallet.db.lock", observations)
+                .observe(() -> lockWallets(firstWalletId, secondWalletId));
+    }
+
+    private List<Wallet> lockWallets(UUID firstWalletId, UUID secondWalletId) {
         return jdbcClient
                 .sql("""
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
@@ -79,6 +89,11 @@ public class JdbcWalletRepository implements WalletRepository {
 
     @Override
     public Wallet updateBalance(UUID walletId, BigDecimal newBalance) {
+        return Observation.createNotStarted("wallet.db.balance", observations)
+                .observe(() -> writeBalance(walletId, newBalance));
+    }
+
+    private Wallet writeBalance(UUID walletId, BigDecimal newBalance) {
         return jdbcClient
                 .sql("""
                         UPDATE wallets
@@ -90,6 +105,58 @@ public class JdbcWalletRepository implements WalletRepository {
                 .param("id", walletId)
                 .query(this::mapWallet)
                 .single();
+    }
+
+    @Override
+    public Optional<Wallet> findByIdForUpdate(UUID walletId) {
+        return jdbcClient.sql("""
+                        SELECT id, user_id, balance, currency, status, created_at, updated_at
+                        FROM wallets
+                        WHERE id = :id
+                        FOR UPDATE
+                        """).param("id", walletId).query(this::mapWallet).optional();
+    }
+
+    @Override
+    public Wallet updateStatus(UUID walletId, String status) {
+        return jdbcClient
+                .sql("""
+                        UPDATE wallets
+                        SET status = :status, updated_at = NOW()
+                        WHERE id = :id
+                        RETURNING id, user_id, balance, currency, status, created_at, updated_at
+                        """)
+                .param("status", status)
+                .param("id", walletId)
+                .query(this::mapWallet)
+                .single();
+    }
+
+    @Override
+    public Optional<Wallet> findById(UUID walletId) {
+        return jdbcClient.sql("""
+                        SELECT id, user_id, balance, currency, status, created_at, updated_at
+                        FROM wallets
+                        WHERE id = :id
+                        """).param("id", walletId).query(this::mapWallet).optional();
+    }
+
+    @Override
+    public Optional<BigDecimal> findDailyTransferLimit(UUID walletId) {
+        return jdbcClient
+                .sql("SELECT daily_transfer_limit FROM wallets WHERE id = :id AND daily_transfer_limit IS NOT NULL")
+                .param("id", walletId)
+                .query(BigDecimal.class)
+                .optional();
+    }
+
+    @Override
+    public void updateDailyTransferLimit(UUID walletId, BigDecimal dailyLimit) {
+        jdbcClient
+                .sql("UPDATE wallets SET daily_transfer_limit = :limit, updated_at = NOW() WHERE id = :id")
+                .param("id", walletId)
+                .param("limit", dailyLimit, java.sql.Types.NUMERIC)
+                .update();
     }
 
     private Wallet mapWallet(ResultSet rs, int rowNum) throws SQLException {

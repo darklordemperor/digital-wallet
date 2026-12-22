@@ -12,5 +12,9 @@ public interface DailySummaryRepository {
 
     void recordTransferIn(UUID walletId, LocalDate date, BigDecimal amount);
 
+    void subtractTransferOut(UUID walletId, LocalDate date, BigDecimal amount);
+
+    void subtractTransferIn(UUID walletId, LocalDate date, BigDecimal amount);
+
     List<DailySummaryPoint> findByWalletIdAndDateRange(UUID walletId, LocalDate fromDate, LocalDate toDate);
 }

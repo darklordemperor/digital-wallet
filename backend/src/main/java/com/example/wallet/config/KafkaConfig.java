@@ -1,5 +1,6 @@
 package com.example.wallet.config;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.context.annotation.Bean;
@@ -18,6 +19,8 @@ public class KafkaConfig {
 
     public static final String TRANSFER_COMPLETED_TOPIC = "wallet.transfer.completed";
     public static final String TRANSFER_COMPLETED_DLT = "wallet.transfer.completed.DLT";
+    public static final String TRANSFER_REVERSED_TOPIC = "wallet.transfer.reversed";
+    public static final String TRANSFER_REVERSED_DLT = "wallet.transfer.reversed.DLT";
 
     @Bean
     NewTopic transferCompletedTopic() {
@@ -36,10 +39,33 @@ public class KafkaConfig {
     }
 
     @Bean
-    CommonErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafkaTemplate) {
+    NewTopic transferReversedTopic() {
+        return TopicBuilder.name(TRANSFER_REVERSED_TOPIC)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    NewTopic transferReversedDltTopic() {
+        return TopicBuilder.name(TRANSFER_REVERSED_DLT)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    CommonErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafkaTemplate, MeterRegistry meterRegistry) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 kafkaTemplate, (record, ex) -> new TopicPartition(record.topic() + ".DLT", record.partition()));
-        // Initial attempt + 2 retries (500ms apart) before routing to DLT
-        return new DefaultErrorHandler(recoverer, new FixedBackOff(500L, 2L));
+        // Initial attempt + 2 retries (500ms apart) before routing to DLT; count every dead-lettered record.
+        return new DefaultErrorHandler(
+                (record, ex) -> {
+                    recoverer.accept(record, ex);
+                    meterRegistry
+                            .counter("wallet.kafka.dlt.records", "topic", record.topic())
+                            .increment();
+                },
+                new FixedBackOff(500L, 2L));
     }
 }

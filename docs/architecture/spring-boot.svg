@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="849" viewBox="0 0 1200 849" role="img" aria-labelledby="title desc">
+<title id="title">Spring Boot modular monolith</title><desc id="desc">backend/src/main/java/com/example/wallet   •   One Maven module and one application entry point</desc>
+<style>text{font-family:Arial,sans-serif;fill:#162e48}.key{font-size:17px;font-weight:bold;letter-spacing:1.8px}.name{font-family:Consolas,monospace;font-size:24px;font-weight:bold}.body{font-size:21px;fill:#39526b}</style>
+<rect width="1200" height="100%" rx="18" fill="#f2f6fb"/>
+<rect width="1200" height="136" rx="16" fill="#102841"/>
+<text x="38" y="38" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   02   /   BACKEND</text>
+<text x="36" y="81" style="fill:white;font-size:36px;font-weight:bold">Spring Boot modular monolith</text>
+<text x="38" y="115" style="fill:#d3e3f3;font-size:21px">backend/src/main/java/com/example/wallet   •   One Maven module and one application entry point</text>
+<text x="34" y="178" class="key" style="fill:#1957b4">ENTRY POINTS AND INFRASTRUCTURE</text>
+<g transform="translate(34 199)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#1957b4"/>
+<text x="22" y="36" class="name" style="fill:#1957b4">adapter/in/web/</text>
+<text x="22" y="71" class="body">Controllers accept REST requests and expose</text>
+<text x="22" y="99" class="body">server-sent events to the Angular client.</text>
+
+</g>
+<g transform="translate(34 344)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#007363"/>
+<text x="22" y="36" class="name" style="fill:#007363">adapter/in/kafka/</text>
+<text x="22" y="71" class="body">Consumers handle notifications, daily totals</text>
+<text x="22" y="99" class="body">and risk alerts after a transfer commits.</text>
+
+</g>
+<g transform="translate(34 489)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#8541a3"/>
+<text x="22" y="36" class="name" style="fill:#8541a3">adapter/in/{scheduling,batch}/</text>
+<text x="22" y="71" class="body">Scheduled work and monthly statements run</text>
+<text x="22" y="99" class="body">inside the same Spring Boot application.</text>
+
+</g>
+<g transform="translate(34 634)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#9c4b13"/>
+<text x="22" y="36" class="name" style="fill:#9c4b13">adapter/out/</text>
+<text x="22" y="71" class="body">persistence uses JdbcClient. messaging runs</text>
+<text x="22" y="99" class="body">the outbox publisher. metrics records results.</text>
+
+</g>
+<text x="612" y="178" class="key" style="fill:#007363">APPLICATION AND DOMAIN</text>
+<g transform="translate(612 199)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#1957b4"/>
+<text x="22" y="36" class="name" style="fill:#1957b4">application/usecase/</text>
+<text x="22" y="71" class="body">TransferUseCase coordinates the wallet locks,</text>
+<text x="22" y="99" class="body">checks and writes in a single transaction.</text>
+
+</g>
+<g transform="translate(612 344)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#007363"/>
+<text x="22" y="36" class="name" style="fill:#007363">application/port/out/</text>
+<text x="22" y="71" class="body">WalletRepository and TransferRepository</text>
+<text x="22" y="99" class="body">define operations required by use cases.</text>
+
+</g>
+<g transform="translate(612 489)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#8541a3"/>
+<text x="22" y="36" class="name" style="fill:#8541a3">domain/model/ + domain/exception/</text>
+<text x="22" y="71" class="body">Plain Java types represent wallets, transfers,</text>
+<text x="22" y="99" class="body">ledger entries and business errors.</text>
+
+</g>
+<g transform="translate(612 634)">
+<rect width="554" height="119" rx="12" fill="white" stroke="#cedbeb"/>
+<rect width="6" height="91" y="14" rx="3" fill="#9c4b13"/>
+<text x="22" y="36" class="name" style="fill:#9c4b13">config/ + application/observability/</text>
+<text x="22" y="71" class="body">Configuration wires infrastructure. Application</text>
+<text x="22" y="99" class="body">instrumentation lives under observability.</text>
+
+</g>
+<text x="36" y="810" class="body" style="font-weight:bold">PostgreSQL stores balances and events. Kafka delivers events. Redis supports rate limits.</text>
+</svg>

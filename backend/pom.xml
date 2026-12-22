@@ -28,17 +28,70 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Keep the embedded Tomcat modules aligned above the CVE-2026-118028 fix. -->
+		<tomcat.version>11.0.30</tomcat.version>
 		<springdoc.version>3.3.0</springdoc.version>
 		<jjwt.version>0.13.0</jjwt.version>
 		<archunit.version>1.5.1</archunit.version>
 		<spotless.version>3.12.0</spotless.version>
 		<checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<pitest.version>1.31.0</pitest.version>
+		<pitest-junit5.version>1.2.3</pitest-junit5.version>
+		<!-- Minimum mutation score (%) for the money / security logic covered by fast unit tests. -->
+		<pitest.mutationThreshold>85</pitest.mutationThreshold>
 	</properties>
+
+	<!-- Security overrides for transitive dependencies of kafka-clients (Trivy / Dependency-Check findings). -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>at.yawk.lz4</groupId>
+				<artifactId>lz4-java</artifactId>
+				<version>1.11.4</version>
+			</dependency>
+			<dependency>
+				<groupId>org.xerial.snappy</groupId>
+				<artifactId>snappy-java</artifactId>
+				<version>1.1.10.12</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<dependency>
+			<!-- Exposes /actuator/prometheus; version managed by the Spring Boot BOM. -->
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- Spring Batch with a JDBC JobRepository (metadata tables from Flyway V18): monthly statements. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-batch-jdbc</artifactId>
+		</dependency>
+		<!-- Spring Cache abstraction (monthly summaries; Redis or in-memory store, see CacheConfig). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+		<!-- Spring AOP + AspectJ annotations for @TrackExecutionTime (ExecutionTimingAspect). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
+		</dependency>
+		<!-- Distributed tracing: Micrometer Tracing (OTel bridge) + OTLP exporter. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
+		<dependency>
+			<!-- Shared rate-limit buckets when wallet.rate-limit.store=redis (several backend instances). -->
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -153,6 +206,24 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Chaos tests: network faults between the app and Postgres / Redis (ChaosIntegrationTest). -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-toxiproxy</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Validates Kafka event payloads against docs/events/*.schema.json (contract tests). -->
+		<dependency>
+			<groupId>com.networknt</groupId>
+			<artifactId>json-schema-validator</artifactId>
+			<version>3.0.9</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>com.tngtech.archunit</groupId>
 			<artifactId>archunit-junit5</artifactId>
 			<version>${archunit.version}</version>
@@ -222,5 +293,121 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!--
+			Mutation testing (PIT) of money and security logic, using only the fast unit tests (no Spring context,
+			no Testcontainers). Run:  ./mvnw -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage
+			Report: target/pit-reports/index.html. Fails when the mutation score drops below pitest.mutationThreshold.
+		-->
+		<profile>
+			<id>mutation</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-maven</artifactId>
+						<version>${pitest.version}</version>
+						<dependencies>
+							<dependency>
+								<groupId>org.pitest</groupId>
+								<artifactId>pitest-junit5-plugin</artifactId>
+								<version>${pitest-junit5.version}</version>
+							</dependency>
+						</dependencies>
+						<configuration>
+							<targetClasses>
+								<param>com.example.wallet.application.usecase.RequestHashUtil</param>
+								<param>com.example.wallet.application.usecase.TopupUseCase</param>
+								<param>com.example.wallet.application.usecase.DailyTransferLimitPolicy</param>
+								<param>com.example.wallet.application.usecase.StepUpPolicy</param>
+								<param>com.example.wallet.application.usecase.RiskAlertUseCase</param>
+								<param>com.example.wallet.application.usecase.RefreshTokenUseCase</param>
+								<param>com.example.wallet.application.usecase.PurgeExpiredDataUseCase*</param>
+								<param>com.example.wallet.domain.model.DailyLimitStatus</param>
+								<param>com.example.wallet.domain.model.ScheduledTransfer</param>
+								<param>com.example.wallet.domain.model.Totp</param>
+								<param>com.example.wallet.adapter.out.messaging.OutboxCleanupJob</param>
+							</targetClasses>
+							<!-- Unit tests live outside the root package; integration tests (Testcontainers) do not. -->
+							<targetTests>
+								<param>com.example.wallet.application.*</param>
+								<param>com.example.wallet.domain.*</param>
+								<param>com.example.wallet.adapter.*</param>
+							</targetTests>
+							<!--
+								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence
+								math (nextOccurrenceAfter) is worth mutating.
+							-->
+							<excludedMethods>
+								<param>id</param>
+								<param>ownerUserId</param>
+								<param>recipient</param>
+								<param>amount</param>
+								<param>note</param>
+								<param>frequency</param>
+								<param>startAt</param>
+								<param>nextRunAt</param>
+								<param>status</param>
+								<param>runCount</param>
+								<param>lastRunAt</param>
+								<param>lastErrorCode</param>
+								<param>createdAt</param>
+								<param>updatedAt</param>
+							</excludedMethods>
+							<!-- Calls to the logger are not behaviour; mutating them only adds noise. -->
+							<avoidCallsTo>
+								<avoidCallsTo>org.slf4j</avoidCallsTo>
+							</avoidCallsTo>
+							<mutators>
+								<mutator>STRONGER</mutator>
+							</mutators>
+							<threads>4</threads>
+							<timestampedReports>false</timestampedReports>
+							<outputFormats>
+								<format>HTML</format>
+								<format>XML</format>
+							</outputFormats>
+							<mutationThreshold>${pitest.mutationThreshold}</mutationThreshold>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<profile>
+			<!-- OWASP Dependency-Check: ./mvnw -Psecurity verify -DskipTests (NVD_API_KEY env speeds up the NVD download). -->
+			<id>security</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.owasp</groupId>
+						<artifactId>dependency-check-maven</artifactId>
+						<version>13.1.0</version>
+						<configuration>
+							<failBuildOnCVSS>7</failBuildOnCVSS>
+							<nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+							<suppressionFiles>
+								<suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
+							</suppressionFiles>
+							<formats>
+								<format>HTML</format>
+								<format>JSON</format>
+							</formats>
+							<skipTestScope>true</skipTestScope>
+							<ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+							<retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
+						</configuration>
+						<executions>
+							<execution>
+								<goals>
+									<goal>check</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

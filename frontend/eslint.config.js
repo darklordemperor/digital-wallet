@@ -3,8 +3,11 @@ const eslint = require('@eslint/js');
 const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
+const architecture = require('./eslint/architecture-boundaries');
 
 module.exports = defineConfig([
+  // Generated from docs/openapi.json (npm run api:generate).
+  { ignores: ['src/app/core/models/api-schema.d.ts'] },
   {
     files: ['**/*.ts'],
     extends: [
@@ -31,6 +34,14 @@ module.exports = defineConfig([
           style: 'kebab-case',
         },
       ],
+    },
+  },
+  {
+    // Layer boundaries (frontend counterpart of the backend ArchitectureTest): docs/frontend-architecture.md
+    files: ['src/app/**/*.ts'],
+    plugins: { architecture },
+    rules: {
+      'architecture/boundaries': 'error',
     },
   },
   {
