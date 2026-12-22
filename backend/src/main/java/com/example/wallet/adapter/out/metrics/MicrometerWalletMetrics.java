@@ -21,6 +21,7 @@ public class MicrometerWalletMetrics implements WalletMetrics {
     private final DistributionSummary topupAmount;
     private final AtomicLong reconciliationMismatches;
     private final AtomicLong reconciliationLastRun;
+    private final AtomicLong ledgerInvariantViolations;
 
     public MicrometerWalletMetrics(MeterRegistry registry) {
         this.transfers = Counter.builder("wallet.transfers.completed")
@@ -42,6 +43,11 @@ public class MicrometerWalletMetrics implements WalletMetrics {
         this.reconciliationLastRun = new AtomicLong(0);
         Gauge.builder("wallet.reconciliation.mismatch.count", reconciliationMismatches, AtomicLong::get)
                 .description("Wallets whose balance differs from their ledger at the last reconciliation (-1: not run)")
+                .register(registry);
+        this.ledgerInvariantViolations = new AtomicLong(-1);
+        Gauge.builder("wallet.ledger.invariant.violations", ledgerInvariantViolations, AtomicLong::get)
+                .description("Records violating system-wide double-entry invariants at the last reconciliation"
+                        + " (-1: not run)")
                 .register(registry);
         Gauge.builder("wallet.reconciliation.last.run", reconciliationLastRun, AtomicLong::get)
                 .description("Epoch seconds of the last completed reconciliation")
@@ -66,9 +72,10 @@ public class MicrometerWalletMetrics implements WalletMetrics {
     }
 
     @Override
-    public void reconciliationCompleted(long mismatchCount, Instant checkedAt) {
+    public void reconciliationCompleted(long mismatchCount, long invariantViolations, Instant checkedAt) {
         // Read-only check: nothing to wait for, publish immediately.
         reconciliationMismatches.set(mismatchCount);
+        ledgerInvariantViolations.set(invariantViolations);
         reconciliationLastRun.set(checkedAt.getEpochSecond());
     }
 

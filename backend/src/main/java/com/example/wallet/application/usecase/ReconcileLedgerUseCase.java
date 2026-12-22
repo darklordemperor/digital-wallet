@@ -3,6 +3,7 @@ package com.example.wallet.application.usecase;
 import com.example.wallet.application.port.out.ReconciliationRepository;
 import com.example.wallet.application.port.out.WalletMetrics;
 import com.example.wallet.domain.model.ReconciliationReport;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -12,11 +13,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Detects wallets whose stored balance disagrees with their ledger. Read-only: it reports, it never repairs. */
+/**
+ * Detects wallets whose stored balance disagrees with their ledger and checks the system-wide double-entry
+ * invariants. Read-only: it reports, it never repairs.
+ */
 @Service
 public class ReconcileLedgerUseCase {
 
     static final int SAMPLE_LIMIT = 100;
+    public static final String TRANSFER_PAIRS = "TRANSFER_PAIRS";
+    public static final String REVERSAL_PAIRS = "REVERSAL_PAIRS";
+    public static final String TOPUP_CREDITS = "TOPUP_CREDITS";
+    public static final String SYSTEM_TOTAL = "SYSTEM_TOTAL";
 
     private static final Logger log = LoggerFactory.getLogger(ReconcileLedgerUseCase.class);
 
@@ -39,19 +47,54 @@ public class ReconcileLedgerUseCase {
         long mismatchCount = reconciliationRepository.countMismatches();
         List<ReconciliationReport.Mismatch> sample =
                 mismatchCount == 0 ? List.of() : reconciliationRepository.findMismatches(SAMPLE_LIMIT);
-        ReconciliationReport report = new ReconciliationReport(now, wallets, mismatchCount, sample);
+        BigDecimal totalBalance = reconciliationRepository.sumWalletBalances();
+        BigDecimal totalTopups = reconciliationRepository.sumTopups();
+        List<ReconciliationReport.InvariantCheck> invariants = List.of(
+                new ReconciliationReport.InvariantCheck(
+                        TRANSFER_PAIRS,
+                        "Each transfer has exactly one TRANSFER_OUT on the sender and one TRANSFER_IN on the"
+                                + " recipient for the transfer amount",
+                        reconciliationRepository.countUnbalancedTransfers()),
+                new ReconciliationReport.InvariantCheck(
+                        REVERSAL_PAIRS,
+                        "Each reversal has exactly one REVERSAL_OUT on the original recipient and one REVERSAL_IN"
+                                + " on the original sender, and only reversed transfers are marked REVERSED",
+                        reconciliationRepository.countUnbalancedReversals()),
+                new ReconciliationReport.InvariantCheck(
+                        TOPUP_CREDITS,
+                        "Each top-up has exactly one TOPUP credit on its wallet for the top-up amount",
+                        reconciliationRepository.countUnmatchedTopups()),
+                new ReconciliationReport.InvariantCheck(
+                        SYSTEM_TOTAL,
+                        "Sum of all wallet balances equals sum of all top-ups (money only enters via top-ups)",
+                        totalBalance.compareTo(totalTopups) == 0 ? 0 : 1));
+        ReconciliationReport report =
+                new ReconciliationReport(now, wallets, mismatchCount, sample, invariants, totalBalance, totalTopups);
 
         if (report.consistent()) {
-            log.info("Ledger reconciliation OK: {} wallets checked", wallets);
+            log.info("Ledger reconciliation OK: {} wallets checked, all double-entry invariants hold", wallets);
         } else {
-            // Wallet ids only: no names, emails or other personal data in logs.
-            log.error(
-                    "Ledger reconciliation found {} of {} wallets out of balance; first ids: {}",
-                    mismatchCount,
-                    wallets,
-                    sample.stream().limit(10).map(m -> m.walletId().toString()).toList());
+            if (mismatchCount > 0) {
+                // Wallet ids only: no names, emails or other personal data in logs.
+                log.error(
+                        "Ledger reconciliation found {} of {} wallets out of balance; first ids: {}",
+                        mismatchCount,
+                        wallets,
+                        sample.stream()
+                                .limit(10)
+                                .map(m -> m.walletId().toString())
+                                .toList());
+            }
+            invariants.stream()
+                    .filter(check -> !check.holds())
+                    .forEach(check -> log.error(
+                            "Double-entry invariant {} violated by {} record(s); total balance {} vs top-ups {}",
+                            check.name(),
+                            check.violations(),
+                            totalBalance,
+                            totalTopups));
         }
-        walletMetrics.reconciliationCompleted(mismatchCount, now);
+        walletMetrics.reconciliationCompleted(mismatchCount, report.invariantViolations(), now);
         return report;
     }
 }

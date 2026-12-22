@@ -13,6 +13,9 @@ public interface WalletMetrics {
 
     void topupCompleted(BigDecimal amount);
 
-    /** Records the outcome of a ledger reconciliation run (gauges: mismatch count, last run time). */
-    void reconciliationCompleted(long mismatchCount, Instant checkedAt);
+    /**
+     * Records the outcome of a ledger reconciliation run (gauges: mismatch count, double-entry invariant violations,
+     * last run time).
+     */
+    void reconciliationCompleted(long mismatchCount, long invariantViolations, Instant checkedAt);
 }
