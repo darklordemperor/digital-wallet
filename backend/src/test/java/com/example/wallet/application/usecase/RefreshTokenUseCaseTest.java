@@ -85,10 +85,15 @@ class RefreshTokenUseCaseTest {
 
     @Test
     void expiredTokenShouldBeRejectedWithoutRevokingOtherSessions() {
+        // Expiring exactly now counts as expired. The user exists, so only the expiry check can reject it.
         given(refreshTokens.findByTokenHashForUpdate("hash")).willReturn(Optional.of(token(null, NOW)));
+        given(users.findById(userId))
+                .willReturn(Optional.of(new User(userId, "a@example.com", "x", "A", "USER", NOW, NOW)));
 
         assertThatThrownBy(() -> useCase.execute("raw", null)).isInstanceOf(InvalidRefreshTokenException.class);
 
+        then(refreshTokens).should(never()).revoke(any(), any());
+        then(tokenService).should(never()).generateAccessToken(any());
         then(refreshTokens).should(never()).revokeAllActiveForUser(any(), any());
         then(auditLogs).should(never()).insert(any());
     }

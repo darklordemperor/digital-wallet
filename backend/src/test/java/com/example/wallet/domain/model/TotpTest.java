@@ -32,6 +32,50 @@ class TotpTest {
     }
 
     @Test
+    void driftWindowShouldReturnTheExactMatchingStepOnBothSides() {
+        long step = Totp.stepAt(1_800_000_000L);
+
+        assertThat(Totp.matchingStep(RFC_KEY, Totp.code(RFC_KEY, step + 1), step, 1))
+                .hasValue(step + 1);
+        assertThat(Totp.matchingStep(RFC_KEY, Totp.code(RFC_KEY, step), step, 1))
+                .hasValue(step);
+        // Window 0 accepts the current step only.
+        assertThat(Totp.matchingStep(RFC_KEY, Totp.code(RFC_KEY, step + 1), step, 0))
+                .isEmpty();
+        assertThat(Totp.matchingStep(RFC_KEY, Totp.code(RFC_KEY, step), step, 0))
+                .hasValue(step);
+        assertThat(Totp.matchingStep(RFC_KEY, null, step, 1)).isEmpty();
+        assertThat(Totp.matchingStep(RFC_KEY, "1234567", step, 1)).isEmpty();
+    }
+
+    @Test
+    void base32ShouldMatchRfc4648VectorsForEveryPaddingLength() {
+        // RFC 4648 section 10, without "=" padding (authenticator apps do not need it).
+        String[][] vectors = {
+            {"f", "MY"},
+            {"fo", "MZXQ"},
+            {"foo", "MZXW6"},
+            {"foob", "MZXW6YQ"},
+            {"fooba", "MZXW6YTB"},
+            {"foobar", "MZXW6YTBOI"}
+        };
+        for (String[] vector : vectors) {
+            byte[] raw = vector[0].getBytes(StandardCharsets.US_ASCII);
+            assertThat(Totp.base32Encode(raw)).as(vector[0]).isEqualTo(vector[1]);
+            assertThat(Totp.base32Decode(vector[1])).as(vector[1]).isEqualTo(raw);
+            assertThat(Totp.base32Decode(vector[1].toLowerCase(java.util.Locale.ROOT) + "======"))
+                    .isEqualTo(raw);
+        }
+        assertThat(Totp.base32Encode(new byte[0])).isEmpty();
+    }
+
+    @Test
+    void base32DecodeShouldRejectNonAlphabetCharacters() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Totp.base32Decode("MZXW1"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void base32ShouldRoundTripAndMatchKnownEncoding() {
         assertThat(Totp.base32Encode(RFC_KEY)).isEqualTo("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
         assertThat(Totp.base32Decode("gezd gnbv gy3t qojq gezd gnbv gy3t qojq")).isEqualTo(RFC_KEY);
