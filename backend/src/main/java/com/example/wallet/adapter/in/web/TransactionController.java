@@ -1,7 +1,9 @@
 package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.GetTransactionHistoryUseCase;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.model.AuthenticatedUser;
+import com.example.wallet.domain.model.CursorPage;
 import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
 import io.swagger.v3.oas.annotations.Operation;
@@ -58,20 +60,43 @@ public class TransactionController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         PagedResult<TransactionItem> result =
                 getTransactionHistoryUseCase.execute(authenticatedUser.userId(), from, to, type, page, size);
-        List<TransactionItemResponse> items = result.items().stream()
-                .map(item -> new TransactionItemResponse(
-                        item.id(),
-                        item.entryType(),
-                        item.direction(),
-                        item.amount(),
-                        item.balanceAfter(),
-                        item.counterpartyEmail(),
-                        item.referenceId(),
-                        item.note(),
-                        item.createdAt()))
-                .toList();
+        List<TransactionItemResponse> items =
+                result.items().stream().map(TransactionController::toResponse).toList();
         return new TransactionPageResponse(
                 items, result.page(), result.size(), result.totalElements(), result.totalPages());
+    }
+
+    @GetMapping("/feed")
+    @Operation(
+            summary = "Keyset (cursor) page of wallet transactions, newest first",
+            description = "Pass nextCursor from the previous response to get older rows. Unlike page/size, "
+                    + "pages do not shift or repeat rows when new transactions arrive, and cost the same at any depth.")
+    public TransactionFeedResponse feed(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
+        CursorPage<TransactionItem> page =
+                getTransactionHistoryUseCase.feed(authenticatedUser.userId(), from, to, type, cursor, limit);
+        return new TransactionFeedResponse(
+                page.items().stream().map(TransactionController::toResponse).toList(),
+                page.nextCursor(),
+                page.hasMore());
+    }
+
+    private static TransactionItemResponse toResponse(TransactionItem item) {
+        return new TransactionItemResponse(
+                item.id(),
+                item.entryType(),
+                item.direction(),
+                item.amount(),
+                item.balanceAfter(),
+                item.counterpartyEmail(),
+                item.referenceId(),
+                item.note(),
+                item.createdAt());
     }
 
     @GetMapping("/statement.pdf")
@@ -87,7 +112,7 @@ public class TransactionController {
             try {
                 targetMonth = YearMonth.parse(month.trim());
             } catch (DateTimeParseException ex) {
-                throw new IllegalArgumentException("Month must be formatted as YYYY-MM.");
+                throw new InvalidInputException("Month must be formatted as YYYY-MM.");
             }
         }
         Instant from = targetMonth.atDay(1).atStartOfDay(bangkok).toInstant();
@@ -182,4 +207,6 @@ public class TransactionController {
 
     public record TransactionPageResponse(
             List<TransactionItemResponse> items, int page, int size, long totalElements, int totalPages) {}
+
+    public record TransactionFeedResponse(List<TransactionItemResponse> items, String nextCursor, boolean hasMore) {}
 }

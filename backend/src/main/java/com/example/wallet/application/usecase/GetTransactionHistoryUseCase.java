@@ -2,11 +2,15 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.domain.exception.InvalidInputException;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
+import com.example.wallet.domain.model.CursorPage;
+import com.example.wallet.domain.model.HistoryCursor;
 import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
 import com.example.wallet.domain.model.Wallet;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -40,6 +44,23 @@ public class GetTransactionHistoryUseCase {
         return ledgerEntryRepository.findTransactions(wallet.id(), from, to, normalizedType, page, size);
     }
 
+    /** Keyset ("load more") page of the same rows as {@link #execute}; stable while new entries arrive. */
+    @Transactional(readOnly = true)
+    public CursorPage<TransactionItem> feed(
+            UUID userId, Instant from, Instant to, String rawType, String cursor, int limit) {
+        String normalizedType = normalizeType(rawType);
+        HistoryCursor after = HistoryCursor.decode(cursor);
+        Wallet wallet = findWallet(userId);
+        List<TransactionItem> rows =
+                ledgerEntryRepository.findTransactionsBefore(wallet.id(), from, to, normalizedType, after, limit + 1);
+        if (rows.size() <= limit) {
+            return new CursorPage<>(rows, null);
+        }
+        List<TransactionItem> page = rows.subList(0, limit);
+        TransactionItem last = page.get(limit - 1);
+        return new CursorPage<>(List.copyOf(page), new HistoryCursor(last.createdAt(), last.id()).encode());
+    }
+
     /**
      * Streams the same rows as {@link #execute} (all pages, newest first, capped at {@link #MAX_EXPORT_ROWS}).
      * Validation runs before the first row reaches {@code consumer}.
@@ -48,7 +69,7 @@ public class GetTransactionHistoryUseCase {
     public int export(UUID userId, Instant from, Instant to, String rawType, Consumer<TransactionItem> consumer) {
         String normalizedType = normalizeType(rawType);
         if (from != null && to != null && from.isAfter(to)) {
-            throw new IllegalArgumentException("'from' must not be after 'to'");
+            throw new InvalidInputException("'from' must not be after 'to'");
         }
         Wallet wallet = findWallet(userId);
         return ledgerEntryRepository.streamTransactions(
@@ -67,7 +88,7 @@ public class GetTransactionHistoryUseCase {
         }
         String candidate = rawType.trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_TYPES.contains(candidate)) {
-            throw new IllegalArgumentException("Unsupported transaction type: " + rawType);
+            throw new InvalidInputException("Unsupported transaction type: " + rawType);
         }
         return candidate;
     }

@@ -1,6 +1,7 @@
 package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.LedgerEntryRepository;
+import com.example.wallet.domain.model.HistoryCursor;
 import com.example.wallet.domain.model.LedgerEntry;
 import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.TransactionItem;
@@ -143,6 +144,25 @@ public class JdbcLedgerEntryRepository implements LedgerEntryRepository {
 
         int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
         return new PagedResult<>(items, page, size, totalElements, totalPages);
+    }
+
+    @Override
+    public List<TransactionItem> findTransactionsBefore(
+            UUID walletId, Instant from, Instant to, String entryType, HistoryCursor after, int limit) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        StringBuilder where = new StringBuilder(buildTransactionFilter(walletId, from, to, entryType, params));
+        if (after != null) {
+            // Row comparison matches the index order, so Postgres seeks instead of skipping OFFSET rows.
+            where.append(" AND (le.created_at, le.id) < (:afterTs, :afterId)");
+            params.put("afterTs", OffsetDateTime.ofInstant(after.createdAt(), ZoneOffset.UTC));
+            params.put("afterId", after.id());
+        }
+        JdbcClient.StatementSpec spec =
+                jdbcClient.sql(TRANSACTION_SELECT + where + " ORDER BY le.created_at DESC, le.id DESC LIMIT :limit");
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            spec = spec.param(entry.getKey(), entry.getValue());
+        }
+        return spec.param("limit", limit).query(this::mapTransactionItem).list();
     }
 
     @Override
