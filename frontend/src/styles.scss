@@ -181,3 +181,12 @@ span.flatpickr-weekday {
 .flatpickr-time input:focus {
   background: #f0f9ff;
 }
+
+/* Defensive: a closed calendar must never take layout space (e2e/i18n.spec.ts found pages ~200px wider
+   than a phone while the global stylesheet was not applied in the nginx build). */
+.flatpickr-calendar:not(.open):not(.inline) {
+  display: none;
+}
+.flatpickr-calendar.open {
+  max-width: calc(100vw - 1rem);
+}

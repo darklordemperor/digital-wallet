@@ -12,7 +12,9 @@
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\"",
     "e2e": "playwright test",
     "api:generate": "npx -y openapi-typescript@7.13.0 ../docs/openapi.json -o src/app/core/models/api-schema.d.ts",
-    "api:check": "npx -y openapi-typescript@7.13.0 ../docs/openapi.json -o src/app/core/models/api-schema.d.ts --check && tsc -p tsconfig.contract.json"
+    "api:check": "npx -y openapi-typescript@7.13.0 ../docs/openapi.json -o src/app/core/models/api-schema.d.ts --check && tsc -p tsconfig.contract.json",
+    "i18n:th": "ng extract-i18n --output-path src/locale && node scripts/build-th-xlf.mjs",
+    "start:th": "ng serve --configuration=th"
   },
   "private": true,
   "packageManager": "npm@12.0.1",
