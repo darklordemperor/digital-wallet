@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { WalletApiService } from './wallet-api.service';
 
 describe('WalletApiService', () => {
@@ -15,7 +16,10 @@ describe('WalletApiService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    http.verify();
+  });
 
   it('sends the Idempotency-Key header on top-up', () => {
     api.topup(500, 'topup-key-1').subscribe();
@@ -82,5 +86,15 @@ describe('WalletApiService', () => {
 
     expect(first.startsWith('transfer-')).toBe(true);
     expect(first).not.toBe(second);
+  });
+
+  it('uses 16 bytes of Web Crypto randomness when randomUUID is unavailable', () => {
+    vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => bytes.fill(10) });
+    expect(api.generateIdempotencyKey('tx')).toBe('tx-' + '0a'.repeat(16));
+  });
+
+  it('refuses to generate a payment key without a secure random source', () => {
+    vi.stubGlobal('crypto', undefined);
+    expect(() => api.generateIdempotencyKey('tx')).toThrow('Web Crypto');
   });
 });

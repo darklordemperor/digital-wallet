@@ -50,6 +50,46 @@ test.describe('Thai and English builds', () => {
     );
   });
 
+  test('both locales use fresh style nonces and share security headers with bundles', async ({
+    page,
+    request,
+  }) => {
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (event) => {
+        document.documentElement.dataset['blockedDirective'] = event.effectiveDirective;
+      });
+    });
+    const nonces = new Set<string>();
+    for (const path of ['/auth/login', '/th/auth/login', '/auth/login']) {
+      const response = await page.goto(path);
+      if (!response) throw new Error(`No document response for ${path}`);
+      const headers = response.headers();
+      const policy = headers['content-security-policy'];
+      expect(policy).not.toContain('unsafe-inline');
+      const nonce = policy.match(/'nonce-([a-f0-9]{32})'/)?.[1];
+      if (!nonce) throw new Error(`Missing CSP style nonce for ${path}`);
+      nonces.add(nonce);
+      expect(headers['cache-control']).toContain('no-store');
+      expect(headers['cross-origin-embedder-policy']).toBe('require-corp');
+      expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+      await expect(page.locator('input[type=password]')).toBeVisible();
+      const styles = await page.locator('style').evaluateAll((nodes) => nodes.map((n) => n.nonce));
+      expect(styles.length).toBeGreaterThan(0);
+      expect(styles.every((value) => value === nonce)).toBe(true);
+      expect(await page.locator('html').getAttribute('data-blocked-directive')).toBeNull();
+      const script = await page
+        .locator('script[src*="main-"]')
+        .evaluate((node: HTMLScriptElement) => node.src);
+      const bundle = await request.get(script);
+      expect(bundle.ok()).toBe(true);
+      expect(bundle.headers()['cache-control']).toContain('immutable');
+      expect(bundle.headers()['permissions-policy']).toContain('camera=()');
+      expect(bundle.headers()['cross-origin-embedder-policy']).toBe('require-corp');
+      expect(bundle.headers()['cross-origin-resource-policy']).toBe('same-origin');
+    }
+    expect(nonces.size).toBe(3);
+  });
+
   test('login, transfer and receipt in Thai, then the same receipt in English', async ({
     page,
     request,

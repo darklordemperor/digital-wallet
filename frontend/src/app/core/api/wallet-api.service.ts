@@ -202,10 +202,14 @@ export class WalletApiService {
   }
 
   generateIdempotencyKey(prefix: string): string {
-    const uuid =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-    return `${prefix}-${uuid}`;
+    const source = globalThis.crypto;
+    if (source?.randomUUID) {
+      return `${prefix}-${source.randomUUID()}`;
+    }
+    if (!source?.getRandomValues) {
+      throw new Error('Payment keys require Web Crypto.');
+    }
+    const bytes = source.getRandomValues(new Uint8Array(16));
+    return `${prefix}-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
   }
 }
