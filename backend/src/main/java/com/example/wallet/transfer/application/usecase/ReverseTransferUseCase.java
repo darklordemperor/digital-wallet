@@ -2,9 +2,9 @@ package com.example.wallet.transfer.application.usecase;
 
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.LedgerPosting;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.notification.application.port.out.NotificationRepository;
 import com.example.wallet.shared.application.observability.TrackExecutionTime;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
@@ -37,8 +37,8 @@ public class ReverseTransferUseCase {
 
     private final TransferRepository transferRepository;
     private final TransferReversalRepository reversalRepository;
-    private final WalletRepository walletRepository;
-    private final LedgerEntryRepository ledgerEntryRepository;
+    private final WalletAccounts walletAccounts;
+    private final LedgerPosting ledgerPosting;
     private final AuditLogRepository auditLogRepository;
     private final NotificationRepository notificationRepository;
     private final OutboxEventRepository outboxEventRepository;
@@ -46,15 +46,15 @@ public class ReverseTransferUseCase {
     public ReverseTransferUseCase(
             TransferRepository transferRepository,
             TransferReversalRepository reversalRepository,
-            WalletRepository walletRepository,
-            LedgerEntryRepository ledgerEntryRepository,
+            WalletAccounts walletAccounts,
+            LedgerPosting ledgerPosting,
             AuditLogRepository auditLogRepository,
             NotificationRepository notificationRepository,
             OutboxEventRepository outboxEventRepository) {
         this.transferRepository = transferRepository;
         this.reversalRepository = reversalRepository;
-        this.walletRepository = walletRepository;
-        this.ledgerEntryRepository = ledgerEntryRepository;
+        this.walletAccounts = walletAccounts;
+        this.ledgerPosting = ledgerPosting;
         this.auditLogRepository = auditLogRepository;
         this.notificationRepository = notificationRepository;
         this.outboxEventRepository = outboxEventRepository;
@@ -73,8 +73,7 @@ public class ReverseTransferUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("TRANSFER_NOT_FOUND", "Transfer not found."));
 
         // Same lock order as TransferUseCase (ascending wallet id): no deadlock with concurrent transfers.
-        List<Wallet> locked =
-                walletRepository.findByIdsInOrderForUpdate(transfer.fromWalletId(), transfer.toWalletId());
+        List<Wallet> locked = walletAccounts.lockPair(transfer.fromWalletId(), transfer.toWalletId());
         Wallet sender = find(locked, transfer.fromWalletId());
         Wallet recipient = find(locked, transfer.toWalletId());
 
@@ -95,32 +94,10 @@ public class ReverseTransferUseCase {
             throw TransferReversalException.recipientBalanceTooLow();
         }
 
-        Wallet updatedRecipient = walletRepository.updateBalance(
-                recipient.id(), recipient.balance().subtract(amount));
-        Wallet updatedSender =
-                walletRepository.updateBalance(sender.id(), sender.balance().add(amount));
         TransferReversal reversal =
                 reversalRepository.insert(transferId, adminUserId, key, requestHash, amount, reason);
         transferRepository.markReversed(transferId);
-
-        ledgerEntryRepository.insert(
-                recipient.id(),
-                sender.id(),
-                "REVERSAL_OUT",
-                "DEBIT",
-                amount,
-                updatedRecipient.balance(),
-                "REVERSAL",
-                reversal.id());
-        ledgerEntryRepository.insert(
-                sender.id(),
-                recipient.id(),
-                "REVERSAL_IN",
-                "CREDIT",
-                amount,
-                updatedSender.balance(),
-                "REVERSAL",
-                reversal.id());
+        ledgerPosting.postReversal(recipient, sender, amount, reversal.id());
 
         String metadata = "{\"reversalId\":\"" + reversal.id() + "\",\"amount\":\"" + amount.toPlainString()
                 + "\",\"fromWalletId\":\"" + recipient.id() + "\",\"toWalletId\":\"" + sender.id()

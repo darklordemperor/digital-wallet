@@ -1,7 +1,8 @@
 package com.example.wallet.ledger.application.usecase;
 
+import com.example.wallet.ledger.api.LedgerReconciliation;
+import com.example.wallet.ledger.api.ReconciliationReport;
 import com.example.wallet.ledger.application.port.out.ReconciliationRepository;
-import com.example.wallet.ledger.domain.model.ReconciliationReport;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -18,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
  * invariants. Read-only: it reports, it never repairs.
  */
 @Service
-public class ReconcileLedgerUseCase {
+public class ReconcileLedgerUseCase implements LedgerReconciliation {
 
     static final int SAMPLE_LIMIT = 100;
     public static final String TRANSFER_PAIRS = "TRANSFER_PAIRS";
@@ -39,6 +40,7 @@ public class ReconcileLedgerUseCase {
         this.clock = clock;
     }
 
+    @Override
     // REPEATABLE READ: the counts and the sample come from one snapshot, so they agree with each other.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ReconciliationReport run() {

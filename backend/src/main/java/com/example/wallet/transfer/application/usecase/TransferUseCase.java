@@ -4,12 +4,11 @@ import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.exception.InsufficientBalanceException;
-import com.example.wallet.ledger.domain.exception.WalletFrozenException;
-import com.example.wallet.ledger.domain.model.LedgerEntry;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.InsufficientBalanceException;
+import com.example.wallet.ledger.api.LedgerPosting;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.ledger.api.WalletFrozenException;
 import com.example.wallet.recipient.application.usecase.RecipientDirectory;
 import com.example.wallet.recipient.application.usecase.ResolvedRecipient;
 import com.example.wallet.recipient.domain.exception.SelfTransferNotAllowedException;
@@ -38,9 +37,9 @@ public class TransferUseCase {
     private static final String OUTBOX_EVENT_TYPE = "wallet.transfer.completed";
 
     private final UserRepository userRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final TransferRepository transferRepository;
-    private final LedgerEntryRepository ledgerEntryRepository;
+    private final LedgerPosting ledgerPosting;
     private final AuditLogRepository auditLogRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final WalletMetrics walletMetrics;
@@ -50,9 +49,9 @@ public class TransferUseCase {
 
     public TransferUseCase(
             UserRepository userRepository,
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             TransferRepository transferRepository,
-            LedgerEntryRepository ledgerEntryRepository,
+            LedgerPosting ledgerPosting,
             AuditLogRepository auditLogRepository,
             OutboxEventRepository outboxEventRepository,
             WalletMetrics walletMetrics,
@@ -63,9 +62,9 @@ public class TransferUseCase {
         this.dailyTransferLimitPolicy = dailyTransferLimitPolicy;
         this.recipientDirectory = recipientDirectory;
         this.userRepository = userRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.transferRepository = transferRepository;
-        this.ledgerEntryRepository = ledgerEntryRepository;
+        this.ledgerPosting = ledgerPosting;
         this.auditLogRepository = auditLogRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.walletMetrics = walletMetrics;
@@ -141,13 +140,12 @@ public class TransferUseCase {
             throw new SelfTransferNotAllowedException();
         }
 
-        Wallet senderWalletRef = walletRepository
+        Wallet senderWalletRef = walletAccounts
                 .findByUserId(senderUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Sender wallet not found."));
 
         // Lock both wallets in ascending UUID order inside PostgreSQL to prevent deadlocks
-        List<Wallet> lockedWallets =
-                walletRepository.findByIdsInOrderForUpdate(senderWalletRef.id(), resolved.walletId());
+        List<Wallet> lockedWallets = walletAccounts.lockPair(senderWalletRef.id(), resolved.walletId());
         Wallet senderWallet = findWalletById(lockedWallets, senderWalletRef.id());
         Wallet recipientWallet = findWalletById(lockedWallets, resolved.walletId());
         // Addressed by alias: the sender sees a masked name and number, never the recipient's email.
@@ -162,9 +160,8 @@ public class TransferUseCase {
             if (!previous.requestHash().equals(requestHash)) {
                 throw new IdempotencyKeyConflictException(trimmedKey);
             }
-            BigDecimal balanceAfter = ledgerEntryRepository
-                    .findByReferenceAndWalletId("TRANSFER", previous.id(), senderWallet.id())
-                    .map(LedgerEntry::balanceAfter)
+            BigDecimal balanceAfter = ledgerPosting
+                    .findBalanceAfterTransfer(previous.id(), senderWallet.id())
                     .orElse(senderWallet.balance());
             return new TransferResult(
                     previous.id(),
@@ -194,11 +191,6 @@ public class TransferUseCase {
             transferOtpService.authorize(senderUser.id(), recipient, amount, otpChallengeId, otp);
         }
 
-        Wallet updatedSender = walletRepository.updateBalance(
-                senderWallet.id(), senderWallet.balance().subtract(amount));
-        Wallet updatedRecipient = walletRepository.updateBalance(
-                recipientWallet.id(), recipientWallet.balance().add(amount));
-
         Transfer transfer = transferRepository.insert(
                 senderWallet.id(),
                 recipientWallet.id(),
@@ -209,27 +201,11 @@ public class TransferUseCase {
                 resolved.display(),
                 recipient);
 
+        Wallet updatedSender = ledgerPosting
+                .postTransfer(senderWallet, recipientWallet, amount, transfer.id())
+                .from();
+
         // Risk rules run asynchronously in RiskAlertConsumer (wallet.transfer.completed), off the money hot path.
-
-        ledgerEntryRepository.insert(
-                senderWallet.id(),
-                recipientWallet.id(),
-                "TRANSFER_OUT",
-                "DEBIT",
-                amount,
-                updatedSender.balance(),
-                "TRANSFER",
-                transfer.id());
-
-        ledgerEntryRepository.insert(
-                recipientWallet.id(),
-                senderWallet.id(),
-                "TRANSFER_IN",
-                "CREDIT",
-                amount,
-                updatedRecipient.balance(),
-                "TRANSFER",
-                transfer.id());
 
         String auditMetadata = "{"
                 + "\"fromWalletId\":\"" + senderWallet.id() + "\","

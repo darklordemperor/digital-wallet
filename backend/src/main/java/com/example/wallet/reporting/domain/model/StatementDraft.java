@@ -1,6 +1,6 @@
 package com.example.wallet.reporting.domain.model;
 
-import com.example.wallet.ledger.domain.model.TransactionItem;
+import com.example.wallet.ledger.api.TransactionItem;
 import java.util.List;
 import java.util.UUID;
 

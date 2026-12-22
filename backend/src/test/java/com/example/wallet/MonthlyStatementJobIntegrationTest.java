@@ -8,8 +8,8 @@ import static org.mockito.Mockito.doAnswer;
 
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.reporting.adapter.in.batch.StatementJobRunner;
 import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;

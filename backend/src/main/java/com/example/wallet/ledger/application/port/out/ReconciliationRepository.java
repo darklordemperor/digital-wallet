@@ -1,6 +1,6 @@
 package com.example.wallet.ledger.application.port.out;
 
-import com.example.wallet.ledger.domain.model.ReconciliationReport;
+import com.example.wallet.ledger.api.ReconciliationReport;
 import java.math.BigDecimal;
 import java.util.List;
 

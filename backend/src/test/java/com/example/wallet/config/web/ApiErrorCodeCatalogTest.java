@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 class ApiErrorCodeCatalogTest {
 
     private static final Path MAIN = Path.of("src", "main", "java", "com", "example", "wallet");
-    private static final Path EXCEPTIONS = Path.of("domain", "exception");
     // The optional backslash also matches codes inside hand-written JSON strings (\"code\":\"RATE_LIMITED\").
     private static final Pattern UPPER_LITERAL = Pattern.compile("\"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[A-Z]{4,})\\\\?\"");
     /** Exceptions whose first constructor argument is the code. */
@@ -37,10 +36,10 @@ class ApiErrorCodeCatalogTest {
     @Test
     void catalogShouldListExactlyTheCodesTheApiReturns() throws IOException {
         Set<String> used = new TreeSet<>();
-        // Every module has its own domain/exception package.
+        // Exceptions live in each module's domain/exception or api package.
         try (Stream<Path> files = Files.walk(MAIN)) {
             for (Path file :
-                    files.filter(p -> p.getParent().endsWith(EXCEPTIONS)).toList()) {
+                    files.filter(p -> p.toString().endsWith("Exception.java")).toList()) {
                 collect(UPPER_LITERAL, read(file), used);
             }
         }

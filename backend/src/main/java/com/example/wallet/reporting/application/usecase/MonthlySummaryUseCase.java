@@ -1,6 +1,6 @@
 package com.example.wallet.reporting.application.usecase;
 
-import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.reporting.domain.model.MonthlySummary;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
@@ -13,12 +13,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class MonthlySummaryUseCase {
 
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final MonthlySummaryCache cache;
     private final Clock clock;
 
-    public MonthlySummaryUseCase(WalletRepository walletRepository, MonthlySummaryCache cache, Clock clock) {
-        this.walletRepository = walletRepository;
+    public MonthlySummaryUseCase(WalletAccounts walletAccounts, MonthlySummaryCache cache, Clock clock) {
+        this.walletAccounts = walletAccounts;
         this.cache = cache;
         this.clock = clock;
     }
@@ -33,7 +33,7 @@ public class MonthlySummaryUseCase {
 
     /** The wallet always comes from the authenticated user, never from the request, before any cache access. */
     private UUID ownWalletId(UUID userId) {
-        return walletRepository
+        return walletAccounts
                 .findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."))
                 .id();

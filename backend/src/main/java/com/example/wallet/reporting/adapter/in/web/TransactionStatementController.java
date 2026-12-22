@@ -1,7 +1,7 @@
 package com.example.wallet.reporting.adapter.in.web;
 
-import com.example.wallet.ledger.application.usecase.GetTransactionHistoryUseCase;
-import com.example.wallet.ledger.domain.model.TransactionItem;
+import com.example.wallet.ledger.api.TransactionHistory;
+import com.example.wallet.ledger.api.TransactionItem;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,10 +32,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Transactions", description = "Wallet transaction history with filtering and pagination")
 public class TransactionStatementController {
 
-    private final GetTransactionHistoryUseCase getTransactionHistoryUseCase;
+    private final TransactionHistory transactionHistory;
 
-    public TransactionStatementController(GetTransactionHistoryUseCase getTransactionHistoryUseCase) {
-        this.getTransactionHistoryUseCase = getTransactionHistoryUseCase;
+    public TransactionStatementController(TransactionHistory transactionHistory) {
+        this.transactionHistory = transactionHistory;
     }
 
     @GetMapping("/statement.pdf")
@@ -63,7 +63,7 @@ public class TransactionStatementController {
                 .minusNanos(1);
 
         List<TransactionItem> rows = new ArrayList<>();
-        getTransactionHistoryUseCase.export(authenticatedUser.userId(), from, to, null, rows::add);
+        transactionHistory.export(authenticatedUser.userId(), from, to, null, rows::add);
         byte[] pdf = StatementPdfWriter.generate(authenticatedUser.email(), targetMonth, rows);
 
         ContentDisposition disposition = ContentDisposition.attachment()

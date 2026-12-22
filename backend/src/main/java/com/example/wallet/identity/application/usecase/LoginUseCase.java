@@ -12,8 +12,8 @@ import com.example.wallet.identity.domain.exception.InvalidCredentialsException;
 import com.example.wallet.identity.domain.exception.InvalidMfaChallengeException;
 import com.example.wallet.identity.domain.model.MfaChallenge;
 import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -34,7 +34,7 @@ public class LoginUseCase {
     static final int MFA_MAX_ATTEMPTS = 5;
 
     private final UserRepository userRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuditLogRepository auditLogRepository;
     private final MfaRepository mfaRepository;
@@ -48,7 +48,7 @@ public class LoginUseCase {
 
     public LoginUseCase(
             UserRepository userRepository,
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             RefreshTokenRepository refreshTokenRepository,
             AuditLogRepository auditLogRepository,
             MfaRepository mfaRepository,
@@ -65,7 +65,7 @@ public class LoginUseCase {
             throw new IllegalStateException("wallet.auth.lockout.duration must be positive");
         }
         this.userRepository = userRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.refreshTokenRepository = refreshTokenRepository;
         this.auditLogRepository = auditLogRepository;
         this.mfaRepository = mfaRepository;
@@ -139,7 +139,7 @@ public class LoginUseCase {
     }
 
     private AuthResult issueSession(User user, Instant now) {
-        Wallet wallet = walletRepository
+        Wallet wallet = walletAccounts
                 .findByUserId(user.id())
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found for user."));
 

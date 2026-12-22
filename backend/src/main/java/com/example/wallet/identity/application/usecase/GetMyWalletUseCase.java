@@ -2,8 +2,8 @@ package com.example.wallet.identity.application.usecase;
 
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -13,11 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetMyWalletUseCase {
 
     private final UserRepository userRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
 
-    public GetMyWalletUseCase(UserRepository userRepository, WalletRepository walletRepository) {
+    public GetMyWalletUseCase(UserRepository userRepository, WalletAccounts walletAccounts) {
         this.userRepository = userRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
     }
 
     @Transactional(readOnly = true)
@@ -25,7 +25,7 @@ public class GetMyWalletUseCase {
         User user = userRepository
                 .findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
-        Wallet wallet = walletRepository
+        Wallet wallet = walletAccounts
                 .findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
         return new MyWalletResult(user, wallet);

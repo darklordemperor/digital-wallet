@@ -1,6 +1,6 @@
 package com.example.wallet.transfer.application.usecase;
 
-import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.domain.exception.DailyTransferLimitExceededException;
 import com.example.wallet.transfer.domain.model.DailyLimitStatus;
@@ -23,14 +23,14 @@ import org.springframework.stereotype.Service;
 public class DailyTransferLimitPolicy {
 
     private final TransferRepository transferRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final Clock clock;
     private final BigDecimal defaultLimit;
     private final ZoneId zone;
 
     public DailyTransferLimitPolicy(
             TransferRepository transferRepository,
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             Clock clock,
             @Value("${wallet.transfer.daily-limit:50000.00}") BigDecimal defaultLimit,
             @Value("${wallet.transfer.business-zone:Asia/Bangkok}") String zone) {
@@ -38,7 +38,7 @@ public class DailyTransferLimitPolicy {
             throw new IllegalStateException("wallet.transfer.daily-limit must be positive");
         }
         this.transferRepository = transferRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.clock = clock;
         this.defaultLimit = defaultLimit.setScale(2, RoundingMode.UNNECESSARY);
         this.zone = ZoneId.of(zone);
@@ -49,7 +49,7 @@ public class DailyTransferLimitPolicy {
         Instant dayStart = today.atStartOfDay(zone).toInstant();
         Instant resetsAt = today.plusDays(1).atStartOfDay(zone).toInstant();
 
-        Optional<BigDecimal> custom = walletRepository.findDailyTransferLimit(walletId);
+        Optional<BigDecimal> custom = walletAccounts.findDailyTransferLimit(walletId);
         BigDecimal limit = custom.orElse(defaultLimit);
         BigDecimal used = transferRepository.sumOutgoingSince(walletId, dayStart);
         BigDecimal remaining = limit.subtract(used).max(BigDecimal.ZERO).setScale(2, RoundingMode.UNNECESSARY);

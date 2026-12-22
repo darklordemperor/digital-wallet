@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.ledger.domain.exception.WalletFrozenException;
+import com.example.wallet.ledger.api.WalletFrozenException;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import java.math.BigDecimal;
 import java.util.UUID;

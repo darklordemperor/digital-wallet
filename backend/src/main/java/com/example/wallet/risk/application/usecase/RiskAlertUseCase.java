@@ -2,8 +2,8 @@ package com.example.wallet.risk.application.usecase;
 
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.application.usecase.ChangeWalletStatusUseCase;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.ledger.api.WalletStatusControl;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
 import com.example.wallet.risk.domain.model.RiskAlert;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
@@ -28,21 +28,21 @@ public class RiskAlertUseCase {
     private static final Duration VELOCITY_WINDOW = Duration.ofSeconds(60);
 
     private final RiskAlertRepository riskAlertRepository;
-    private final ChangeWalletStatusUseCase changeWalletStatusUseCase;
+    private final WalletStatusControl walletStatusControl;
     private final AuditLogRepository auditLogRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final BigDecimal defaultDailyLimit;
 
     public RiskAlertUseCase(
             RiskAlertRepository riskAlertRepository,
-            ChangeWalletStatusUseCase changeWalletStatusUseCase,
+            WalletStatusControl walletStatusControl,
             AuditLogRepository auditLogRepository,
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             @Value("${wallet.transfer.daily-limit:50000.00}") BigDecimal defaultDailyLimit) {
         this.riskAlertRepository = riskAlertRepository;
-        this.changeWalletStatusUseCase = changeWalletStatusUseCase;
+        this.walletStatusControl = walletStatusControl;
         this.auditLogRepository = auditLogRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.defaultDailyLimit = defaultDailyLimit;
     }
 
@@ -55,7 +55,7 @@ public class RiskAlertUseCase {
     public void evaluateTransfer(
             UUID senderUserId, UUID senderWalletId, UUID transferId, BigDecimal amount, Instant occurredAt) {
         BigDecimal effectiveLimit =
-                walletRepository.findDailyTransferLimit(senderWalletId).orElse(defaultDailyLimit);
+                walletAccounts.findDailyTransferLimit(senderWalletId).orElse(defaultDailyLimit);
         BigDecimal highThreshold = effectiveLimit.multiply(HIGH_AMOUNT_THRESHOLD);
         if (amount.compareTo(highThreshold) >= 0) {
             riskAlertRepository.insert(
@@ -107,7 +107,7 @@ public class RiskAlertUseCase {
         RiskAlert alert = riskAlertRepository
                 .findById(alertId)
                 .orElseThrow(() -> new ResourceNotFoundException("RISK_ALERT_NOT_FOUND", "Risk alert not found."));
-        changeWalletStatusUseCase.execute(
+        walletStatusControl.changeStatus(
                 adminUserId, alert.walletId(), "FROZEN", "Frozen via risk alert " + alert.ruleCode(), requestId);
         RiskAlert resolved = riskAlertRepository.resolve(alertId, "ACTIONED", adminUserId);
         auditLogRepository.insert(

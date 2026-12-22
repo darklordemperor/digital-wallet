@@ -1,4 +1,4 @@
-package com.example.wallet.ledger.domain.exception;
+package com.example.wallet.ledger.api;
 
 import com.example.wallet.shared.domain.exception.DomainException;
 

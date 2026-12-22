@@ -1,7 +1,7 @@
 package com.example.wallet.ledger.adapter.out.persistence;
 
+import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.math.BigDecimal;

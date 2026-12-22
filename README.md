@@ -119,7 +119,7 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 | --- | --- | --- |
 | `adapter.in.web` | Validate the HTTP request and pass the authenticated identity to the use case. | [TransferController](backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java) |
 | `application.usecase` | Coordinate business rules and transaction boundaries. Controllers call concrete use cases directly. | [TransferUseCase](backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java) |
-| `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/ledger/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/ledger/domain/exception/) |
+| `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/transfer/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/transfer/domain/exception/) |
 | `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/ledger/application/port/out/WalletRepository.java) |
 | `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/ledger/adapter/out/persistence/JdbcWalletRepository.java) |
 | `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) |

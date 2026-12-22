@@ -6,10 +6,10 @@ import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.exception.InvalidCredentialsException;
 import com.example.wallet.identity.domain.exception.MfaException;
 import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.exception.WalletFrozenException;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.LedgerPosting;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.ledger.api.WalletFrozenException;
 import com.example.wallet.notification.application.port.out.EmailSender;
 import com.example.wallet.payment.application.port.out.CardTopupIntentRepository;
 import com.example.wallet.payment.application.port.out.SavedCardRepository;
@@ -56,9 +56,9 @@ public class CardTopupUseCase {
 
     private final SecureRandom random = new SecureRandom();
     private final UserRepository userRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final TopupRepository topupRepository;
-    private final LedgerEntryRepository ledgerEntryRepository;
+    private final LedgerPosting ledgerPosting;
     private final AuditLogRepository auditLogRepository;
     private final SavedCardRepository savedCardRepository;
     private final CardTopupIntentRepository intentRepository;
@@ -70,9 +70,9 @@ public class CardTopupUseCase {
 
     public CardTopupUseCase(
             UserRepository userRepository,
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             TopupRepository topupRepository,
-            LedgerEntryRepository ledgerEntryRepository,
+            LedgerPosting ledgerPosting,
             AuditLogRepository auditLogRepository,
             SavedCardRepository savedCardRepository,
             CardTopupIntentRepository intentRepository,
@@ -82,9 +82,9 @@ public class CardTopupUseCase {
             Clock clock,
             @Value("${wallet.payment-gateway.webhook-secret}") String webhookSecret) {
         this.userRepository = userRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.topupRepository = topupRepository;
-        this.ledgerEntryRepository = ledgerEntryRepository;
+        this.ledgerPosting = ledgerPosting;
         this.auditLogRepository = auditLogRepository;
         this.savedCardRepository = savedCardRepository;
         this.intentRepository = intentRepository;
@@ -168,8 +168,8 @@ public class CardTopupUseCase {
         User user = userRepository
                 .findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
-        Wallet wallet = walletRepository
-                .findByUserIdForUpdate(userId)
+        Wallet wallet = walletAccounts
+                .lockByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
         if (!"ACTIVE".equals(wallet.status())) {
             throw new WalletFrozenException();
@@ -343,23 +343,18 @@ public class CardTopupUseCase {
             throw new InvalidInputException("Unsupported webhook event type: " + event.type());
         }
 
-        Wallet wallet = walletRepository
-                .findByUserIdForUpdate(intent.userId())
+        Wallet wallet = walletAccounts
+                .lockByUserId(intent.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
         if (!"ACTIVE".equals(wallet.status())) {
             CardTopupIntent failed = intentRepository.markFailed(intent.id(), event.eventId(), "Wallet is frozen.");
             return toView(failed, user.email(), wallet.balance());
         }
 
-        BigDecimal newBalance = wallet.balance().add(intent.amount());
-        Wallet updatedWallet = walletRepository.updateBalance(wallet.id(), newBalance);
-
         String topupKey = "card-" + intent.id();
         String topupHash = RequestHashUtil.sha256Hex("TOPUP|" + intent.amount().toPlainString());
         Topup topup = topupRepository.insert(wallet.id(), topupKey, topupHash, intent.amount());
-
-        ledgerEntryRepository.insert(
-                wallet.id(), null, "TOPUP", "CREDIT", intent.amount(), updatedWallet.balance(), "TOPUP", topup.id());
+        Wallet updatedWallet = ledgerPosting.postTopup(wallet, intent.amount(), topup.id());
 
         CardTopupIntent succeeded = intentRepository.markSucceeded(intent.id(), event.eventId(), topup.id());
 

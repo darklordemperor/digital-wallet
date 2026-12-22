@@ -414,7 +414,8 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 | 5 | `identity`, `recipient`, `payment` | Done |
 | 6 | `ledger`, `transfer` (with favorites and the daily limit) | Done |
 | 7 | `admin`; error responses to `config.web`; the old layer packages are gone | Done |
-| 7 | Allow access only through each module's `api` package | Open |
+| 7 | `ledger.api`: other modules use `ledger` only through it | Done |
+| 7 | `api` packages for the other modules | Open |
 
 **Notes for the next steps**
 - `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
@@ -430,6 +431,7 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 - `PurgeExpiredDataUseCase` is split: `transfer`, `identity` and `notification` each purge their own table with their own job, on the same `wallet.cleanup.*` settings. The batch loop is `shared` `BatchDelete`.
 - `admin` SQL joins `wallets`, `users`, `audit_logs`, `ledger_entries` and `transfers`, read-only. ArchUnit cannot see SQL joins across modules (admin queries, ledger history, receipts).
 - `GlobalExceptionHandler` and `ApiErrorCode` know every module, so they live in `config.web`.
+- `ledger.api` holds `WalletAccounts`, `LedgerPosting`, `WalletStatusControl`, `TransactionHistory` and `LedgerReconciliation`. `LedgerPosting` needs the caller's transaction (`MANDATORY`) and wallets locked in it; the compiler cannot check that a wallet is locked. The top-up, transfer or reversal row is now inserted before the balance changes; the transaction and lock order are the same.
 - `ApiErrorCodeCatalogTest` scans every `domain/exception` package, but lists `GlobalExceptionHandler`, `RateLimitFilter` and `SecurityConfig` by path. Update it when they move.
 
 **Checks (steps 1-3):** backend verify passed, 207 tests (199 before, 8 new boundary tests). PIT killed 168 of 186 (90%), the same per class as `main`. The boundary tests failed as expected on deliberate violations.
@@ -441,3 +443,5 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 **Checks (step 6):** backend verify passed, 231 tests (2 new boundary tests per module, and the purge tests split per module). PIT killed 169 of 193 (88%, minimum 85%): each of the three purge use cases now has the "log only if rows were deleted" branch that no test checks; it was in one class before.
 
 **Checks (step 7, `admin`):** backend verify passed, 233 tests (2 new boundary tests). PIT unchanged at 169 of 193 (88%).
+
+**Checks (step 7, `ledger.api`):** backend verify passed, 240 tests. PIT killed 176 of 200 (88%), including all 7 mutants of the new `LedgerPostingService`.

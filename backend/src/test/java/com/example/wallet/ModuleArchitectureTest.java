@@ -1,7 +1,9 @@
 package com.example.wallet;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static java.util.Map.entry;
@@ -41,6 +43,9 @@ class ModuleArchitectureTest {
     /** The composition root: it may use every module, and no module may use it. */
     private static final String CONFIG = ROOT + "config..";
 
+    /** Modules that other code may use only through their {@code api} package. */
+    private static final List<String> MODULES_WITH_API = List.of("ledger");
+
     private static JavaClasses importedClasses;
 
     @BeforeAll
@@ -79,6 +84,35 @@ class ModuleArchitectureTest {
                 .resideInAPackage(ROOT + module + "..")
                 .should()
                 .dependOnClassesThat(resideInAPackage(CONFIG))
+                .check(importedClasses);
+    }
+
+    static Stream<String> modulesWithApi() {
+        return MODULES_WITH_API.stream();
+    }
+
+    @ParameterizedTest
+    @MethodSource("modulesWithApi")
+    void moduleShouldOnlyBeUsedThroughItsApi(String module) {
+        noClasses()
+                .that()
+                .resideOutsideOfPackage(ROOT + module + "..")
+                .should()
+                .dependOnClassesThat(
+                        resideInAPackage(ROOT + module + "..").and(not(resideInAPackage(ROOT + module + ".api.."))))
+                .check(importedClasses);
+    }
+
+    /** An api that exposes an internal type would leak the module again. */
+    @ParameterizedTest
+    @MethodSource("modulesWithApi")
+    void apiShouldOnlyDependOnSharedAndJava(String module) {
+        classes()
+                .that()
+                .resideInAPackage(ROOT + module + ".api..")
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(ROOT + module + ".api..", ROOT + "shared..", "java..")
                 .check(importedClasses);
     }
 

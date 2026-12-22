@@ -2,8 +2,8 @@ package com.example.wallet.recipient.application.usecase;
 
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.recipient.application.port.out.PaymentAliasRepository;
 import com.example.wallet.recipient.domain.exception.InvalidRecipientException;
 import com.example.wallet.recipient.domain.exception.RecipientLimitException;
@@ -26,17 +26,17 @@ public class ManagePaymentAliasesUseCase {
     public static final int MAX_ALIASES_PER_WALLET = 5;
 
     private final PaymentAliasRepository paymentAliasRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final AuditLogRepository auditLogRepository;
     private final RecipientDirectory recipientDirectory;
 
     public ManagePaymentAliasesUseCase(
             PaymentAliasRepository paymentAliasRepository,
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             AuditLogRepository auditLogRepository,
             RecipientDirectory recipientDirectory) {
         this.paymentAliasRepository = paymentAliasRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.auditLogRepository = auditLogRepository;
         this.recipientDirectory = recipientDirectory;
     }
@@ -53,8 +53,8 @@ public class ManagePaymentAliasesUseCase {
         }
         RecipientRef ref = recipientDirectory.normalize(type, bankCode, value);
         // Lock the wallet so two concurrent links cannot both pass the per-wallet limit.
-        Wallet wallet = walletRepository
-                .findByUserIdForUpdate(userId)
+        Wallet wallet = walletAccounts
+                .lockByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
         if (paymentAliasRepository.countByWallet(wallet.id()) >= MAX_ALIASES_PER_WALLET) {
             throw new RecipientLimitException(
@@ -78,7 +78,7 @@ public class ManagePaymentAliasesUseCase {
     }
 
     private Wallet wallet(UUID userId) {
-        return walletRepository
+        return walletAccounts
                 .findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
     }

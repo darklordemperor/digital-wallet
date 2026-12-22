@@ -2,11 +2,10 @@ package com.example.wallet.reporting.application.usecase;
 
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.application.usecase.GetTransactionHistoryUseCase;
-import com.example.wallet.ledger.domain.model.TransactionItem;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.TransactionHistory;
+import com.example.wallet.ledger.api.TransactionItem;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.notification.application.port.out.NotificationRepository;
 import com.example.wallet.reporting.application.port.out.MonthlyStatementRepository;
 import com.example.wallet.reporting.application.port.out.MonthlySummaryRepository;
@@ -34,26 +33,26 @@ public class MonthlyStatementService {
 
     static final String NOTIFICATION_TYPE = "STATEMENT_READY";
 
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final UserRepository userRepository;
     private final MonthlySummaryRepository summaryRepository;
-    private final LedgerEntryRepository ledgerEntryRepository;
+    private final TransactionHistory transactionHistory;
     private final MonthlyStatementRepository statementRepository;
     private final NotificationRepository notificationRepository;
     private final Clock clock;
 
     public MonthlyStatementService(
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             UserRepository userRepository,
             MonthlySummaryRepository summaryRepository,
-            LedgerEntryRepository ledgerEntryRepository,
+            TransactionHistory transactionHistory,
             MonthlyStatementRepository statementRepository,
             NotificationRepository notificationRepository,
             Clock clock) {
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.userRepository = userRepository;
         this.summaryRepository = summaryRepository;
-        this.ledgerEntryRepository = ledgerEntryRepository;
+        this.transactionHistory = transactionHistory;
         this.statementRepository = statementRepository;
         this.notificationRepository = notificationRepository;
         this.clock = clock;
@@ -72,17 +71,12 @@ public class MonthlyStatementService {
         if (summary.entryCount() == 0) {
             return Optional.empty();
         }
-        Wallet wallet = walletRepository.findById(walletId).orElseThrow();
+        Wallet wallet = walletAccounts.findById(walletId).orElseThrow();
         User owner = userRepository.findById(wallet.userId()).orElseThrow();
         List<TransactionItem> items = new ArrayList<>();
         // The ledger query's upper bound is inclusive; stop one microsecond before the next month.
-        ledgerEntryRepository.streamTransactions(
-                walletId,
-                month.start(),
-                month.endExclusive().minus(1, ChronoUnit.MICROS),
-                null,
-                GetTransactionHistoryUseCase.MAX_EXPORT_ROWS,
-                items::add);
+        transactionHistory.exportWallet(
+                walletId, month.start(), month.endExclusive().minus(1, ChronoUnit.MICROS), items::add);
         return Optional.of(new StatementDraft(walletId, owner.id(), owner.email(), summary, items));
     }
 

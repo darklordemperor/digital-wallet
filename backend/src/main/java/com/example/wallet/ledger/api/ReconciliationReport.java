@@ -1,4 +1,4 @@
-package com.example.wallet.ledger.domain.model;
+package com.example.wallet.ledger.api;
 
 import java.math.BigDecimal;
 import java.time.Instant;

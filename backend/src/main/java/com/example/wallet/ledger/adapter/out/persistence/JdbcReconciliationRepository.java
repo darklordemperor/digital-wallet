@@ -1,7 +1,7 @@
 package com.example.wallet.ledger.adapter.out.persistence;
 
+import com.example.wallet.ledger.api.ReconciliationReport;
 import com.example.wallet.ledger.application.port.out.ReconciliationRepository;
-import com.example.wallet.ledger.domain.model.ReconciliationReport;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

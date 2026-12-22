@@ -2,11 +2,10 @@ package com.example.wallet.payment.application.usecase;
 
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.exception.WalletFrozenException;
-import com.example.wallet.ledger.domain.model.LedgerEntry;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.LedgerPosting;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.ledger.api.WalletFrozenException;
 import com.example.wallet.payment.application.port.out.TopupRepository;
 import com.example.wallet.payment.domain.model.Topup;
 import com.example.wallet.shared.application.observability.TrackExecutionTime;
@@ -23,21 +22,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TopupUseCase {
 
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final TopupRepository topupRepository;
-    private final LedgerEntryRepository ledgerEntryRepository;
+    private final LedgerPosting ledgerPosting;
     private final AuditLogRepository auditLogRepository;
     private final WalletMetrics walletMetrics;
 
     public TopupUseCase(
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             TopupRepository topupRepository,
-            LedgerEntryRepository ledgerEntryRepository,
+            LedgerPosting ledgerPosting,
             AuditLogRepository auditLogRepository,
             WalletMetrics walletMetrics) {
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.topupRepository = topupRepository;
-        this.ledgerEntryRepository = ledgerEntryRepository;
+        this.ledgerPosting = ledgerPosting;
         this.auditLogRepository = auditLogRepository;
         this.walletMetrics = walletMetrics;
     }
@@ -49,8 +48,8 @@ public class TopupUseCase {
         String trimmedKey = idempotencyKey.trim();
         String requestHash = RequestHashUtil.sha256Hex("TOPUP|" + amount.toPlainString());
 
-        Wallet wallet = walletRepository
-                .findByUserIdForUpdate(userId)
+        Wallet wallet = walletAccounts
+                .lockByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
 
         Optional<Topup> existing = topupRepository.findByWalletIdAndIdempotencyKey(wallet.id(), trimmedKey);
@@ -59,9 +58,8 @@ public class TopupUseCase {
             if (!previous.requestHash().equals(requestHash)) {
                 throw new IdempotencyKeyConflictException(trimmedKey);
             }
-            BigDecimal balanceAfter = ledgerEntryRepository
-                    .findByReferenceAndWalletId("TOPUP", previous.id(), wallet.id())
-                    .map(LedgerEntry::balanceAfter)
+            BigDecimal balanceAfter = ledgerPosting
+                    .findBalanceAfterTopup(previous.id(), wallet.id())
                     .orElse(wallet.balance());
             return new TopupResult(
                     previous.id(),
@@ -76,13 +74,8 @@ public class TopupUseCase {
             throw new WalletFrozenException();
         }
 
-        BigDecimal newBalance = wallet.balance().add(amount);
-        Wallet updatedWallet = walletRepository.updateBalance(wallet.id(), newBalance);
-
         Topup topup = topupRepository.insert(wallet.id(), trimmedKey, requestHash, amount);
-
-        ledgerEntryRepository.insert(
-                wallet.id(), null, "TOPUP", "CREDIT", amount, updatedWallet.balance(), "TOPUP", topup.id());
+        Wallet updatedWallet = ledgerPosting.postTopup(wallet, amount, topup.id());
 
         String metadataJson = "{\"walletId\":\"" + wallet.id()
                 + "\",\"amount\":\"" + amount.toPlainString()

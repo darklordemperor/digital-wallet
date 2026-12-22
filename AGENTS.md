@@ -25,7 +25,7 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
    - `<module>.application` (`usecase`, `port.out`): depends only on `domain` and Spring (`@Service`, `@Transactional`) — **no `adapter` or `config`**.
    - `<module>.adapter` (`in.web`, `in.kafka`, `out.persistence`, `out.messaging`) & `config`: outermost layer.
 2. Flow: `Controller -> UseCase -> port.out interface -> JDBC adapter -> PostgreSQL`.
-3. No input-port interfaces; controllers call use cases directly.
+3. No input-port interfaces; controllers call use cases directly. The exception is a module's `api` package (rule 7).
 4. All domain exceptions extend `DomainException` (which extends `RuntimeException`) so Spring transactions roll back cleanly.
 5. Never log passwords, raw JWTs, or raw refresh tokens.
 6. All API errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
@@ -33,6 +33,7 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
    - Modules: `shared` (outbox, events, metrics port, `AuthenticatedUser`, `RequestIdFilter`), `audit`, `ledger`, `identity`, `notification`, `recipient`, `payment`, `transfer`, `risk`, `scheduling`, `reporting`, `admin`. `config` is the composition root (security, rate limits, error responses): it may use every module, and no module may use it.
    - A module may use only the modules listed for it in `ModuleArchitectureTest.ALLOWED_DEPENDENCIES`, with no cycles.
    - Order, lowest first: `shared` → `audit` → `ledger` → `identity` → `notification`, `recipient` → `payment`, `transfer` → `scheduling`, `risk`, `reporting` → `admin`. A module may use only lower ones.
+   - Modules in `ModuleArchitectureTest.MODULES_WITH_API` (now `ledger`) may be used only through their `api` package: plain interfaces, records and exceptions, implemented inside the module. To move money, call `LedgerPosting`; it changes the balance and writes the ledger entries together.
    - Put every new class in a module. When moving a class, update the PIT class names in `backend/pom.xml`.
    - Kafka consumers read the event id with `shared.adapter.in.kafka.EventIds`, never from another module's consumer.
 

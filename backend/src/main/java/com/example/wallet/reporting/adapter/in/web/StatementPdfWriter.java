@@ -1,6 +1,6 @@
 package com.example.wallet.reporting.adapter.in.web;
 
-import com.example.wallet.ledger.domain.model.TransactionItem;
+import com.example.wallet.ledger.api.TransactionItem;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;

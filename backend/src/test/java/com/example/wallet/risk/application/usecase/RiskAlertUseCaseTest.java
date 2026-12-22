@@ -13,8 +13,8 @@ import static org.mockito.Mockito.never;
 
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.application.usecase.ChangeWalletStatusUseCase;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.ledger.api.WalletStatusControl;
 import com.example.wallet.risk.application.port.out.RiskAlertRepository;
 import com.example.wallet.risk.domain.model.RiskAlert;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
@@ -36,11 +36,11 @@ class RiskAlertUseCaseTest {
     private static final UUID TRANSFER_ID = UUID.randomUUID();
 
     private final RiskAlertRepository riskAlerts = mock(RiskAlertRepository.class);
-    private final WalletRepository wallets = mock(WalletRepository.class);
-    private final ChangeWalletStatusUseCase changeWalletStatus = mock(ChangeWalletStatusUseCase.class);
+    private final WalletAccounts wallets = mock(WalletAccounts.class);
+    private final WalletStatusControl walletStatusControl = mock(WalletStatusControl.class);
     private final AuditLogRepository auditLogs = mock(AuditLogRepository.class);
     private final RiskAlertUseCase useCase =
-            new RiskAlertUseCase(riskAlerts, changeWalletStatus, auditLogs, wallets, new BigDecimal("50000.00"));
+            new RiskAlertUseCase(riskAlerts, walletStatusControl, auditLogs, wallets, new BigDecimal("50000.00"));
 
     @BeforeEach
     void setUp() {
@@ -143,9 +143,9 @@ class RiskAlertUseCaseTest {
 
         assertThat(useCase.freezeFromAlert(adminId, alertId, "req")).isSameAs(resolved);
 
-        then(changeWalletStatus)
+        then(walletStatusControl)
                 .should()
-                .execute(eq(adminId), eq(WALLET_ID), eq("FROZEN"), contains("VELOCITY_BURST"), eq("req"));
+                .changeStatus(eq(adminId), eq(WALLET_ID), eq("FROZEN"), contains("VELOCITY_BURST"), eq("req"));
         ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
         then(auditLogs).should().insert(audit.capture());
         assertThat(audit.getValue().action()).isEqualTo("RISK_ALERT_ACTIONED");
@@ -160,7 +160,7 @@ class RiskAlertUseCaseTest {
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> useCase.freezeFromAlert(UUID.randomUUID(), alertId, "req"))
                 .isInstanceOf(ResourceNotFoundException.class);
-        then(changeWalletStatus).should(never()).execute(any(), any(), any(), any(), any());
+        then(walletStatusControl).should(never()).changeStatus(any(), any(), any(), any(), any());
     }
 
     private static RiskAlert alert(UUID id, String status) {

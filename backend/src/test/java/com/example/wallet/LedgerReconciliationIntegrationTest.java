@@ -1,13 +1,15 @@
 package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.api.LedgerPosting;
+import com.example.wallet.ledger.api.ReconciliationReport;
+import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
 import com.example.wallet.ledger.application.usecase.ReconcileLedgerUseCase;
-import com.example.wallet.ledger.domain.model.ReconciliationReport;
-import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
@@ -17,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.IllegalTransactionStateException;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -35,10 +38,27 @@ class LedgerReconciliationIntegrationTest {
     private WalletRepository walletRepository;
 
     @Autowired
+    private LedgerPosting ledgerPosting;
+
+    @Autowired
     private JdbcClient jdbcClient;
 
     @Autowired
     private MeterRegistry meterRegistry;
+
+    @Test
+    void postingWithoutATransactionShouldFailAndChangeNothing() {
+        User user = userRepository.insert("posting-" + UUID.randomUUID() + "@example.com", "hash", "Posting User");
+        Wallet wallet = walletRepository.insert(user.id());
+        BigDecimal amount = new BigDecimal("10.00");
+        UUID topupId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> ledgerPosting.postTopup(wallet, amount, topupId))
+                .isInstanceOf(IllegalTransactionStateException.class);
+
+        assertThat(walletRepository.findById(wallet.id()).orElseThrow().balance())
+                .isEqualByComparingTo("0.00");
+    }
 
     @Test
     void walletWhoseBalanceDriftsFromItsLedgerShouldBeReported() {

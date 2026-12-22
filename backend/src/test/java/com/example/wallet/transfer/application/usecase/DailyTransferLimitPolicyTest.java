@@ -8,7 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
-import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.shared.domain.exception.DomainException;
 import com.example.wallet.transfer.application.port.out.TransferRepository;
 import com.example.wallet.transfer.domain.exception.DailyTransferLimitExceededException;
@@ -30,12 +30,12 @@ class DailyTransferLimitPolicyTest {
     private static final UUID WALLET_ID = UUID.randomUUID();
 
     private final TransferRepository transferRepository = mock(TransferRepository.class);
-    private final WalletRepository walletRepository = mock(WalletRepository.class);
+    private final WalletAccounts walletAccounts = mock(WalletAccounts.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     @Test
     void statusShouldUseDefaultLimitAndBangkokDayBoundaries() {
-        given(walletRepository.findDailyTransferLimit(WALLET_ID)).willReturn(Optional.empty());
+        given(walletAccounts.findDailyTransferLimit(WALLET_ID)).willReturn(Optional.empty());
         given(transferRepository.sumOutgoingSince(WALLET_ID, BANGKOK_DAY_START)).willReturn(new BigDecimal("1200"));
 
         DailyLimitStatus status = policy("5000.00").status(WALLET_ID);
@@ -49,7 +49,7 @@ class DailyTransferLimitPolicyTest {
 
     @Test
     void customLimitShouldOverrideDefaultAndRemainingNeverGoesNegative() {
-        given(walletRepository.findDailyTransferLimit(WALLET_ID)).willReturn(Optional.of(new BigDecimal("1000.00")));
+        given(walletAccounts.findDailyTransferLimit(WALLET_ID)).willReturn(Optional.of(new BigDecimal("1000.00")));
         given(transferRepository.sumOutgoingSince(eq(WALLET_ID), any())).willReturn(new BigDecimal("1500.00"));
 
         DailyLimitStatus status = policy("5000.00").status(WALLET_ID);
@@ -61,7 +61,7 @@ class DailyTransferLimitPolicyTest {
 
     @Test
     void checkShouldAllowExactlyTheRemainingAmount() {
-        given(walletRepository.findDailyTransferLimit(WALLET_ID)).willReturn(Optional.empty());
+        given(walletAccounts.findDailyTransferLimit(WALLET_ID)).willReturn(Optional.empty());
         given(transferRepository.sumOutgoingSince(eq(WALLET_ID), any())).willReturn(new BigDecimal("4000.00"));
         DailyTransferLimitPolicy policy = policy("5000.00");
 
@@ -81,6 +81,6 @@ class DailyTransferLimitPolicyTest {
 
     private DailyTransferLimitPolicy policy(String defaultLimit) {
         return new DailyTransferLimitPolicy(
-                transferRepository, walletRepository, clock, new BigDecimal(defaultLimit), "Asia/Bangkok");
+                transferRepository, walletAccounts, clock, new BigDecimal(defaultLimit), "Asia/Bangkok");
     }
 }

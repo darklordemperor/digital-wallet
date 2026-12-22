@@ -8,8 +8,8 @@ import com.example.wallet.identity.application.port.out.TokenService;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.exception.EmailAlreadyExistsException;
 import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RegisterUseCase {
 
     private final UserRepository userRepository;
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuditLogRepository auditLogRepository;
     private final PasswordHasher passwordHasher;
@@ -29,14 +29,14 @@ public class RegisterUseCase {
 
     public RegisterUseCase(
             UserRepository userRepository,
-            WalletRepository walletRepository,
+            WalletAccounts walletAccounts,
             RefreshTokenRepository refreshTokenRepository,
             AuditLogRepository auditLogRepository,
             PasswordHasher passwordHasher,
             TokenService tokenService,
             Clock clock) {
         this.userRepository = userRepository;
-        this.walletRepository = walletRepository;
+        this.walletAccounts = walletAccounts;
         this.refreshTokenRepository = refreshTokenRepository;
         this.auditLogRepository = auditLogRepository;
         this.passwordHasher = passwordHasher;
@@ -53,7 +53,7 @@ public class RegisterUseCase {
 
         String passwordHash = passwordHasher.hash(rawPassword);
         User user = userRepository.insert(normalizedEmail, passwordHash, fullName.trim());
-        Wallet wallet = walletRepository.insert(user.id());
+        Wallet wallet = walletAccounts.open(user.id());
 
         String accessToken = tokenService.generateAccessToken(user);
         String rawRefreshToken = tokenService.generateRefreshToken();

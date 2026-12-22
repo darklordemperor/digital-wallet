@@ -6,10 +6,10 @@ import com.example.wallet.admin.domain.model.AdminWalletView;
 import com.example.wallet.audit.application.usecase.AuditChainUseCase;
 import com.example.wallet.audit.domain.model.AuditChainVerification;
 import com.example.wallet.audit.domain.model.AuditLogView;
-import com.example.wallet.ledger.application.usecase.ChangeWalletStatusUseCase;
-import com.example.wallet.ledger.application.usecase.ReconcileLedgerUseCase;
-import com.example.wallet.ledger.domain.model.ReconciliationReport;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.LedgerReconciliation;
+import com.example.wallet.ledger.api.ReconciliationReport;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletStatusControl;
 import com.example.wallet.payment.application.usecase.CardTopupUseCase;
 import com.example.wallet.payment.domain.model.WebhookDelivery;
 import com.example.wallet.reporting.application.usecase.MonthlySummaryCache;
@@ -63,10 +63,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private final AdminQueryUseCase adminQueryUseCase;
-    private final ChangeWalletStatusUseCase changeWalletStatusUseCase;
+    private final WalletStatusControl walletStatusControl;
 
     private final DailyLimitUseCase dailyLimitUseCase;
-    private final ReconcileLedgerUseCase reconcileLedgerUseCase;
+    private final LedgerReconciliation ledgerReconciliation;
     private final ReverseTransferUseCase reverseTransferUseCase;
     private final CardTopupUseCase cardTopupUseCase;
     private final RiskAlertUseCase riskAlertUseCase;
@@ -75,18 +75,18 @@ public class AdminController {
 
     public AdminController(
             AdminQueryUseCase adminQueryUseCase,
-            ChangeWalletStatusUseCase changeWalletStatusUseCase,
+            WalletStatusControl walletStatusControl,
             DailyLimitUseCase dailyLimitUseCase,
-            ReconcileLedgerUseCase reconcileLedgerUseCase,
+            LedgerReconciliation ledgerReconciliation,
             ReverseTransferUseCase reverseTransferUseCase,
             CardTopupUseCase cardTopupUseCase,
             RiskAlertUseCase riskAlertUseCase,
             AuditChainUseCase auditChainUseCase,
             MonthlySummaryCache monthlySummaryCache) {
         this.reverseTransferUseCase = reverseTransferUseCase;
-        this.reconcileLedgerUseCase = reconcileLedgerUseCase;
+        this.ledgerReconciliation = ledgerReconciliation;
         this.adminQueryUseCase = adminQueryUseCase;
-        this.changeWalletStatusUseCase = changeWalletStatusUseCase;
+        this.walletStatusControl = walletStatusControl;
         this.dailyLimitUseCase = dailyLimitUseCase;
         this.cardTopupUseCase = cardTopupUseCase;
         this.riskAlertUseCase = riskAlertUseCase;
@@ -127,7 +127,7 @@ public class AdminController {
     @PostMapping("/reconciliation")
     @Operation(summary = "Run the ledger reconciliation now (read-only) and return the report")
     public ReconciliationReport runReconciliation() {
-        return reconcileLedgerUseCase.run();
+        return ledgerReconciliation.run();
     }
 
     @PutMapping("/wallets/{walletId}/daily-limit")
@@ -165,7 +165,7 @@ public class AdminController {
             @PathVariable UUID walletId,
             @Valid @RequestBody ChangeStatusRequest request) {
         String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
-        Wallet wallet = changeWalletStatusUseCase.execute(
+        Wallet wallet = walletStatusControl.changeStatus(
                 admin.userId(), walletId, request.status(), request.reason().trim(), requestId);
         return new WalletStatusResponse(wallet.id(), wallet.status(), wallet.updatedAt());
     }

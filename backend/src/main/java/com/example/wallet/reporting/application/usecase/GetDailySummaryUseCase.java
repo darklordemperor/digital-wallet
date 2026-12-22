@@ -1,7 +1,7 @@
 package com.example.wallet.reporting.application.usecase;
 
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.reporting.application.port.out.DailySummaryRepository;
 import com.example.wallet.reporting.domain.model.DailySummaryPoint;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
@@ -21,20 +21,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class GetDailySummaryUseCase {
 
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final DailySummaryRepository dailySummaryRepository;
     private final Clock clock;
 
     public GetDailySummaryUseCase(
-            WalletRepository walletRepository, DailySummaryRepository dailySummaryRepository, Clock clock) {
-        this.walletRepository = walletRepository;
+            WalletAccounts walletAccounts, DailySummaryRepository dailySummaryRepository, Clock clock) {
+        this.walletAccounts = walletAccounts;
         this.dailySummaryRepository = dailySummaryRepository;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<DailySummaryPoint> execute(UUID userId, int days) {
-        Wallet wallet = walletRepository
+        Wallet wallet = walletAccounts
                 .findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
 

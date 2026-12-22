@@ -2,8 +2,8 @@ package com.example.wallet.transfer.application.usecase;
 
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.Wallet;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
 import com.example.wallet.shared.application.usecase.JsonText;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
@@ -20,20 +20,20 @@ public class DailyLimitUseCase {
 
     private static final BigDecimal MAX_LIMIT = new BigDecimal("10000000.00");
 
-    private final WalletRepository walletRepository;
+    private final WalletAccounts walletAccounts;
     private final AuditLogRepository auditLogRepository;
     private final DailyTransferLimitPolicy policy;
 
     public DailyLimitUseCase(
-            WalletRepository walletRepository, AuditLogRepository auditLogRepository, DailyTransferLimitPolicy policy) {
-        this.walletRepository = walletRepository;
+            WalletAccounts walletAccounts, AuditLogRepository auditLogRepository, DailyTransferLimitPolicy policy) {
+        this.walletAccounts = walletAccounts;
         this.auditLogRepository = auditLogRepository;
         this.policy = policy;
     }
 
     @Transactional(readOnly = true)
     public DailyLimitStatus forUser(UUID userId) {
-        Wallet wallet = walletRepository
+        Wallet wallet = walletAccounts
                 .findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
         return policy.status(wallet.id());
@@ -52,11 +52,11 @@ public class DailyLimitUseCase {
                 throw new InvalidInputException("dailyLimit must be between 0.01 and " + MAX_LIMIT.toPlainString());
             }
         }
-        walletRepository
-                .findByIdForUpdate(walletId)
+        walletAccounts
+                .lock(walletId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
-        Optional<BigDecimal> previous = walletRepository.findDailyTransferLimit(walletId);
-        walletRepository.updateDailyTransferLimit(walletId, limit);
+        Optional<BigDecimal> previous = walletAccounts.findDailyTransferLimit(walletId);
+        walletAccounts.updateDailyTransferLimit(walletId, limit);
 
         String metadata = "{\"from\":" + json(previous.orElse(null)) + ",\"to\":" + json(limit) + ",\"reason\":\""
                 + JsonText.escape(reason) + "\"}";

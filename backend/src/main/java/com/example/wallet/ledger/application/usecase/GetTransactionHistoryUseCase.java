@@ -1,9 +1,10 @@
 package com.example.wallet.ledger.application.usecase;
 
+import com.example.wallet.ledger.api.TransactionHistory;
+import com.example.wallet.ledger.api.TransactionItem;
+import com.example.wallet.ledger.api.Wallet;
 import com.example.wallet.ledger.application.port.out.LedgerEntryRepository;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
-import com.example.wallet.ledger.domain.model.TransactionItem;
-import com.example.wallet.ledger.domain.model.Wallet;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.CursorPage;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class GetTransactionHistoryUseCase {
+public class GetTransactionHistoryUseCase implements TransactionHistory {
 
     private static final Set<String> ALLOWED_TYPES =
             Set.of("TOPUP", "TRANSFER_IN", "TRANSFER_OUT", "REVERSAL_IN", "REVERSAL_OUT");
@@ -32,9 +33,6 @@ public class GetTransactionHistoryUseCase {
         this.walletRepository = walletRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
     }
-
-    /** Upper bound for one CSV export, so a single request cannot stream an unbounded ledger. */
-    public static final int MAX_EXPORT_ROWS = 50_000;
 
     @Transactional(readOnly = true)
     public PagedResult<TransactionItem> execute(
@@ -65,6 +63,7 @@ public class GetTransactionHistoryUseCase {
      * Streams the same rows as {@link #execute} (all pages, newest first, capped at {@link #MAX_EXPORT_ROWS}).
      * Validation runs before the first row reaches {@code consumer}.
      */
+    @Override
     @Transactional(readOnly = true)
     public int export(UUID userId, Instant from, Instant to, String rawType, Consumer<TransactionItem> consumer) {
         String normalizedType = normalizeType(rawType);
@@ -74,6 +73,12 @@ public class GetTransactionHistoryUseCase {
         Wallet wallet = findWallet(userId);
         return ledgerEntryRepository.streamTransactions(
                 wallet.id(), from, to, normalizedType, MAX_EXPORT_ROWS, consumer);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int exportWallet(UUID walletId, Instant from, Instant to, Consumer<TransactionItem> consumer) {
+        return ledgerEntryRepository.streamTransactions(walletId, from, to, null, MAX_EXPORT_ROWS, consumer);
     }
 
     private Wallet findWallet(UUID userId) {

@@ -1,7 +1,7 @@
 package com.example.wallet.ledger.adapter.in.web;
 
+import com.example.wallet.ledger.api.TransactionItem;
 import com.example.wallet.ledger.application.usecase.GetTransactionHistoryUseCase;
-import com.example.wallet.ledger.domain.model.TransactionItem;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import com.example.wallet.shared.domain.model.CursorPage;
 import com.example.wallet.shared.domain.model.PagedResult;
