@@ -321,7 +321,7 @@
 								<param>com.example.wallet.application.usecase.TopupUseCase</param>
 								<param>com.example.wallet.application.usecase.DailyTransferLimitPolicy</param>
 								<param>com.example.wallet.application.usecase.StepUpPolicy</param>
-								<param>com.example.wallet.application.usecase.RiskAlertUseCase</param>
+								<param>com.example.wallet.risk.application.usecase.RiskAlertUseCase</param>
 								<param>com.example.wallet.application.usecase.RefreshTokenUseCase</param>
 								<param>com.example.wallet.application.usecase.PurgeExpiredDataUseCase*</param>
 								<param>com.example.wallet.domain.model.DailyLimitStatus</param>
@@ -337,6 +337,7 @@
 								<param>com.example.wallet.shared.*</param>
 								<param>com.example.wallet.audit.*</param>
 								<param>com.example.wallet.notification.*</param>
+								<param>com.example.wallet.risk.*</param>
 							</targetTests>
 							<!--
 								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence

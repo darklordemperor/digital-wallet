@@ -9,6 +9,8 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.wallet.application.port.out.UserRepository;
+import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.domain.model.User;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -31,15 +33,17 @@ class ModuleArchitectureTest {
     private static final Map<String, List<String>> ALLOWED_DEPENDENCIES = Map.of(
             "shared", List.of(),
             "audit", List.of("shared"),
-            "notification", List.of("shared", "audit"));
+            "notification", List.of("shared", "audit"),
+            "risk", List.of("shared", "audit"));
 
     private static final String[] LEGACY_PACKAGES = {
         ROOT + "domain..", ROOT + "application..", ROOT + "adapter..", ROOT + "config.."
     };
 
-    /** Legacy classes a module may still use. Remove the entry when they move into the identity module. */
-    private static final Map<String, Set<Class<?>>> TEMPORARY_LEGACY_DEPENDENCIES =
-            Map.of("notification", Set.of(User.class, UserRepository.class));
+    /** Legacy classes a module may still use: users until identity moves, wallets until ledger moves. */
+    private static final Map<String, Set<Class<?>>> TEMPORARY_LEGACY_DEPENDENCIES = Map.of(
+            "notification", Set.of(User.class, UserRepository.class),
+            "risk", Set.of(WalletRepository.class, ChangeWalletStatusUseCase.class));
 
     private static JavaClasses importedClasses;
 

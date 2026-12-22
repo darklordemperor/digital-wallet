@@ -1,6 +1,6 @@
-package com.example.wallet.adapter.in.kafka;
+package com.example.wallet.risk.adapter.in.kafka;
 
-import com.example.wallet.application.usecase.RiskAlertUseCase;
+import com.example.wallet.risk.application.usecase.RiskAlertUseCase;
 import com.example.wallet.shared.adapter.in.kafka.EventIds;
 import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
 import com.example.wallet.shared.application.port.out.ProcessedEventRepository;

@@ -1,4 +1,4 @@
-package com.example.wallet.application.usecase;
+package com.example.wallet.risk.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,11 +11,12 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import com.example.wallet.application.port.out.RiskAlertRepository;
 import com.example.wallet.application.port.out.WalletRepository;
+import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.model.RiskAlert;
+import com.example.wallet.risk.application.port.out.RiskAlertRepository;
+import com.example.wallet.risk.domain.model.RiskAlert;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.math.BigDecimal;

@@ -1,6 +1,6 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.risk.application.port.out;
 
-import com.example.wallet.domain.model.RiskAlert;
+import com.example.wallet.risk.domain.model.RiskAlert;
 import com.example.wallet.shared.domain.model.PagedResult;
 import java.time.Instant;
 import java.util.Optional;
