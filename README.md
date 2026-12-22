@@ -114,7 +114,7 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 
 ### Spring Boot modular monolith
 
-![Spring Boot package map showing inbound and outbound adapters, use cases, ports, configuration and plain Java domain types](docs/architecture/spring-boot.svg)
+![Twelve backend modules in dependency order, each used only through its api package, with config wiring them and one database behind them](docs/architecture/spring-boot.svg)
 
 | Package | Responsibility | Source example |
 | --- | --- | --- |
