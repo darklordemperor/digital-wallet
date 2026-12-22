@@ -1,5 +1,7 @@
 package com.example.wallet.domain.exception;
 
+import com.example.wallet.shared.domain.exception.DomainException;
+
 public class InvalidRecipientException extends DomainException {
 
     public InvalidRecipientException(String message) {

@@ -2,9 +2,9 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.DailySummaryRepository;
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.model.DailySummaryPoint;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;

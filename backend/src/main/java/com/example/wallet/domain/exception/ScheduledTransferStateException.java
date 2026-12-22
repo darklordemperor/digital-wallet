@@ -1,5 +1,7 @@
 package com.example.wallet.domain.exception;
 
+import com.example.wallet.shared.domain.exception.DomainException;
+
 /** A scheduled-transfer request that is not allowed in the schedule's current state (422). */
 public class ScheduledTransferStateException extends DomainException {
 

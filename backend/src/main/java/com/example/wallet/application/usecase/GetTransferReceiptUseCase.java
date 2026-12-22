@@ -1,9 +1,9 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.TransferReceiptRepository;
-import com.example.wallet.domain.exception.ResourceNotFoundException;
-import com.example.wallet.domain.model.NameMasking;
 import com.example.wallet.domain.model.TransferReceiptRow;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.shared.domain.model.NameMasking;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Locale;

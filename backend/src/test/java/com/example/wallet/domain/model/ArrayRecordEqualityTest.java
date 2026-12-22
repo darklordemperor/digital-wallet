@@ -2,6 +2,7 @@ package com.example.wallet.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.wallet.audit.domain.model.AuditChainRow;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.YearMonth;

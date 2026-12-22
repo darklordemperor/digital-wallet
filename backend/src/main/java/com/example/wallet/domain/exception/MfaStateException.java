@@ -1,5 +1,7 @@
 package com.example.wallet.domain.exception;
 
+import com.example.wallet.shared.domain.exception.DomainException;
+
 /** 422: the requested 2FA change does not fit the current state (e.g. enabling twice). */
 public class MfaStateException extends DomainException {
 

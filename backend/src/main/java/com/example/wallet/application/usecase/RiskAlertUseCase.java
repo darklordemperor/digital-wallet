@@ -1,12 +1,12 @@
 package com.example.wallet.application.usecase;
 
-import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.RiskAlertRepository;
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.domain.exception.ResourceNotFoundException;
-import com.example.wallet.domain.model.AuditLog;
-import com.example.wallet.domain.model.PagedResult;
+import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.domain.model.RiskAlert;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.shared.domain.model.PagedResult;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;

@@ -1,7 +1,7 @@
 package com.example.wallet.adapter.in.scheduling;
 
 import com.example.wallet.adapter.in.batch.StatementJobRunner;
-import com.example.wallet.domain.model.BangkokMonth;
+import com.example.wallet.shared.domain.model.BangkokMonth;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;

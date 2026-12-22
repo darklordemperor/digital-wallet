@@ -2,7 +2,7 @@ package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.CardTopupUseCase;
 import com.example.wallet.config.RequestIdFilter;
-import com.example.wallet.domain.exception.InvalidInputException;
+import com.example.wallet.shared.domain.exception.InvalidInputException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.MDC;

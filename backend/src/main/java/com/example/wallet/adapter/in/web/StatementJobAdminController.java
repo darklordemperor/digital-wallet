@@ -2,10 +2,10 @@ package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.adapter.in.batch.MonthlyStatementJobConfig;
 import com.example.wallet.adapter.in.batch.StatementJobRunner;
-import com.example.wallet.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.config.RequestIdFilter;
-import com.example.wallet.domain.model.AuditLog;
-import com.example.wallet.domain.model.AuthenticatedUser;
+import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.nio.charset.StandardCharsets;

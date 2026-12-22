@@ -1,7 +1,7 @@
 package com.example.wallet.application.port.out;
 
-import com.example.wallet.domain.model.AuthenticatedUser;
 import com.example.wallet.domain.model.User;
+import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import java.util.Optional;
 
 public interface TokenService {

@@ -1,10 +1,10 @@
 package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.AdminQueryRepository;
+import com.example.wallet.audit.domain.model.AuditLogView;
 import com.example.wallet.domain.model.AdminTransactionView;
 import com.example.wallet.domain.model.AdminWalletView;
-import com.example.wallet.domain.model.AuditLogView;
-import com.example.wallet.domain.model.PagedResult;
+import com.example.wallet.shared.domain.model.PagedResult;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;

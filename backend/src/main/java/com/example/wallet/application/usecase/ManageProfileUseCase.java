@@ -1,11 +1,11 @@
 package com.example.wallet.application.usecase;
 
-import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.UserRepository;
-import com.example.wallet.domain.exception.InvalidInputException;
-import com.example.wallet.domain.exception.ResourceNotFoundException;
-import com.example.wallet.domain.model.AuditLog;
+import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.domain.model.UserProfile;
+import com.example.wallet.shared.domain.exception.InvalidInputException;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;

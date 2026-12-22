@@ -2,7 +2,7 @@ package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.adapter.out.messaging.OutboxCleanupJob;
+import com.example.wallet.shared.adapter.out.messaging.OutboxCleanupJob;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;

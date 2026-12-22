@@ -1,5 +1,6 @@
 package com.example.wallet.config;
 
+import com.example.wallet.shared.config.TraceContextCodec;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

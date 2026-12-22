@@ -8,9 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.wallet.adapter.in.kafka.RiskAlertConsumer;
-import com.example.wallet.adapter.out.messaging.OutboxEventPublisher;
-import com.example.wallet.config.KafkaConfig;
 import com.example.wallet.domain.model.WebhookSignature;
+import com.example.wallet.shared.adapter.out.messaging.OutboxEventPublisher;
+import com.example.wallet.shared.config.KafkaConfig;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.YearMonth;

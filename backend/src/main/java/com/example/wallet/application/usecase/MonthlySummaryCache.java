@@ -1,8 +1,8 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.MonthlySummaryRepository;
-import com.example.wallet.domain.model.BangkokMonth;
 import com.example.wallet.domain.model.MonthlySummary;
+import com.example.wallet.shared.domain.model.BangkokMonth;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.cache.annotation.CacheEvict;

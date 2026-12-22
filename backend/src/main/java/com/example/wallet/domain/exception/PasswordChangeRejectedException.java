@@ -1,5 +1,7 @@
 package com.example.wallet.domain.exception;
 
+import com.example.wallet.shared.domain.exception.DomainException;
+
 /** 422 rather than 401: a wrong current password must not look like an expired session to the client. */
 public class PasswordChangeRejectedException extends DomainException {
 

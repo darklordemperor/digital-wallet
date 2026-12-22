@@ -1,18 +1,19 @@
 package com.example.wallet.application.usecase;
 
-import com.example.wallet.application.observability.TrackExecutionTime;
-import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.LedgerEntryRepository;
 import com.example.wallet.application.port.out.TopupRepository;
-import com.example.wallet.application.port.out.WalletMetrics;
 import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.domain.exception.IdempotencyKeyConflictException;
-import com.example.wallet.domain.exception.ResourceNotFoundException;
+import com.example.wallet.audit.application.port.out.AuditLogRepository;
+import com.example.wallet.audit.domain.model.AuditLog;
 import com.example.wallet.domain.exception.WalletFrozenException;
-import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.LedgerEntry;
 import com.example.wallet.domain.model.Topup;
 import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.shared.application.observability.TrackExecutionTime;
+import com.example.wallet.shared.application.port.out.WalletMetrics;
+import com.example.wallet.shared.application.usecase.RequestHashUtil;
+import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;

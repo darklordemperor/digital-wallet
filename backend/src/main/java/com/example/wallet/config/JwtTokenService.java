@@ -1,8 +1,8 @@
 package com.example.wallet.config;
 
 import com.example.wallet.application.port.out.TokenService;
-import com.example.wallet.domain.model.AuthenticatedUser;
 import com.example.wallet.domain.model.User;
+import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;

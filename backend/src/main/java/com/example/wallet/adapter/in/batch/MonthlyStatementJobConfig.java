@@ -2,8 +2,8 @@ package com.example.wallet.adapter.in.batch;
 
 import com.example.wallet.adapter.in.web.StatementPdfWriter;
 import com.example.wallet.application.usecase.MonthlyStatementService;
-import com.example.wallet.domain.model.BangkokMonth;
 import com.example.wallet.domain.model.MonthlyStatement;
+import com.example.wallet.shared.domain.model.BangkokMonth;
 import java.time.YearMonth;
 import java.util.Map;
 import java.util.UUID;

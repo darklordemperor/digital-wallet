@@ -1,8 +1,8 @@
 package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.ReconciliationRepository;
-import com.example.wallet.application.port.out.WalletMetrics;
 import com.example.wallet.domain.model.ReconciliationReport;
+import com.example.wallet.shared.application.port.out.WalletMetrics;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
