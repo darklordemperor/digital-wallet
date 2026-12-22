@@ -2,6 +2,8 @@ package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.domain.model.Wallet;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -17,8 +19,11 @@ public class JdbcWalletRepository implements WalletRepository {
 
     private final JdbcClient jdbcClient;
 
-    public JdbcWalletRepository(JdbcClient jdbcClient) {
+    private final ObservationRegistry observations;
+
+    public JdbcWalletRepository(JdbcClient jdbcClient, ObservationRegistry observations) {
         this.jdbcClient = jdbcClient;
+        this.observations = observations;
     }
 
     @Override
@@ -63,6 +68,11 @@ public class JdbcWalletRepository implements WalletRepository {
 
     @Override
     public List<Wallet> findByIdsInOrderForUpdate(UUID firstWalletId, UUID secondWalletId) {
+        return Observation.createNotStarted("wallet.db.lock", observations)
+                .observe(() -> lockWallets(firstWalletId, secondWalletId));
+    }
+
+    private List<Wallet> lockWallets(UUID firstWalletId, UUID secondWalletId) {
         return jdbcClient
                 .sql("""
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
@@ -79,6 +89,11 @@ public class JdbcWalletRepository implements WalletRepository {
 
     @Override
     public Wallet updateBalance(UUID walletId, BigDecimal newBalance) {
+        return Observation.createNotStarted("wallet.db.balance", observations)
+                .observe(() -> writeBalance(walletId, newBalance));
+    }
+
+    private Wallet writeBalance(UUID walletId, BigDecimal newBalance) {
         return jdbcClient
                 .sql("""
                         UPDATE wallets

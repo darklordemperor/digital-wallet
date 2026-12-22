@@ -13,6 +13,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 /** Stores a "money received" notification for the recipient and pushes it live over SSE. */
 @Component
 public class TransferNotificationConsumer {
+    private static final Logger log = LoggerFactory.getLogger(TransferNotificationConsumer.class);
 
     static final String CONSUMER_GROUP = "wallet-notification-group";
 
@@ -43,6 +46,7 @@ public class TransferNotificationConsumer {
     @KafkaListener(topics = KafkaConfig.TRANSFER_COMPLETED_TOPIC, groupId = CONSUMER_GROUP)
     @Transactional
     public void onTransferCompleted(ConsumerRecord<String, String> record) {
+        log.info("Processing transfer notification from {}", record.topic());
         TransferCompletedEvent event = objectMapper.readValue(record.value(), TransferCompletedEvent.class);
         UUID eventId = resolveEventId(record, event.transferId());
 

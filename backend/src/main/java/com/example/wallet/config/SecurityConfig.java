@@ -135,6 +135,7 @@ public class SecurityConfig {
                 + "\"instance\":\"" + escapeJson(request.getRequestURI()) + "\","
                 + "\"code\":\"" + code + "\""
                 + requestIdField
+                + TraceIdResponseFilter.problemField(response)
                 + "}";
         response.getWriter().write(body);
     }

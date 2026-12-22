@@ -410,6 +410,11 @@ public class GlobalExceptionHandler {
         if (requestId != null) {
             detail.setProperty("requestId", requestId);
         }
+        // Set by Micrometer Tracing for the server span; links the error to its distributed trace.
+        String traceId = MDC.get("traceId");
+        if (traceId != null && !traceId.isBlank()) {
+            detail.setProperty("traceId", traceId);
+        }
         return detail;
     }
 }

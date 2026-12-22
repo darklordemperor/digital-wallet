@@ -1,6 +1,7 @@
 package com.example.wallet.adapter.out.persistence;
 
 import com.example.wallet.application.port.out.OutboxEventRepository;
+import com.example.wallet.config.TraceContextCodec;
 import com.example.wallet.domain.model.OutboxEvent;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,24 +17,27 @@ import org.springframework.stereotype.Repository;
 public class JdbcOutboxEventRepository implements OutboxEventRepository {
 
     private final JdbcClient jdbcClient;
+    private final TraceContextCodec traceContextCodec;
 
-    public JdbcOutboxEventRepository(JdbcClient jdbcClient) {
+    public JdbcOutboxEventRepository(JdbcClient jdbcClient, TraceContextCodec traceContextCodec) {
         this.jdbcClient = jdbcClient;
+        this.traceContextCodec = traceContextCodec;
     }
 
     @Override
     public OutboxEvent insert(String aggregateType, UUID aggregateId, String eventType, String payloadJson) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload)
-                        VALUES (:aggregateType, :aggregateId, :eventType, CAST(:payload AS jsonb))
+                        INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload, trace_parent)
+                        VALUES (:aggregateType, :aggregateId, :eventType, CAST(:payload AS jsonb), :traceParent)
                         RETURNING id, aggregate_type, aggregate_id, event_type, payload::text,
-                                  published_at, created_at
+                                  published_at, created_at, trace_parent
                         """)
                 .param("aggregateType", aggregateType)
                 .param("aggregateId", aggregateId)
                 .param("eventType", eventType)
                 .param("payload", payloadJson)
+                .param("traceParent", traceContextCodec.currentTraceParent())
                 .query(this::mapOutboxEvent)
                 .single();
     }
@@ -43,7 +47,7 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
         return jdbcClient
                 .sql("""
                         SELECT id, aggregate_type, aggregate_id, event_type, payload::text,
-                               published_at, created_at
+                               published_at, created_at, trace_parent
                         FROM outbox_events
                         WHERE published_at IS NULL
                         ORDER BY created_at ASC
@@ -93,6 +97,7 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
                 rs.getString("event_type"),
                 rs.getString("payload"),
                 publishedAt != null ? publishedAt.toInstant() : null,
-                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                rs.getString("trace_parent"));
     }
 }

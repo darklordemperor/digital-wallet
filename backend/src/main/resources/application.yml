@@ -37,6 +37,9 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      # Consumers join the trace carried in the record's traceparent header (written by OutboxEventPublisher).
+      observation-enabled: true
 
 server:
   port: ${SERVER_PORT:8080}
@@ -56,6 +59,23 @@ springdoc:
     enabled: false
 
 management:
+  tracing:
+    sampling:
+      # Share of requests traced end to end (HTTP -> outbox -> Kafka consumers). Lower it under heavy load.
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+    export:
+      # Off unless a collector is running (docker compose --profile observability starts Jaeger on :16686).
+      enabled: ${TRACING_EXPORT_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        # Metrics stay on Prometheus scraping; the OpenTelemetry starter would otherwise also push them via OTLP.
+        enabled: false
   health:
     redis:
       # Only meaningful with wallet.rate-limit.store=redis; otherwise Redis is not expected to be running.

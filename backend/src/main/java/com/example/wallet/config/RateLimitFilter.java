@@ -99,6 +99,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 + "\"instance\":\"" + escapeJson(request.getRequestURI()) + "\","
                 + "\"code\":\"RATE_LIMITED\""
                 + requestIdField
+                + TraceIdResponseFilter.problemField(response)
                 + "}";
         response.getWriter().write(body);
     }

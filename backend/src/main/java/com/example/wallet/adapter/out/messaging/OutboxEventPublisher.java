@@ -1,6 +1,7 @@
 package com.example.wallet.adapter.out.messaging;
 
 import com.example.wallet.application.port.out.OutboxEventRepository;
+import com.example.wallet.config.TraceContextCodec;
 import com.example.wallet.domain.model.OutboxEvent;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -23,11 +24,15 @@ public class OutboxEventPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
     private final KafkaTemplate<String, String> kafkaTemplate;
+    private final TraceContextCodec traceContextCodec;
 
     public OutboxEventPublisher(
-            OutboxEventRepository outboxEventRepository, KafkaTemplate<String, String> kafkaTemplate) {
+            OutboxEventRepository outboxEventRepository,
+            KafkaTemplate<String, String> kafkaTemplate,
+            TraceContextCodec traceContextCodec) {
         this.outboxEventRepository = outboxEventRepository;
         this.kafkaTemplate = kafkaTemplate;
+        this.traceContextCodec = traceContextCodec;
     }
 
     @Scheduled(fixedDelayString = "${wallet.outbox.poll-delay-ms:1000}")
@@ -39,7 +44,16 @@ public class OutboxEventPublisher {
                 ProducerRecord<String, String> record = new ProducerRecord<>(
                         event.eventType(), event.aggregateId().toString(), event.payloadJson());
                 record.headers().add(EVENT_ID_HEADER, event.id().toString().getBytes(StandardCharsets.UTF_8));
-                kafkaTemplate.send(record).get(5, TimeUnit.SECONDS);
+                // Continue the trace of the request that wrote the row (span "outbox publish" + traceparent header).
+                traceContextCodec.runInChildSpan(
+                        event.traceParent(),
+                        "outbox publish " + event.eventType(),
+                        (key, value) -> record.headers().add(key, value.getBytes(StandardCharsets.UTF_8)),
+                        () -> {
+                            var result = kafkaTemplate.send(record).get(5, TimeUnit.SECONDS);
+                            log.info("Published outbox event to {}", record.topic());
+                            return result;
+                        });
                 outboxEventRepository.markPublished(event.id());
             } catch (Exception ex) {
                 log.error("Failed to publish outbox event {} to topic {}", event.id(), event.eventType(), ex);

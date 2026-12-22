@@ -10,4 +10,5 @@ public record OutboxEvent(
         String eventType,
         String payloadJson,
         Instant publishedAt,
-        Instant createdAt) {}
+        Instant createdAt,
+        String traceParent) {}
