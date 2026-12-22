@@ -417,6 +417,7 @@ Still one Maven module, one deployment and one database. REST API, tables, event
 | 7 | `ledger.api`: other modules use `ledger` only through it | Done |
 | 7 | `audit.api`, `identity.api`, `notification.api` | Done |
 | 7 | `recipient.api`, `transfer.api`, `payment.api`, `risk.api`, `reporting.api` | Done |
+| 8 | `TableOwnershipTest`: one owner per table, no foreign writes, known foreign reads listed | Done |
 
 **Notes for the next steps**
 - `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
