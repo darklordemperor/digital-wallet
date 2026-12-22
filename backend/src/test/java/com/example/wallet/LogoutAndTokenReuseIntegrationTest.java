@@ -3,6 +3,7 @@ package com.example.wallet;
 import static com.example.wallet.AuthTestCookies.refreshToken;
 import static com.example.wallet.AuthTestCookies.withRefreshToken;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -80,6 +81,23 @@ class LogoutAndTokenReuseIntegrationTest {
         // MockHttpServletResponse leaves this attribute out of the header; e2e/session.spec.ts checks the real one.
         assertThat(session.getResponse().getCookie("XSRF-TOKEN").getAttribute("SameSite"))
                 .isEqualTo("Strict");
+    }
+
+    @Test
+    void callsWithABearerTokenShouldKeepTheCsrfCookie() throws Exception {
+        MvcResult session = register("keep-" + UUID.randomUUID() + "@example.com");
+        String accessToken = objectMapper
+                .readTree(session.getResponse().getContentAsString())
+                .get("accessToken")
+                .asText();
+
+        MvcResult result = mockMvc.perform(get("/api/v1/wallets/me")
+                        .cookie(session.getResponse().getCookie("XSRF-TOKEN"))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
     }
 
     @Test
