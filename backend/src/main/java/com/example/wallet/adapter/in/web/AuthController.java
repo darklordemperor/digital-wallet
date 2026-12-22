@@ -7,7 +7,7 @@ import com.example.wallet.application.usecase.LogoutUseCase;
 import com.example.wallet.application.usecase.RefreshResult;
 import com.example.wallet.application.usecase.RefreshTokenUseCase;
 import com.example.wallet.application.usecase.RegisterUseCase;
-import com.example.wallet.config.RequestIdFilter;
+import com.example.wallet.shared.config.RequestIdFilter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;

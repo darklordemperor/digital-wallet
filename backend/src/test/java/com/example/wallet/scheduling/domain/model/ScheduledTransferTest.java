@@ -1,8 +1,8 @@
-package com.example.wallet.domain.model;
+package com.example.wallet.scheduling.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.domain.model.ScheduledTransfer.Frequency;
+import com.example.wallet.scheduling.domain.model.ScheduledTransfer.Frequency;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

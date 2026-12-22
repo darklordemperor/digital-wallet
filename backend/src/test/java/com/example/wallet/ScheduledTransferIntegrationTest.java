@@ -7,9 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.RunDueScheduledTransfersUseCase;
 import com.example.wallet.application.usecase.TopupUseCase;
 import com.example.wallet.application.usecase.TransferUseCase;
+import com.example.wallet.scheduling.application.usecase.RunDueScheduledTransfersUseCase;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;

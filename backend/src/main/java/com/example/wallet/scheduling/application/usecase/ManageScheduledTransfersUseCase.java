@@ -1,15 +1,17 @@
-package com.example.wallet.application.usecase;
+package com.example.wallet.scheduling.application.usecase;
 
-import com.example.wallet.application.port.out.ScheduledTransferRepository;
+import com.example.wallet.application.usecase.RecipientDirectory;
+import com.example.wallet.application.usecase.StepUpPolicy;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.domain.exception.ScheduledTransferStateException;
 import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
 import com.example.wallet.domain.model.RecipientRef;
-import com.example.wallet.domain.model.ScheduledTransfer;
-import com.example.wallet.domain.model.ScheduledTransfer.Frequency;
-import com.example.wallet.domain.model.ScheduledTransfer.Status;
 import com.example.wallet.domain.model.User;
+import com.example.wallet.scheduling.application.port.out.ScheduledTransferRepository;
+import com.example.wallet.scheduling.domain.exception.ScheduledTransferStateException;
+import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
+import com.example.wallet.scheduling.domain.model.ScheduledTransfer.Frequency;
+import com.example.wallet.scheduling.domain.model.ScheduledTransfer.Status;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;

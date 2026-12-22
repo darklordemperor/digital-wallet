@@ -1,10 +1,11 @@
-package com.example.wallet.adapter.in.web;
+package com.example.wallet.scheduling.adapter.in.web;
 
-import com.example.wallet.application.usecase.ManageScheduledTransfersUseCase;
+import com.example.wallet.adapter.in.web.RecipientInput;
 import com.example.wallet.application.usecase.RecipientDirectory;
-import com.example.wallet.config.RequestIdFilter;
 import com.example.wallet.domain.model.RecipientRef;
-import com.example.wallet.domain.model.ScheduledTransfer;
+import com.example.wallet.scheduling.application.usecase.ManageScheduledTransfersUseCase;
+import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
+import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

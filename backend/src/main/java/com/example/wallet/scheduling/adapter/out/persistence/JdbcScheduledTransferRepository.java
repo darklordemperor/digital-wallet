@@ -1,8 +1,8 @@
-package com.example.wallet.adapter.out.persistence;
+package com.example.wallet.scheduling.adapter.out.persistence;
 
-import com.example.wallet.application.port.out.ScheduledTransferRepository;
 import com.example.wallet.domain.model.RecipientRef;
-import com.example.wallet.domain.model.ScheduledTransfer;
+import com.example.wallet.scheduling.application.port.out.ScheduledTransferRepository;
+import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

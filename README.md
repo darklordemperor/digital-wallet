@@ -25,6 +25,7 @@ digital-wallet/
 │   ├── audit/           # module: audit log and hash chain
 │   ├── notification/    # module: inbox, live SSE and mock email
 │   ├── risk/            # module: fraud and velocity alerts
+│   ├── scheduling/      # module: one-time and recurring transfers
 │   │                    # not split into modules yet:
 │   ├── domain/          # model, exception (plain Java, no Spring)
 │   ├── application/     # usecase, port/out, observability

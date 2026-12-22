@@ -8,9 +8,16 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.wallet.adapter.in.web.RecipientInput;
 import com.example.wallet.application.port.out.UserRepository;
 import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
+import com.example.wallet.application.usecase.RecipientDirectory;
+import com.example.wallet.application.usecase.ResolvedRecipient;
+import com.example.wallet.application.usecase.StepUpPolicy;
+import com.example.wallet.application.usecase.TransferUseCase;
+import com.example.wallet.domain.exception.SelfTransferNotAllowedException;
+import com.example.wallet.domain.model.RecipientRef;
 import com.example.wallet.domain.model.User;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -34,16 +41,30 @@ class ModuleArchitectureTest {
             "shared", List.of(),
             "audit", List.of("shared"),
             "notification", List.of("shared", "audit"),
-            "risk", List.of("shared", "audit"));
+            "risk", List.of("shared", "audit"),
+            "scheduling", List.of("shared", "audit"));
 
     private static final String[] LEGACY_PACKAGES = {
         ROOT + "domain..", ROOT + "application..", ROOT + "adapter..", ROOT + "config.."
     };
 
-    /** Legacy classes a module may still use: users until identity moves, wallets until ledger moves. */
+    /** Legacy classes a module may still use, until the identity, recipient, ledger and transfer modules exist. */
     private static final Map<String, Set<Class<?>>> TEMPORARY_LEGACY_DEPENDENCIES = Map.of(
-            "notification", Set.of(User.class, UserRepository.class),
-            "risk", Set.of(WalletRepository.class, ChangeWalletStatusUseCase.class));
+            "notification",
+            Set.of(User.class, UserRepository.class),
+            "risk",
+            Set.of(WalletRepository.class, ChangeWalletStatusUseCase.class),
+            "scheduling",
+            Set.of(
+                    User.class,
+                    StepUpPolicy.class,
+                    RecipientDirectory.class,
+                    ResolvedRecipient.class,
+                    RecipientInput.class,
+                    RecipientRef.class,
+                    RecipientRef.Type.class,
+                    SelfTransferNotAllowedException.class,
+                    TransferUseCase.class));
 
     private static JavaClasses importedClasses;
 

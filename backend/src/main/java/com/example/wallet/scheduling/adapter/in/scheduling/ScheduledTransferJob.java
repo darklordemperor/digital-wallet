@@ -1,6 +1,6 @@
-package com.example.wallet.adapter.in.scheduling;
+package com.example.wallet.scheduling.adapter.in.scheduling;
 
-import com.example.wallet.application.usecase.RunDueScheduledTransfersUseCase;
+import com.example.wallet.scheduling.application.usecase.RunDueScheduledTransfersUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

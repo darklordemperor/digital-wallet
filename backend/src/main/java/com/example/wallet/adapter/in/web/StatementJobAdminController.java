@@ -4,7 +4,7 @@ import com.example.wallet.adapter.in.batch.MonthlyStatementJobConfig;
 import com.example.wallet.adapter.in.batch.StatementJobRunner;
 import com.example.wallet.audit.application.port.out.AuditLogRepository;
 import com.example.wallet.audit.domain.model.AuditLog;
-import com.example.wallet.config.RequestIdFilter;
+import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

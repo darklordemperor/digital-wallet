@@ -1,7 +1,7 @@
-package com.example.wallet.application.port.out;
+package com.example.wallet.scheduling.application.port.out;
 
 import com.example.wallet.domain.model.RecipientRef;
-import com.example.wallet.domain.model.ScheduledTransfer;
+import com.example.wallet.scheduling.domain.model.ScheduledTransfer;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

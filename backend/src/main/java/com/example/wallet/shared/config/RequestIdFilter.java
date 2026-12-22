@@ -1,4 +1,4 @@
-package com.example.wallet.config;
+package com.example.wallet.shared.config;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
