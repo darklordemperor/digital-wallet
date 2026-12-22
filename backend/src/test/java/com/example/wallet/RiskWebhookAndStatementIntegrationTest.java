@@ -7,11 +7,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.wallet.adapter.in.kafka.RiskAlertConsumer;
+import com.example.wallet.adapter.out.messaging.OutboxEventPublisher;
+import com.example.wallet.config.KafkaConfig;
 import com.example.wallet.domain.model.WebhookSignature;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.UUID;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +41,9 @@ class RiskWebhookAndStatementIntegrationTest {
     @Autowired
     private JdbcClient jdbcClient;
 
+    @Autowired
+    private RiskAlertConsumer riskAlertConsumer;
+
     @Value("${wallet.payment-gateway.webhook-secret}")
     private String webhookSecret;
 
@@ -58,23 +65,41 @@ class RiskWebhookAndStatementIntegrationTest {
                         .content("{\"amount\":45000.00}"))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/v1/transfers")
+        String transferRes = mockMvc.perform(post("/api/v1/transfers")
                         .header("Authorization", "Bearer " + senderToken)
                         .header("Idempotency-Key", "risk-tx-" + UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"recipientEmail\":\"" + recipientEmail + "\",\"amount\":41000.00}"))
-                .andExpect(status().isCreated());
-
-        String alertsRes = mockMvc.perform(
-                        get("/api/v1/admin/risk-alerts?status=OPEN").header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].ruleCode").value("HIGH_AMOUNT_RATIO"))
-                .andExpect(jsonPath("$.items[0].severity").value("HIGH"))
+                .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        String alertId =
-                objectMapper.readTree(alertsRes).get("items").get(0).get("id").asString();
+        String transferId = objectMapper.readTree(transferRes).get("transferId").asString();
+
+        // Risk rules run in RiskAlertConsumer after the outbox event reaches Kafka, so the alert appears shortly
+        // after the transfer commits (never inside its transaction).
+        String alertId = awaitOpenAlertForTransfer(adminToken, transferId);
+        mockMvc.perform(get("/api/v1/admin/risk-alerts?status=OPEN&size=100")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.id == \"" + alertId + "\")].ruleCode")
+                        .value("HIGH_AMOUNT_RATIO"))
+                .andExpect(jsonPath("$.items[?(@.id == \"" + alertId + "\")].severity")
+                        .value("HIGH"));
+
+        // Redelivery of the same outbox event (at-least-once Kafka) must not add a second alert.
+        UUID transferUuid = UUID.fromString(transferId);
+        var outbox = jdbcClient
+                .sql("SELECT id, payload::text AS payload FROM outbox_events WHERE aggregate_id = :id")
+                .param("id", transferUuid)
+                .query((rs, n) -> new String[] {rs.getString("id"), rs.getString("payload")})
+                .single();
+        ConsumerRecord<String, String> redelivery =
+                new ConsumerRecord<>(KafkaConfig.TRANSFER_COMPLETED_TOPIC, 0, 0L, transferId, outbox[1]);
+        redelivery.headers().add(OutboxEventPublisher.EVENT_ID_HEADER, outbox[0].getBytes(StandardCharsets.UTF_8));
+        long before = countAlerts(transferUuid);
+        riskAlertConsumer.onTransferCompleted(redelivery);
+        assertThat(countAlerts(transferUuid)).isEqualTo(before);
 
         // Freeze wallet directly from the risk alert
         mockMvc.perform(post("/api/v1/admin/risk-alerts/" + alertId + "/freeze")
@@ -173,5 +198,33 @@ class RiskWebhookAndStatementIntegrationTest {
                 .getResponse()
                 .getContentAsString();
         return objectMapper.readTree(login).get("accessToken").asString();
+    }
+
+    private String awaitOpenAlertForTransfer(String adminToken, String transferId) throws Exception {
+        long deadline = System.currentTimeMillis() + 20_000;
+        while (System.currentTimeMillis() < deadline) {
+            String body = mockMvc.perform(get("/api/v1/admin/risk-alerts?status=OPEN&size=100")
+                            .header("Authorization", "Bearer " + adminToken))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            for (var item : objectMapper.readTree(body).get("items")) {
+                if (transferId.equals(item.path("transferId").asString())
+                        && "HIGH_AMOUNT_RATIO".equals(item.path("ruleCode").asString())) {
+                    return item.get("id").asString();
+                }
+            }
+            Thread.sleep(200);
+        }
+        throw new AssertionError("No HIGH_AMOUNT_RATIO alert for transfer " + transferId + " within 20s");
+    }
+
+    private long countAlerts(UUID transferId) {
+        return jdbcClient
+                .sql("SELECT COUNT(*) FROM risk_alerts WHERE transfer_id = :id")
+                .param("id", transferId)
+                .query(Long.class)
+                .single();
     }
 }

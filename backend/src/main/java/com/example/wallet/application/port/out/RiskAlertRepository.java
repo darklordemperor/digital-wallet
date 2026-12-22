@@ -10,7 +10,8 @@ public interface RiskAlertRepository {
 
     void insert(UUID userId, UUID walletId, UUID transferId, String ruleCode, String severity, String summary);
 
-    long countRecentTransfers(UUID fromWalletId, Instant since);
+    /** Outgoing transfers of the wallet created in {@code [from, to]} (both inclusive). */
+    long countTransfersBetween(UUID fromWalletId, Instant from, Instant to);
 
     Optional<RiskAlert> findById(UUID id);
 

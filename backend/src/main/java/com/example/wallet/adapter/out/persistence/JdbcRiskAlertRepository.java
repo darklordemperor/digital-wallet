@@ -48,11 +48,16 @@ public class JdbcRiskAlertRepository implements RiskAlertRepository {
     }
 
     @Override
-    public long countRecentTransfers(UUID fromWalletId, Instant since) {
+    public long countTransfersBetween(UUID fromWalletId, Instant from, Instant to) {
+        // Uses idx on transfers(from_wallet_id, created_at) from V6.
         Long count = jdbcClient
-                .sql("SELECT COUNT(*) FROM transfers WHERE from_wallet_id = :walletId AND created_at >= :since")
+                .sql("""
+                        SELECT COUNT(*) FROM transfers
+                        WHERE from_wallet_id = :walletId AND created_at >= :from AND created_at <= :to
+                        """)
                 .param("walletId", fromWalletId)
-                .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
+                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
+                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
                 .query(Long.class)
                 .single();
         return count != null ? count : 0L;

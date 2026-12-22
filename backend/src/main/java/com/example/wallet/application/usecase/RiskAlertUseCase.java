@@ -2,12 +2,12 @@ package com.example.wallet.application.usecase;
 
 import com.example.wallet.application.port.out.AuditLogRepository;
 import com.example.wallet.application.port.out.RiskAlertRepository;
+import com.example.wallet.application.port.out.WalletRepository;
 import com.example.wallet.domain.exception.ResourceNotFoundException;
 import com.example.wallet.domain.model.AuditLog;
 import com.example.wallet.domain.model.PagedResult;
 import com.example.wallet.domain.model.RiskAlert;
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Lightweight fraud & velocity rule evaluator for transfers + Admin risk queue resolution.
+ * Lightweight fraud & velocity rule evaluator for committed transfers (driven by Kafka) + Admin risk queue resolution.
  */
 @Service
 public class RiskAlertUseCase {
@@ -29,26 +29,32 @@ public class RiskAlertUseCase {
     private final RiskAlertRepository riskAlertRepository;
     private final ChangeWalletStatusUseCase changeWalletStatusUseCase;
     private final AuditLogRepository auditLogRepository;
-    private final Clock clock;
+    private final WalletRepository walletRepository;
     private final BigDecimal defaultDailyLimit;
 
     public RiskAlertUseCase(
             RiskAlertRepository riskAlertRepository,
             ChangeWalletStatusUseCase changeWalletStatusUseCase,
             AuditLogRepository auditLogRepository,
-            Clock clock,
+            WalletRepository walletRepository,
             @Value("${wallet.transfer.daily-limit:50000.00}") BigDecimal defaultDailyLimit) {
         this.riskAlertRepository = riskAlertRepository;
         this.changeWalletStatusUseCase = changeWalletStatusUseCase;
         this.auditLogRepository = auditLogRepository;
-        this.clock = clock;
+        this.walletRepository = walletRepository;
         this.defaultDailyLimit = defaultDailyLimit;
     }
 
-    /** Called inside TransferUseCase transaction right after inserting the transfer row. */
+    /**
+     * Evaluates the risk rules for one committed transfer. Called by the {@code wallet.transfer.completed} Kafka
+     * consumer (deduplicated by event id), so it never slows down or rolls back the transfer itself. The velocity
+     * window is anchored on the transfer time, not on "now", so consumer lag or a replay gives the same result.
+     */
+    @Transactional
     public void evaluateTransfer(
-            UUID senderUserId, UUID senderWalletId, UUID transferId, BigDecimal amount, BigDecimal customDailyLimit) {
-        BigDecimal effectiveLimit = customDailyLimit != null ? customDailyLimit : defaultDailyLimit;
+            UUID senderUserId, UUID senderWalletId, UUID transferId, BigDecimal amount, Instant occurredAt) {
+        BigDecimal effectiveLimit =
+                walletRepository.findDailyTransferLimit(senderWalletId).orElse(defaultDailyLimit);
         BigDecimal highThreshold = effectiveLimit.multiply(HIGH_AMOUNT_THRESHOLD);
         if (amount.compareTo(highThreshold) >= 0) {
             riskAlertRepository.insert(
@@ -61,8 +67,8 @@ public class RiskAlertUseCase {
                             + effectiveLimit.toPlainString() + " THB).");
         }
 
-        Instant since = Instant.now(clock).minus(VELOCITY_WINDOW);
-        long recentCount = riskAlertRepository.countRecentTransfers(senderWalletId, since);
+        long recentCount = riskAlertRepository.countTransfersBetween(
+                senderWalletId, occurredAt.minus(VELOCITY_WINDOW), occurredAt);
         if (recentCount >= VELOCITY_BURST_COUNT) {
             riskAlertRepository.insert(
                     senderUserId,
