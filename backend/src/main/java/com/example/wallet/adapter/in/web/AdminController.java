@@ -1,6 +1,7 @@
 package com.example.wallet.adapter.in.web;
 
 import com.example.wallet.application.usecase.AdminQueryUseCase;
+import com.example.wallet.application.usecase.AuditChainUseCase;
 import com.example.wallet.application.usecase.CardTopupUseCase;
 import com.example.wallet.application.usecase.ChangeWalletStatusUseCase;
 import com.example.wallet.application.usecase.DailyLimitUseCase;
@@ -10,6 +11,7 @@ import com.example.wallet.application.usecase.RiskAlertUseCase;
 import com.example.wallet.config.RequestIdFilter;
 import com.example.wallet.domain.model.AdminTransactionView;
 import com.example.wallet.domain.model.AdminWalletView;
+import com.example.wallet.domain.model.AuditChainVerification;
 import com.example.wallet.domain.model.AuditLogView;
 import com.example.wallet.domain.model.AuthenticatedUser;
 import com.example.wallet.domain.model.PagedResult;
@@ -64,6 +66,7 @@ public class AdminController {
     private final ReverseTransferUseCase reverseTransferUseCase;
     private final CardTopupUseCase cardTopupUseCase;
     private final RiskAlertUseCase riskAlertUseCase;
+    private final AuditChainUseCase auditChainUseCase;
 
     public AdminController(
             AdminQueryUseCase adminQueryUseCase,
@@ -72,7 +75,8 @@ public class AdminController {
             ReconcileLedgerUseCase reconcileLedgerUseCase,
             ReverseTransferUseCase reverseTransferUseCase,
             CardTopupUseCase cardTopupUseCase,
-            RiskAlertUseCase riskAlertUseCase) {
+            RiskAlertUseCase riskAlertUseCase,
+            AuditChainUseCase auditChainUseCase) {
         this.reverseTransferUseCase = reverseTransferUseCase;
         this.reconcileLedgerUseCase = reconcileLedgerUseCase;
         this.adminQueryUseCase = adminQueryUseCase;
@@ -80,6 +84,7 @@ public class AdminController {
         this.dailyLimitUseCase = dailyLimitUseCase;
         this.cardTopupUseCase = cardTopupUseCase;
         this.riskAlertUseCase = riskAlertUseCase;
+        this.auditChainUseCase = auditChainUseCase;
     }
 
     @PostMapping("/transfers/{transferId}/reversal")
@@ -195,6 +200,15 @@ public class AdminController {
     @Operation(summary = "Freeze the flagged wallet directly from a risk alert")
     public RiskAlert freezeFromRiskAlert(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID alertId) {
         return riskAlertUseCase.freezeFromAlert(admin.userId(), alertId, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+    }
+
+    @PostMapping("/audit-chain/verify")
+    @Operation(
+            summary = "Seal pending audit rows, then verify the tamper-evident audit hash chain",
+            description = "Walks every sealed row in one snapshot and reports the first broken link, if any.")
+    public AuditChainVerification verifyAuditChain() {
+        auditChainUseCase.sealPending(Integer.MAX_VALUE);
+        return auditChainUseCase.verify();
     }
 
     @GetMapping("/audit-logs")

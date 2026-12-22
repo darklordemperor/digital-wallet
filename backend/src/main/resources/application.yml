@@ -80,6 +80,12 @@ wallet:
   reconciliation:
     enabled: ${RECONCILIATION_ENABLED:true}
     cron: "0 */15 * * * *"
+  audit-chain:
+    enabled: ${AUDIT_CHAIN_ENABLED:true}
+    seal-interval: ${AUDIT_CHAIN_SEAL_INTERVAL:PT10S}
+    verify-cron: "0 7 * * * *"
+    # Optional base64 HMAC key (>= 32 bytes). Blank = derived from TOTP_ENCRYPTION_KEY (separate sub-key).
+    key: ${AUDIT_CHAIN_KEY:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     # memory: per-instance buckets. redis: shared buckets for several backend instances (needs spring.data.redis.*).

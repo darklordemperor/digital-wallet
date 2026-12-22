@@ -18,3 +18,6 @@ wallet:
   # Tests call ReconcileLedgerUseCase directly.
   reconciliation:
     enabled: false
+  # Tests call AuditChainUseCase directly (no background sealer racing the assertions).
+  audit-chain:
+    enabled: false

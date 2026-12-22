@@ -18,4 +18,7 @@ public interface WalletMetrics {
      * last run time).
      */
     void reconciliationCompleted(long mismatchCount, long invariantViolations, Instant checkedAt);
+
+    /** Records an audit hash chain verification (gauges: broken 0/1, unsealed rows, last run time). */
+    void auditChainVerified(boolean intact, long unsealedRows, Instant checkedAt);
 }

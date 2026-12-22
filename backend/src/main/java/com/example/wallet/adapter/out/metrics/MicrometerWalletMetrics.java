@@ -22,6 +22,9 @@ public class MicrometerWalletMetrics implements WalletMetrics {
     private final AtomicLong reconciliationMismatches;
     private final AtomicLong reconciliationLastRun;
     private final AtomicLong ledgerInvariantViolations;
+    private final AtomicLong auditChainBroken = new AtomicLong(-1);
+    private final AtomicLong auditChainUnsealed = new AtomicLong(0);
+    private final AtomicLong auditChainLastRun = new AtomicLong(0);
 
     public MicrometerWalletMetrics(MeterRegistry registry) {
         this.transfers = Counter.builder("wallet.transfers.completed")
@@ -53,6 +56,16 @@ public class MicrometerWalletMetrics implements WalletMetrics {
                 .description("Epoch seconds of the last completed reconciliation")
                 .baseUnit("seconds")
                 .register(registry);
+        Gauge.builder("wallet.audit.chain.broken", auditChainBroken, AtomicLong::get)
+                .description("1 when the audit log hash chain failed verification, 0 when intact (-1: not run)")
+                .register(registry);
+        Gauge.builder("wallet.audit.chain.unsealed", auditChainUnsealed, AtomicLong::get)
+                .description("Audit rows not yet linked into the hash chain at the last verification")
+                .register(registry);
+        Gauge.builder("wallet.audit.chain.last.verified", auditChainLastRun, AtomicLong::get)
+                .description("Epoch seconds of the last audit chain verification")
+                .baseUnit("seconds")
+                .register(registry);
     }
 
     @Override
@@ -77,6 +90,13 @@ public class MicrometerWalletMetrics implements WalletMetrics {
         reconciliationMismatches.set(mismatchCount);
         ledgerInvariantViolations.set(invariantViolations);
         reconciliationLastRun.set(checkedAt.getEpochSecond());
+    }
+
+    @Override
+    public void auditChainVerified(boolean intact, long unsealedRows, Instant checkedAt) {
+        auditChainBroken.set(intact ? 0 : 1);
+        auditChainUnsealed.set(unsealedRows);
+        auditChainLastRun.set(checkedAt.getEpochSecond());
     }
 
     private static void afterCommit(Runnable action) {
