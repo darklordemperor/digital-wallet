@@ -109,6 +109,7 @@ public class EncryptRecipientNumbersMigration implements JavaMigration {
     }
 
     /** Table and column names are constants of this class, never input. */
+    @SuppressWarnings("java:S2077")
     private static void rewrite(
             Connection connection, String table, String source, String target, UnaryOperator<String> change)
             throws SQLException {

@@ -489,6 +489,18 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 
 ---
 
+### Backup and restore
+
+```powershell
+.\scripts\backup-db.ps1                                        # backups\wallet-<UTC time>.dump and its checksum
+.\scripts\restore-db.ps1 -File backups\<file>.dump -DropAfter   # test it in a scratch database
+```
+
+Take a backup before an upgrade: migrations only go forward. To go back to the old version, stop the apps, run
+`restore-db.ps1 -File <file> -TargetDatabase wallet -Force` and start the old version. Everything written after the backup is
+lost. Keep the encryption keys with the backup: without them, the phone numbers, account numbers and 2FA secrets in it are
+unreadable.
+
 ## Dev Mock Data (Auto-Seeded in `dev` Profile)
 On first boot with `dev` profile (`wallet.seed.enabled=true`), `DevDataSeeder` seeds deterministic, idempotent mock data: **20 users, 100 top-ups, 450 transfers across 30 days (1,000 ledger entries), 550 audit logs, and 353 daily summary rows**.
 

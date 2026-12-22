@@ -90,6 +90,8 @@ public class DevDataSeeder implements ApplicationRunner {
         }
 
         long startMs = System.currentTimeMillis();
+        // A fixed seed gives every developer the same demo data; nothing secret comes from it.
+        @SuppressWarnings("java:S2245")
         Random random = new Random(20261217L);
         Instant now = Instant.now(clock);
         String passwordHash = passwordEncoder.encode(DEMO_PASSWORD);
