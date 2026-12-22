@@ -319,12 +319,12 @@
 							<targetClasses>
 								<param>com.example.wallet.shared.application.usecase.RequestHashUtil</param>
 								<param>com.example.wallet.payment.application.usecase.TopupUseCase</param>
-								<param>com.example.wallet.application.usecase.DailyTransferLimitPolicy</param>
+								<param>com.example.wallet.transfer.application.usecase.DailyTransferLimitPolicy</param>
 								<param>com.example.wallet.identity.application.usecase.StepUpPolicy</param>
 								<param>com.example.wallet.risk.application.usecase.RiskAlertUseCase</param>
 								<param>com.example.wallet.identity.application.usecase.RefreshTokenUseCase</param>
 								<param>com.example.wallet.application.usecase.PurgeExpiredDataUseCase*</param>
-								<param>com.example.wallet.domain.model.DailyLimitStatus</param>
+								<param>com.example.wallet.transfer.domain.model.DailyLimitStatus</param>
 								<param>com.example.wallet.scheduling.domain.model.ScheduledTransfer</param>
 								<param>com.example.wallet.identity.domain.model.Totp</param>
 								<param>com.example.wallet.shared.adapter.out.messaging.OutboxCleanupJob</param>
@@ -344,6 +344,7 @@
 								<param>com.example.wallet.recipient.*</param>
 								<param>com.example.wallet.payment.*</param>
 								<param>com.example.wallet.ledger.*</param>
+								<param>com.example.wallet.transfer.*</param>
 							</targetTests>
 							<!--
 								Generated accessors of the ScheduledTransfer record carry no logic; only its recurrence

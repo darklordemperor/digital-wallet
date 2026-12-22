@@ -1,20 +1,18 @@
 package com.example.wallet;
 
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
-import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.application.usecase.TransferUseCase;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,25 +25,22 @@ class ModuleArchitectureTest {
     private static final String ROOT = "com.example.wallet.";
 
     /** Each module and the modules it may use. Add a module here when its classes move. */
-    private static final Map<String, List<String>> ALLOWED_DEPENDENCIES = Map.of(
-            "shared", List.of(),
-            "audit", List.of("shared"),
-            "ledger", List.of("shared", "audit"),
-            "identity", List.of("shared", "audit", "ledger"),
-            "notification", List.of("shared", "audit", "identity"),
-            "recipient", List.of("shared", "audit", "ledger", "identity"),
-            "payment", List.of("shared", "audit", "ledger", "identity", "notification"),
-            "risk", List.of("shared", "audit", "ledger"),
-            "scheduling", List.of("shared", "audit", "identity", "recipient"),
-            "reporting", List.of("shared", "audit", "ledger", "identity", "notification"));
+    private static final Map<String, List<String>> ALLOWED_DEPENDENCIES = Map.ofEntries(
+            entry("shared", List.of()),
+            entry("audit", List.of("shared")),
+            entry("ledger", List.of("shared", "audit")),
+            entry("identity", List.of("shared", "audit", "ledger")),
+            entry("notification", List.of("shared", "audit", "identity")),
+            entry("recipient", List.of("shared", "audit", "ledger", "identity")),
+            entry("payment", List.of("shared", "audit", "ledger", "identity", "notification")),
+            entry("transfer", List.of("shared", "audit", "ledger", "identity", "notification", "recipient")),
+            entry("risk", List.of("shared", "audit", "ledger")),
+            entry("scheduling", List.of("shared", "audit", "identity", "recipient", "transfer")),
+            entry("reporting", List.of("shared", "audit", "ledger", "identity", "notification")));
 
     private static final String[] LEGACY_PACKAGES = {
         ROOT + "domain..", ROOT + "application..", ROOT + "adapter..", ROOT + "config.."
     };
-
-    /** Legacy classes a module may still use, until the transfer module exists. */
-    private static final Map<String, Set<Class<?>>> TEMPORARY_LEGACY_DEPENDENCIES =
-            Map.of("scheduling", Set.of(TransferUseCase.class));
 
     private static JavaClasses importedClasses;
 
@@ -80,16 +75,11 @@ class ModuleArchitectureTest {
     @ParameterizedTest
     @MethodSource("modules")
     void moduleShouldNotDependOnLegacyPackages(String module) {
-        Set<Class<?>> exceptions = TEMPORARY_LEGACY_DEPENDENCIES.getOrDefault(module, Set.of());
-
         noClasses()
                 .that()
                 .resideInAPackage(ROOT + module + "..")
                 .should()
-                .dependOnClassesThat(describe(
-                        "are legacy classes without a temporary exception",
-                        c -> resideInAnyPackage(LEGACY_PACKAGES).test(c)
-                                && exceptions.stream().noneMatch(c::isEquivalentTo)))
+                .dependOnClassesThat(resideInAnyPackage(LEGACY_PACKAGES))
                 .check(importedClasses);
     }
 

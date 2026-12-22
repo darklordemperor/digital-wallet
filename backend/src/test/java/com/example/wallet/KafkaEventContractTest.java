@@ -2,16 +2,16 @@ package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.application.usecase.ReverseTransferUseCase;
-import com.example.wallet.application.usecase.TransferResult;
-import com.example.wallet.application.usecase.TransferUseCase;
-import com.example.wallet.domain.model.TransferReversal;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.model.User;
 import com.example.wallet.ledger.application.port.out.WalletRepository;
 import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.reporting.adapter.in.kafka.DailySummaryConsumer;
 import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
+import com.example.wallet.transfer.application.usecase.ReverseTransferUseCase;
+import com.example.wallet.transfer.application.usecase.TransferResult;
+import com.example.wallet.transfer.application.usecase.TransferUseCase;
+import com.example.wallet.transfer.domain.model.TransferReversal;
 import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;

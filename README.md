@@ -27,6 +27,7 @@ digital-wallet/
 │   ├── identity/        # module: users, login, tokens, 2FA and step-up
 │   ├── notification/    # module: inbox, live SSE and mock email
 │   ├── recipient/       # module: recipient lookup, saved recipients, aliases, banks
+│   ├── transfer/        # module: transfers, OTP, reversals, receipts, daily limit, favorites
 │   ├── payment/         # module: top-ups, saved cards and payment webhooks
 │   ├── risk/            # module: fraud and velocity alerts
 │   ├── scheduling/      # module: one-time and recurring transfers
@@ -118,8 +119,8 @@ The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks 
 
 | Package | Responsibility | Source example |
 | --- | --- | --- |
-| `adapter.in.web` | Validate the HTTP request and pass the authenticated identity to the use case. | [TransferController](backend/src/main/java/com/example/wallet/adapter/in/web/TransferController.java) |
-| `application.usecase` | Coordinate business rules and transaction boundaries. Controllers call concrete use cases directly. | [TransferUseCase](backend/src/main/java/com/example/wallet/application/usecase/TransferUseCase.java) |
+| `adapter.in.web` | Validate the HTTP request and pass the authenticated identity to the use case. | [TransferController](backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java) |
+| `application.usecase` | Coordinate business rules and transaction boundaries. Controllers call concrete use cases directly. | [TransferUseCase](backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java) |
 | `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/domain/exception/) |
 | `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/ledger/application/port/out/WalletRepository.java) |
 | `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/ledger/adapter/out/persistence/JdbcWalletRepository.java) |
@@ -148,7 +149,7 @@ The arrows show **runtime calls**. To see **source dependencies**, start at the 
 | Retry with the same key and normalized payload | 875.00 | 325.00 | Original transfer returned without consuming another OTP |
 | Retry with the same key and 150.00 THB | 875.00 | 325.00 | `409 Conflict` because the request hash changed |
 
-A fresh key represents a new payment. Preserve the key while the outcome is unknown. A wrong email code is a separate case. [TransferOtpService](backend/src/main/java/com/example/wallet/application/usecase/TransferOtpService.java) records the failed attempt before money moves, and `TransferUseCase` allows that attempt to commit on `TransferOtpException`. See [transfer tests](backend/src/test/java/com/example/wallet/TransferIntegrationTest.java) and [OTP tests](backend/src/test/java/com/example/wallet/TransferOtpIntegrationTest.java).
+A fresh key represents a new payment. Preserve the key while the outcome is unknown. A wrong email code is a separate case. [TransferOtpService](backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferOtpService.java) records the failed attempt before money moves, and `TransferUseCase` allows that attempt to commit on `TransferOtpException`. See [transfer tests](backend/src/test/java/com/example/wallet/TransferIntegrationTest.java) and [OTP tests](backend/src/test/java/com/example/wallet/TransferOtpIntegrationTest.java).
 
 ### Runtime dependencies
 

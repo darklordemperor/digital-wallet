@@ -1,6 +1,5 @@
 package com.example.wallet.adapter.in.web;
 
-import com.example.wallet.domain.exception.TransferAlreadyReversedException;
 import com.example.wallet.identity.domain.exception.AccountLockedException;
 import com.example.wallet.identity.domain.exception.EmailAlreadyExistsException;
 import com.example.wallet.identity.domain.exception.InvalidCredentialsException;
@@ -13,6 +12,7 @@ import com.example.wallet.shared.domain.exception.DomainException;
 import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.transfer.domain.exception.TransferAlreadyReversedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.net.SocketException;
