@@ -114,8 +114,9 @@ describe('authInterceptor', () => {
 
   it('uses a single refresh call for parallel 401 responses', async () => {
     await signIn();
-    http.get('/api/v1/wallets/me').subscribe();
-    http.get('/api/v1/transactions').subscribe();
+    const bodies: unknown[] = [];
+    http.get('/api/v1/wallets/me').subscribe((body) => bodies.push(body));
+    http.get('/api/v1/transactions').subscribe((body) => bodies.push(body));
 
     backend
       .expectOne('/api/v1/wallets/me')
@@ -131,8 +132,9 @@ describe('authInterceptor', () => {
       expiresIn: 900,
     });
 
-    (await vi.waitFor(() => backend.expectOne('/api/v1/wallets/me'))).flush({});
-    backend.expectOne('/api/v1/transactions').flush({});
+    (await vi.waitFor(() => backend.expectOne('/api/v1/wallets/me'))).flush({ id: 1 });
+    backend.expectOne('/api/v1/transactions').flush({ id: 2 });
+    expect(bodies).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
   it('logs out when the refresh fails', async () => {

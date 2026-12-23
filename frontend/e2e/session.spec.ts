@@ -43,9 +43,13 @@ test.describe('Session cookies', () => {
     for (let i = 0; i < 4; i++) {
       await page.reload({ waitUntil: 'commit' });
     }
+    // Not "networkidle": the live update stream stays open. A loaded wallet proves that the last refresh worked.
+    const wallet = page.waitForResponse(
+      (response) => response.url().endsWith('/api/v1/wallets/me') && response.status() === 200,
+    );
     await page.reload();
+    await wallet;
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    await page.waitForLoadState('networkidle');
     await expect(page).toHaveURL(/dashboard/);
 
     const loggedOut = page.waitForResponse('**/api/v1/auth/logout');

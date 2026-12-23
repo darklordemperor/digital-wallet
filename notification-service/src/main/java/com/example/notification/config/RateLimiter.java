@@ -110,7 +110,7 @@ public class RateLimiter {
             tokens = Math.min(capacity, tokens + (double) (now - updatedAt) * capacity / NANOS_PER_MINUTE);
             updatedAt = now;
             if (tokens >= 1) {
-                tokens--;
+                tokens -= 1;
                 return 0;
             }
             return Math.max(1, (long) Math.ceil((1 - tokens) * 60 / capacity));

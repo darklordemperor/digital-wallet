@@ -38,8 +38,7 @@ class JwtPropertiesTest {
         assertThat(jwk.keySet()).map(Object::toString).containsExactlyInAnyOrder("kty", "use", "alg", "kid", "n", "e");
         String header = new String(
                 Base64.getUrlDecoder().decode(service.generateAccessToken(USER).split("\\.")[0]));
-        String kid = header.replaceAll(".*\"kid\":\"([^\"]+)\".*", "$1");
-        assertThat(jwk.get("kid")).isEqualTo(kid);
+        assertThat(header).contains("\"kid\":\"" + jwk.get("kid") + "\"");
     }
 
     @Test
