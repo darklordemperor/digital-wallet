@@ -1,5 +1,36 @@
 # k6 Results
 
+## 2026-12-23 — events published right after the commit, service with its own database
+
+**Setup**: as below, one notification service instance. "Before" is `6b21c51` (polls the outbox once a second, 50 events at most),
+"after" is `1149d90`. The PC also ran other programs; the same build gave 164 and 80 iterations per second within minutes, so
+only large differences mean something.
+
+**With emailed codes** (the default)
+
+| | 2026-12-22 | After |
+|---|---|---|
+| Iterations per second | 7.9 / 8.0 / 8.2 | 32 / 31 / 32 |
+| Transfer p95 | 35 / 30 / 18 ms | 26 / 117 / 92 ms |
+
+Codes come about four times as fast. One of 1,280 checks failed in the first run (one transfer), none in the others.
+
+**The money path at full load** (`TRANSFER_OTP_REQUIRED=false`), run one after the other on the same morning
+
+| | Before | After | After, only polling |
+|---|---|---|---|
+| Iterations per second | 150 / 114 / 107 | 119 / 90 / 77 | 90 / 93 / 85 |
+| Transfer p95 | 114 / 144 / 151 ms | 155 / 161 / 193 ms | 189 / 187 / 209 ms |
+| Events not sent at the end | 9,175 | 0 | 0 |
+
+At full load "after" is about a quarter slower. "Before" could send only 50 events a second, so two thirds of them were still
+waiting at the end; now they are sent and handled while the transfers run, on the same CPU. Every version slows down from run to
+run: the daily limit adds up all transfers the two test wallets made that day.
+
+**A deadlock**: one series had one, in the first run. The day's first summary row of a wallet locks the wallet (foreign key), in
+the order sender, recipient; transfers lock in the order of ids. The consumer now uses that order too
+(`DailySummaryLockOrderIntegrationTest` fails without the fix). The numbers above are from before this fix.
+
 ## 2026-12-22 — before and after the modular monolith and the notification service
 
 **Setup**: Docker Compose stack with an empty database for each series, `dev` profile, k6 in the same Docker network, through

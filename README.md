@@ -458,12 +458,12 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 
 | Metric | Result |
 |---|---|
-| Load | 10 VUs opposite-direction + 2 VUs replay, 3 runs of 35 s, about 11,000 requests each |
-| Deadlocks / failed requests | **0** / **0** |
-| Transfer latency | p95 **97–99 ms** (threshold < 750 ms), the same as before the modules and the notification service (93–104 ms) |
+| Load | 10 VUs opposite-direction + 2 VUs replay, 3 runs of 35 s, 6,000 to 12,000 requests each |
+| Deadlocks / failed requests | **1** in 25 runs, fixed since / **1** request |
+| Transfer latency | p95 **92–202 ms** (threshold < 750 ms), depending on what else the PC did |
 | Idempotent replays with identical `transferId` | all |
 | Post-load reconciliation | 0 wallet mismatches, transfer / reversal pairs balanced |
-| Cost of the notification service | an emailed code arrives after about a second instead of at once |
+| Cost of the notification service | an emailed code arrives after about 0.05–0.4 s instead of at once |
 
 ### Configuration
 | Env var | Default | Notes |

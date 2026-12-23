@@ -45,8 +45,11 @@ public class DailySummaryConsumer {
         }
 
         LocalDate summaryDate = event.occurredAt().atOffset(ZoneOffset.UTC).toLocalDate();
-        dailySummaryRepository.recordTransferOut(event.fromWalletId(), summaryDate, event.amount());
-        dailySummaryRepository.recordTransferIn(event.toWalletId(), summaryDate, event.amount());
+        inLockOrder(
+                event.fromWalletId(),
+                () -> dailySummaryRepository.recordTransferOut(event.fromWalletId(), summaryDate, event.amount()),
+                event.toWalletId(),
+                () -> dailySummaryRepository.recordTransferIn(event.toWalletId(), summaryDate, event.amount()));
     }
 
     @KafkaListener(topics = KafkaConfig.TRANSFER_REVERSED_TOPIC, groupId = CONSUMER_GROUP)
@@ -61,8 +64,25 @@ public class DailySummaryConsumer {
 
         LocalDate summaryDate =
                 event.originalTransferAt().atOffset(ZoneOffset.UTC).toLocalDate();
-        dailySummaryRepository.subtractTransferOut(event.fromWalletId(), summaryDate, event.amount());
-        dailySummaryRepository.subtractTransferIn(event.toWalletId(), summaryDate, event.amount());
+        inLockOrder(
+                event.fromWalletId(),
+                () -> dailySummaryRepository.subtractTransferOut(event.fromWalletId(), summaryDate, event.amount()),
+                event.toWalletId(),
+                () -> dailySummaryRepository.subtractTransferIn(event.toWalletId(), summaryDate, event.amount()));
+    }
+
+    /**
+     * Lower wallet id first, like transfers lock wallets. A new summary row locks its wallet through the foreign key,
+     * so another order can deadlock with a transfer, or with another consumer. Text order is PostgreSQL's UUID order.
+     */
+    private static void inLockOrder(UUID wallet, Runnable update, UUID otherWallet, Runnable otherUpdate) {
+        if (wallet.toString().compareTo(otherWallet.toString()) <= 0) {
+            update.run();
+            otherUpdate.run();
+        } else {
+            otherUpdate.run();
+            update.run();
+        }
     }
 
     public record TransferReversedEvent(
