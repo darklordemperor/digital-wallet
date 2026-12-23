@@ -16,6 +16,24 @@ services:
       timeout: 5s
       retries: 10
 
+  # Only for the notification service. Override the host port with NOTIFICATION_DB_PORT.
+  notification-postgres:
+    image: postgres:18-alpine
+    container_name: digital-wallet-notification-postgres
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: notification
+    ports:
+      - "${NOTIFICATION_DB_PORT:-5441}:5432"
+    volumes:
+      - notification_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification -d notification"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   kafka:
     image: apache/kafka:3.9.0
     container_name: digital-wallet-kafka
@@ -99,7 +117,8 @@ services:
       redis:
         condition: service_healthy
 
-  # Inbox, live updates and the mock mailbox. Talks to the backend only through Kafka.
+  # Inbox, live updates and the mock mailbox. Events come through Kafka; it only asks the backend for
+  # its public keys, when the first token arrives, so either can start first.
   notification:
     profiles: ["app"]
     build: ./notification-service
@@ -108,9 +127,9 @@ services:
     deploy:
       replicas: ${NOTIFICATION_REPLICAS:-1}
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/wallet
-      DB_USERNAME: wallet
-      DB_PASSWORD: wallet
+      DB_URL: jdbc:postgresql://notification-postgres:5432/notification
+      DB_USERNAME: notification
+      DB_PASSWORD: notification
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       # Public keys for the access tokens that the backend signs.
       JWKS_URI: http://backend:8080/.well-known/jwks.json
@@ -124,14 +143,11 @@ services:
     expose:
       - "8090"
     depends_on:
-      postgres:
+      notification-postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      # Only for the first start: the backend's migrations create the schema this service takes over.
-      backend:
         condition: service_healthy
 
   frontend:
@@ -223,5 +239,6 @@ services:
 
 volumes:
   postgres_data:
+  notification_postgres_data:
   loki_data:
   alloy_data:

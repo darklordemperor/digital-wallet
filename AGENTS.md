@@ -38,10 +38,12 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
    - Put every new class in a module. When moving a class, update the PIT class names in `backend/pom.xml`.
    - Kafka consumers read the event id with `shared.adapter.in.kafka.EventIds`, never from another module's consumer.
 8. `notification-service/` is a separate Spring Boot application (port 8090) with the inbox, SSE and mock mailbox.
-   - The two sides talk only through Kafka events. No HTTP calls, no shared library, no SQL on each other's tables. The backend's `notification` module only writes the requests to the outbox.
+   - The two sides talk only through Kafka events; the one HTTP call is the service reading `/.well-known/jwks.json`. No shared library, no SQL on each other's tables. The backend's `notification` module only writes the requests to the outbox.
    - Every event has a JSON schema and an example in `docs/events/`. Change the schema first, keep it backward compatible, and keep the contract tests of both sides green (`KafkaEventContractTest`, `EventContractTest`).
-   - The service owns schema `notification` and its Flyway history. Never add a foreign key to or from it. On a new database start the backend first: its V20 creates the schema.
-   - `wallet.email.requested` can hold a one-time code: never log its payload.
+   - The service has its own database (`notification-postgres`, port 5441) and Flyway history. Either application can start first.
+   - Several instances may run. Keep no state in memory that another instance needs; live updates go through `LiveUpdates` (Redis Pub/Sub), after the commit.
+   - `wallet.email.requested` can hold a one-time code: its content is encrypted (`MESSAGE_ENCRYPTION_KEY`, same key on both sides). Never log it.
+   - Only the backend has `JWT_PRIVATE_KEY`. The service checks tokens with the public key.
 
 ## Frontend Architecture Rules (Enforced by the ESLint rule `architecture/boundaries`)
 Full guide: [docs/frontend-architecture.md](./docs/frontend-architecture.md). Pattern follows the AIS Flutter modules (Entity, Repository, UseCase, Either, Adapter, injection).

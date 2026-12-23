@@ -148,15 +148,14 @@ if (Test-PortOpen 4200) {
 
 # 5. Wait, then open the browser
 $backendReady = Wait-Port 8080 'backend'
-# After the backend: on a new database its migrations create the schema that this service takes over.
 if (Test-PortOpen 8090) {
     Write-Host 'Port 8090 is already in use: assuming the notification service is running.' -ForegroundColor Yellow
-} elseif ($backendReady) {
+} else {
     Start-DevWindow 'digital-wallet notification :8090' (Join-Path $root 'notification-service') `
         ("`$env:JAVA_TOOL_OPTIONS = '-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'; " +
          '.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"')
 }
-$notificationReady = $backendReady -and (Wait-Port 8090 'notification service')
+$notificationReady = Wait-Port 8090 'notification service'
 $frontendReady = Wait-Port 4200 'frontend'
 
 Write-Host ''

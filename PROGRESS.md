@@ -403,7 +403,7 @@ Follow-up to the review above, on `codex/observability-stack`. It supersedes the
 
 ## Modular monolith (started 2026-12-22, branch `refactor/modular-monolith`)
 
-The backend is one Maven module, one deployment and one database. Step 13 took one module out as a service. Module rules are in `AGENTS.md` (Architecture Rules, 7).
+The backend is one Maven module, one deployment and one database. Steps 13-23 took one module out as a service with its own database. Module rules are in `AGENTS.md` (Architecture Rules, 7).
 
 | Step | Scope | State |
 | --- | --- | --- |
@@ -423,6 +423,16 @@ The backend is one Maven module, one deployment and one database. Step 13 took o
 | 11 | Phone and account numbers encrypted in the database (V19, Java migration), keyed index for lookups | Done |
 | 12 | One PostgreSQL schema per module (V20); every query names it, checked by `TableOwnershipTest` | Done |
 | 13 | `notification-service/`: inbox, SSE and mock mailbox as a separate application, fed by Kafka (V21) | Done |
+| 14 | Backup, upgrade, restore and rollback drill with 4,165 transfers | Done |
+| 15 | SonarQube, image and ZAP scans; two false positives annotated | Done |
+| 16 | Rate limits in the notification service, shared by its instances through Redis | Done |
+| 17 | `OutboxPump`: events go out right after their commit, the poll stays as the safety net | Done |
+| 18 | Access token only in page memory; 10 s grace for a rotated refresh token (V22) | Done |
+| 19 | Access tokens signed with RS256; the service checks them with `/.well-known/jwks.json` | Done |
+| 20 | Emails encrypted in the outbox and Kafka | Done |
+| 21 | One trace across Kafka, also while spans are not exported | Done |
+| 22 | Several notification service instances: Redis Pub/Sub, nginx and Prometheus find them by DNS | Done |
+| 23 | Own database for the service; `move-notification-db.ps1`; V23 drops the old empty tables | Done |
 
 **Notes for the next steps**
 - `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
@@ -436,13 +446,16 @@ The backend is one Maven module, one deployment and one database. Step 13 took o
 - `GET /api/v1/transactions/statement.pdf` now lives in `reporting` (`TransactionStatementController`), so `ledger` will not depend on `reporting`; the URL and API contract are unchanged.
 - Moving `MonthlySummary` makes entries already in the Redis report cache unreadable. The app then logs a warning, reads the database and replaces the entry (tested in `MonthlySummaryCacheIntegrationTest`).
 - `PurgeExpiredDataUseCase` is split: `transfer` and `identity` each purge their own table with their own job, on the same `wallet.cleanup.*` settings (mock emails: in the notification service). The batch loop is `shared` `BatchDelete`.
-- `notification-service` keeps the consumer group `wallet-notification-group`, so it goes on from the old offsets, and adopts the existing tables with their rows. `wallet.transfer.completed` got an optional `senderName`, because the service cannot look users up. Emailed codes now go through the outbox and Kafka (kept one day) in clear text, as they were in `mock_emails`.
+- `notification-service` keeps the consumer group `wallet-notification-group`, so it goes on from the old offsets, and moves the old rows with a script. `wallet.transfer.completed` got an optional `senderName`, because the service cannot look users up. Emailed codes now go through the outbox and Kafka (kept one day), encrypted since step 20; `mock_emails` keeps them readable.
 - `JdbcAdminQueryRepository` is a read model: it joins `wallets`, `users`, `audit_logs`, `ledger_entries` and `transfers`, because the back office filters and pages over the joined rows. It is the only class that may read another module's table (`TableOwnershipTest`), and it runs in read-only transactions.
 - `GlobalExceptionHandler` and `ApiErrorCode` know every module, so they live in `config.web`.
 - `ledger.api` holds `WalletAccounts`, `LedgerPosting`, `WalletStatusControl`, `TransactionHistory` and `LedgerReconciliation`. `LedgerPosting` needs the caller's transaction (`MANDATORY`) and wallets locked in it; the compiler cannot check that a wallet is locked. The top-up, transfer or reversal row is now inserted before the balance changes; the transaction and lock order are the same.
 - `identity.api` gives out `UserAccount` (id, email, full name) instead of `User`, so no other module sees the password hash or can call `UserRepository`. `audit.api` has `AuditTrail` (append only) and `AuditChain`; `notification.api` has `UserNotifier` and `EmailSender`. `AuditLogView` moved to `admin`, its only user.
 - `admin` and `scheduling` have no `api`, because no other module uses them. `RecipientInput` and `DailyLimitResponse` are web DTOs, but they are in an `api` because two modules use them in request or response bodies. The transfer OTP email no longer loads the recipient's avatar, which it never showed.
 - `ApiErrorCodeCatalogTest` scans every `domain/exception` package, but lists `GlobalExceptionHandler`, `RateLimitFilter` and `SecurityConfig` by path. Update it when they move.
+
+- The outbox uses a signal inside the process, not `LISTEN/NOTIFY`: `NOTIFY` takes a lock at commit that would make all commits wait for each other.
+- Not covered: whoever steals a refresh token and uses it within 10 seconds of its rotation is not detected. The exporters watch only the wallet's PostgreSQL.
 
 **Checks (steps 1-3):** backend verify passed, 207 tests (199 before, 8 new boundary tests). PIT killed 168 of 186 (90%), the same per class as `main`. The boundary tests failed as expected on deliberate violations.
 

@@ -10,7 +10,7 @@ discovery.relabel "wallet" {
   targets = discovery.docker.wallet.targets
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
-    regex         = "backend|notification|frontend|postgres|kafka|redis|prometheus|grafana|jaeger|postgres-exporter|redis-exporter|kafka-exporter"
+    regex         = "backend|notification|frontend|postgres|notification-postgres|kafka|redis|prometheus|grafana|jaeger|postgres-exporter|redis-exporter|kafka-exporter"
     action        = "keep"
   }
   rule {

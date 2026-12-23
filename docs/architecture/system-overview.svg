@@ -74,7 +74,7 @@ text{font-family:Arial,sans-serif;fill:#162e48;font-size:20px}
 </g>
 <rect x="400" y="575" width="344" height="100" rx="14" fill="#d8f3ec" stroke="#83cbbc"/>
 <text x="422" y="613" class="name">Notification service</text>
-<text x="422" y="649">Own schema in PostgreSQL</text>
+<text x="422" y="649">Own PostgreSQL database</text>
 <g transform="translate(0 110)">
 <path d="M30 588H1170" stroke="#b9cbdf"/>
 <text x="32" y="627" class="key green">OBSERVABILITY   /   OPTIONAL COMPOSE PROFILE</text>

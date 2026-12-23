@@ -31,7 +31,9 @@ class FlywaySchemaMigrationTest {
                 .list();
 
         // Still here for the notification service, which adopts them with their rows.
-        assertThat(tables.remove("notification")).isEqualTo(TableOwnershipTest.HANDED_OVER);
+        assertThat(tables)
+                .as("V23 drops the empty tables of the notification service")
+                .doesNotContainKey("notification");
         assertThat(tables).isEqualTo(TableOwnershipTest.OWNED_TABLES);
     }
 

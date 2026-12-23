@@ -43,7 +43,7 @@ class TableOwnershipTest {
             entry("scheduling", Set.of("scheduled_transfers")),
             entry("reporting", Set.of("daily_wallet_summaries", "monthly_statements")));
 
-    /** Created by old migrations here, but owned by the notification service now: nothing here may touch them. */
+    /** Created by old migrations here, but in the database of the notification service now. */
     static final Set<String> HANDED_OVER = Set.of("notifications", "mock_emails");
 
     /**
