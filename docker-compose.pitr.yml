@@ -1,0 +1,36 @@
+# Point-in-time recovery for the wallet database: bring it back to any moment, not only to the last backup.
+#   docker compose -f docker-compose.yml -f docker-compose.pitr.yml up -d --wait
+# PostgreSQL writes every change to its log (WAL) first. Here it also copies each finished log file to an archive. A
+# base backup and the files after it can be replayed up to a chosen moment.
+#   scripts/pitr-backup.ps1    takes a base backup and removes what is no longer needed
+#   scripts/pitr-restore.ps1   restores into a new, separate container
+# The archive is on the same computer: it helps against mistakes, not against a broken disk. A real installation copies
+# it elsewhere (pgBackRest or WAL-G do that, with encryption). It contains the whole database, so protect it the same.
+services:
+  pitr-init:
+    image: postgres:18-alpine
+    entrypoint: ["sh", "-c", "mkdir -p /archive/wal /archive/base && chown -R postgres:postgres /archive && chmod 700 /archive"]
+    volumes:
+      - pitr_archive:/archive
+
+  postgres:
+    depends_on:
+      pitr-init:
+        condition: service_completed_successfully
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      # Never overwrites a file, and the file has its final name only when it is complete. On an error PostgreSQL keeps
+      # the log and tries again, so a full or missing archive fills the disk of the database: see the alert.
+      - -c
+      - archive_command=test ! -f /archive/wal/%f && cp %p /archive/wal/%f.tmp && sync /archive/wal/%f.tmp && mv /archive/wal/%f.tmp /archive/wal/%f
+      # A log file is 16 MB. With little traffic it would take hours to fill, so close it after a minute with changes.
+      # That is the most that can be lost together with the server.
+      - -c
+      - archive_timeout=60s
+    volumes:
+      - pitr_archive:/archive
+
+volumes:
+  pitr_archive:
