@@ -2,7 +2,8 @@ name: Notification service CI
 
 on:
   push:
-    branches: [main]
+    # Long-lived branches without a pull request are checked too.
+    branches: [main, "refactor/**"]
     paths:
       - "notification-service/**"
       - "docs/events/**"

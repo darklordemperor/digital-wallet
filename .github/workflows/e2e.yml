@@ -4,7 +4,8 @@ name: E2E
 # and runs the Playwright suite against the nginx frontend on port 8088.
 on:
   push:
-    branches: [main]
+    # Long-lived branches without a pull request are checked too.
+    branches: [main, "refactor/**"]
     paths:
       - "backend/**"
       - "notification-service/**"

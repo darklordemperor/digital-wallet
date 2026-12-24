@@ -2,7 +2,8 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main]
+    # Long-lived branches without a pull request are checked too.
+    branches: [main, "refactor/**"]
     paths:
       - "frontend/**"
       - "docs/openapi.json"
