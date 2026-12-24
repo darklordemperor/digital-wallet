@@ -304,6 +304,7 @@ public class GlobalExceptionHandler {
     // The connection died mid-transaction: the statement failed and then the rollback failed too, and Spring
     // reports the rollback failure (masking the original error). Nothing was committed, so it is the same
     // "database unavailable" case and safe to retry; anything else stays a 500. (Found by ChaosIntegrationTest.)
+    // If the commit itself broke, nobody knows whether it happened. The same Idempotency-Key finds out.
     @ExceptionHandler(TransactionSystemException.class)
     ResponseEntity<ProblemDetail> handleTransactionSystem(TransactionSystemException ex, HttpServletRequest request) {
         if (isConnectionFailure(ex)) {
@@ -312,12 +313,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.internalServerError().body(handleUnexpected(ex, request));
     }
 
-    /** SQLState class 08 (connection exception) or a socket-level I/O error anywhere in the cause chain. */
+    /**
+     * SQLState class 08 (connection exception), 57P01 to 57P03 (the server is shutting down or starting) or a
+     * socket-level I/O error anywhere in the cause chain.
+     */
     static boolean isConnectionFailure(Throwable ex) {
         for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof SQLException sql
                     && sql.getSQLState() != null
-                    && sql.getSQLState().startsWith("08")) {
+                    && (sql.getSQLState().startsWith("08") || sql.getSQLState().startsWith("57P0"))) {
+                return true;
+            }
+            // The connection pool's words for a connection that broke before the rollback. It has no state.
+            if (t instanceof SQLException && "Connection is closed".equals(t.getMessage())) {
                 return true;
             }
             if (t instanceof SocketException || t instanceof SocketTimeoutException) {
