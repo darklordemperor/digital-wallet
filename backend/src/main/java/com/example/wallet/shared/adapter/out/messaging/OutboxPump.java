@@ -27,6 +27,9 @@ public class OutboxPump implements OutboxSignal {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxPump.class);
 
+    private static final long BUSY_WAIT_MS = 20;
+    private static final int MAX_BUSY_ATTEMPTS = 25;
+
     private final OutboxEventPublisher publisher;
     private final boolean publishAfterCommit;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(
@@ -66,14 +69,27 @@ public class OutboxPump implements OutboxSignal {
         }
     }
 
-    /** One thread per instance, so that the events of one user or transfer leave in the order they were written. */
+    /**
+     * One thread per instance, and one instance at a time. So the events of one user or transfer leave in the order
+     * they were written.
+     */
     private void drain() {
         runQueued.set(false);
         try {
             int published;
+            int attempts = 0;
             do {
                 published = publisher.publishPendingEvents();
-            } while (published == OutboxEventPublisher.BATCH_SIZE);
+                if (published == OutboxEventPublisher.BUSY) {
+                    // The other instance may have read the outbox before our commit, so look again soon. If it takes
+                    // longer, Kafka is probably slow or down, and the regular run is soon enough.
+                    Thread.sleep(BUSY_WAIT_MS);
+                    attempts++;
+                }
+            } while (published == OutboxEventPublisher.BATCH_SIZE
+                    || (published == OutboxEventPublisher.BUSY && attempts < MAX_BUSY_ATTEMPTS));
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
         } catch (RuntimeException ex) {
             log.error("Publishing the outbox failed; the next run tries again", ex);
         }

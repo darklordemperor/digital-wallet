@@ -33,6 +33,13 @@ class OutboxPumpTest {
     }
 
     @Test
+    void whileAnotherInstancePublishesItShouldAskAgainSoon() {
+        given(publisher.publishPendingEvents()).willReturn(OutboxEventPublisher.BUSY, OutboxEventPublisher.BUSY, 1);
+        complete(pump, TransactionSynchronization.STATUS_COMMITTED);
+        verify(publisher, timeout(900).times(3)).publishPendingEvents();
+    }
+
+    @Test
     void rollbackShouldNotPublish() throws InterruptedException {
         complete(pump, TransactionSynchronization.STATUS_ROLLED_BACK);
         pump.stop();

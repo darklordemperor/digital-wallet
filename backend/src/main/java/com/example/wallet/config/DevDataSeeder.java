@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DevDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
+    private static final long SEED_LOCK = 7_241_903_356L;
     private static final String DEMO_EMAIL_MARKER = "alice@wallet.demo";
     private static final String DEMO_PASSWORD = "DemoPass123!";
     private static final int TOPUPS_PER_USER = 5;
@@ -77,6 +78,13 @@ public class DevDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        // Instances that start together: the second one waits, and then finds the data.
+        jdbcClient.sql("SET LOCAL lock_timeout = '60s'").update();
+        jdbcClient
+                .sql("SELECT pg_advisory_xact_lock(:key)")
+                .param("key", SEED_LOCK)
+                .query()
+                .singleRow();
         Integer existing = jdbcClient
                 .sql("SELECT COUNT(*) FROM identity.users WHERE email = :email")
                 .param("email", DEMO_EMAIL_MARKER)

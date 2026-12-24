@@ -18,6 +18,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JdbcOutboxEventRepository implements OutboxEventRepository {
 
+    /** Arbitrary constant, different from the one of the audit chain. */
+    private static final long PUBLISHER_LOCK = 7_241_903_355L;
+
     private final JdbcClient jdbcClient;
     private final TraceContextCodec traceContextCodec;
     private final ObjectProvider<OutboxSignal> outboxSignal;
@@ -52,6 +55,15 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
     }
 
     @Override
+    public boolean tryBecomePublisher() {
+        return jdbcClient
+                .sql("SELECT pg_try_advisory_xact_lock(:key)")
+                .param("key", PUBLISHER_LOCK)
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public List<OutboxEvent> claimUnpublishedBatch(int limit) {
         return jdbcClient
                 .sql("""
@@ -69,12 +81,12 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
     }
 
     @Override
-    public void markPublished(UUID eventId) {
+    public void markPublished(List<UUID> eventIds) {
         jdbcClient.sql("""
                         UPDATE shared.outbox_events
                         SET published_at = NOW()
-                        WHERE id = :id
-                        """).param("id", eventId).update();
+                        WHERE id = ANY(:ids)
+                        """).param("ids", eventIds.toArray(UUID[]::new)).update();
     }
 
     @Override
