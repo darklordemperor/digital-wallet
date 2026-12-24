@@ -35,6 +35,38 @@ services:
       - ./infra/postgres/queries.yml:/etc/wallet/queries.yml:ro
       - monitoring_password:/credentials:ro
 
+  # The same again for the server of the notification service. Its role has its own password.
+  notification-monitor-db-init:
+    profiles: ["observability"]
+    image: postgres:18-alpine
+    depends_on:
+      notification-postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: notification-postgres
+      PGUSER: notification
+      PGDATABASE: notification
+      PGPASSWORD: notification
+    entrypoint: ["sh", "/setup/setup.sh"]
+    volumes:
+      - ./infra/postgres:/setup:ro
+      - notification_monitoring_password:/credentials
+
+  notification-postgres-exporter:
+    profiles: ["observability"]
+    image: prometheuscommunity/postgres-exporter:v0.18.1
+    depends_on:
+      notification-monitor-db-init:
+        condition: service_completed_successfully
+    environment:
+      DATA_SOURCE_URI: notification-postgres:5432/notification?sslmode=disable
+      DATA_SOURCE_USER: wallet_metrics
+      DATA_SOURCE_PASS_FILE: /credentials/password
+    command: ["--extend.query-path=/etc/wallet/queries.yml"]
+    volumes:
+      - ./infra/postgres/queries.yml:/etc/wallet/queries.yml:ro
+      - notification_monitoring_password:/credentials:ro
+
   kafka-exporter:
     profiles: ["observability"]
     image: danielqsj/kafka-exporter:v1.9.0
@@ -58,4 +90,5 @@ services:
       REDIS_ADDR: redis://redis:6379
 
 volumes:
+  notification_monitoring_password:
   monitoring_password:

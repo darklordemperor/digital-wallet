@@ -3,7 +3,8 @@ name: Security
 # Same scanners as `scripts/verify-all.ps1 -Security -DependencyCheck`, so findings can be reproduced locally.
 on:
   push:
-    branches: [main]
+    # Long-lived branches without a pull request are checked too.
+    branches: [main, "refactor/**"]
   pull_request:
   schedule:
     - cron: "17 2 * * 1" # weekly: new CVEs appear without code changes
@@ -24,6 +25,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  monitoring-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alert rules
+        run: |
+          promtool() { docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus:ro" --entrypoint promtool prom/prometheus:v3.2.1 "$@"; }
+          promtool check config /etc/prometheus/prometheus.yml
+          promtool test rules /etc/prometheus/monitoring/dependencies.test.yml
+      - name: Alert routing
+        run: |
+          amtool() { docker run --rm -v "$PWD/infra/alertmanager:/etc/alertmanager:ro" --entrypoint amtool prom/alertmanager:v0.28.1 "$@"; }
+          config=/etc/alertmanager/alertmanager.yml
+          amtool check-config "$config"
+          amtool config routes test --config.file="$config" --verify.receivers=inbox-critical severity=critical
+          amtool config routes test --config.file="$config" --verify.receivers=inbox severity=warning
+      - name: Runbook covers every alert
+        run: node scripts/check-runbook.mjs
 
   dependencies:
     runs-on: ubuntu-latest

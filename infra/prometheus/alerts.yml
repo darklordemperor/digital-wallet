@@ -1,7 +1,8 @@
 # Alert rules for the digital wallet backend. Loaded by prometheus.yml (rule_files).
 # Validate (also run by scripts/verify-all.ps1):
 #   docker run --rm -v ${PWD}/infra/prometheus:/etc/prometheus --entrypoint promtool prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
-# Firing alerts show up in Prometheus (/alerts), in Grafana Explore (ALERTS series) and on the dashboard "Firing alerts" panel.
+# Every alert needs a section in docs/observability/runbook.md (scripts/check-runbook.mjs).
+# Alertmanager sends firing alerts on (infra/alertmanager/alertmanager.yml). They also show up in Prometheus (/alerts), in Grafana Explore (ALERTS series) and on the dashboard "Firing alerts" panel.
 groups:
   - name: wallet-money-correctness
     rules:
@@ -82,7 +83,7 @@ groups:
   - name: wallet-platform
     rules:
       - alert: WalletBackendDown
-        # Two scrape targets exist (docker and host); alert only when neither is up.
+        # Instances in docker and one on the host can exist; alert only when none is up.
         expr: absent(up{job="digital-wallet-backend"} == 1)
         for: 2m
         labels:

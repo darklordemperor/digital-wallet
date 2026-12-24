@@ -6,28 +6,34 @@ groups:
         for: 1m
         labels: {severity: critical}
         annotations:
-          summary: PostgreSQL or its exporter is unavailable
+          summary: "PostgreSQL or its exporter is unavailable: {{ $labels.server }}"
       - alert: PostgreSQLDeadlockDetected
-        expr: increase(pg_stat_database_deadlocks{datname="wallet"}[5m]) > 0
+        expr: increase(pg_stat_database_deadlocks{datname=~"wallet|notification"}[5m]) > 0
         labels: {severity: warning}
         annotations:
-          summary: A wallet transaction deadlocked
+          summary: "A transaction deadlocked: {{ $labels.server }}"
       - alert: PostgreSQLHighConnections
-        expr: sum(pg_stat_database_numbackends) / max(pg_settings_max_connections) > 0.8
+        expr: sum by (server) (pg_stat_database_numbackends) / max by (server) (pg_settings_max_connections) > 0.8
         for: 5m
         labels: {severity: warning}
         annotations:
-          summary: PostgreSQL connections exceed 80%
+          summary: "PostgreSQL connections exceed 80%: {{ $labels.server }}"
       - alert: PostgreSQLLongTransaction
         expr: wallet_db_transaction_seconds > 30
         labels: {severity: warning}
         annotations:
-          summary: A wallet transaction has been open for over 30 seconds
+          summary: "A transaction has been open for over 30 seconds: {{ $labels.server }}"
       - alert: PostgreSQLLockWaiting
         expr: wallet_db_lock_seconds > 5
         labels: {severity: warning}
         annotations:
-          summary: A wallet session has waited over five seconds for a lock
+          summary: "A session has waited over five seconds for a lock: {{ $labels.server }}"
+      - alert: PostgreSQLArchivingFailed
+        # Only with docker-compose.pitr.yml. The server keeps what it cannot archive, until its disk is full.
+        expr: increase(pg_stat_archiver_failed_count[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "PostgreSQL cannot archive its log: {{ $labels.server }}"
       - alert: HikariPoolExhaustion
         expr: hikaricp_connections_pending > 0
         for: 1m
@@ -42,6 +48,13 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: Kafka broker or exporter unavailable
+      - alert: KafkaUnderReplicated
+        # Several brokers (docker-compose.kafka-cluster.yml): a copy is missing, so the next failure can stop writes.
+        expr: sum(kafka_topic_partition_under_replicated_partition) > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} Kafka partitions lack a replica"
       - alert: KafkaConsumerLagHigh
         expr: kafka_consumergroup_lag_sum > 100
         for: 5m

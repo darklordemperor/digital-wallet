@@ -45,6 +45,7 @@ $ErrorActionPreference = 'Continue'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $results = New-Object System.Collections.Generic.List[object]
 $prometheusImage = 'prom/prometheus:v3.2.1'
+$alertmanagerImage = 'prom/alertmanager:v0.28.1'
 $trivyImage = 'aquasec/trivy:0.77.0'
 $actionlintImage = 'rhysd/actionlint:1.7.12'
 $zapImage = 'zaproxy/zap-stable:2.17.1'
@@ -164,9 +165,22 @@ if (-not $SkipInfra) {
     }
     Invoke-Gate 'Infra: promtool rules' {
         $mount = (Join-Path $repoRoot 'infra/prometheus') + ':/etc/prometheus'
-        Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
-            'check', 'config', '/etc/prometheus/prometheus.yml')
+        (Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
+            'check', 'config', '/etc/prometheus/prometheus.yml')) -and
+        (Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
+            'test', 'rules', '/etc/prometheus/monitoring/dependencies.test.yml'))
     }
+    Invoke-Gate 'Infra: alert routing' {
+        $mount = (Join-Path $repoRoot 'infra/alertmanager') + ':/etc/alertmanager:ro'
+        $amtool = @('run', '--rm', '-v', $mount, '--entrypoint', 'amtool', $alertmanagerImage)
+        $config = '/etc/alertmanager/alertmanager.yml'
+        (Invoke-Native docker ($amtool + @('check-config', $config))) -and
+        (Invoke-Native docker ($amtool + @('config', 'routes', 'test', "--config.file=$config",
+            '--verify.receivers=inbox-critical', 'severity=critical'))) -and
+        (Invoke-Native docker ($amtool + @('config', 'routes', 'test', "--config.file=$config",
+            '--verify.receivers=inbox', 'severity=warning')))
+    }
+    Invoke-Gate 'Infra: runbook covers every alert' { Invoke-Native node @('scripts/check-runbook.mjs') }
     Invoke-Gate 'Infra: postgres/kafka/redis healthy' {
         Invoke-Native docker @('compose', 'up', '-d', '--wait', '--wait-timeout', '180', 'postgres', 'kafka', 'redis')
     }

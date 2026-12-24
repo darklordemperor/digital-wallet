@@ -25,6 +25,7 @@ $targets = (Invoke-RestMethod "$Prometheus/api/v1/targets").data.activeTargets
 foreach ($job in 'digital-wallet-loki','digital-wallet-backend','digital-wallet-notification') {
     if (!($targets | Where-Object { $_.labels.job -eq $job -and $_.health -eq 'up' })) { throw "$job down" }
 }
+if (!(Invoke-RestMethod "$Prometheus/api/v1/alertmanagers").data.activeAlertmanagers) { throw 'No Alertmanager' }
 $services = (Read-WalletGrafana 'datasources/proxy/uid/wallet-loki/loki/api/v1/label/service/values').data
 foreach ($name in 'backend','notification','frontend','postgres','redis','kafka') {
     if ($name -notin $services) { throw "Missing logs for $name" }
@@ -62,10 +63,14 @@ if ($Monitoring) {
         $panels = (Read-WalletGrafana "dashboards/uid/digital-wallet-$name").dashboard.panels
         if (!$panels) { throw "Missing $job dashboard" }
         foreach ($panel in $panels) {
-            $query = [uri]::EscapeDataString($panel.targets[0].expr)
-            $result = Read-WalletGrafana "datasources/proxy/uid/prometheus/api/v1/query?query=$query"
-            if (!$result.data.result) { throw "No samples for $job / $($panel.title)" }
-            if ($panel.id -eq 1 -and $result.data.result[0].value[1] -ne '1') { throw "$name down" }
+            # The PostgreSQL dashboard has one server at a time; check both.
+            $servers = if ($name -eq 'postgres') { 'wallet','notification' } else { '' }
+            foreach ($server in $servers) {
+                $query = [uri]::EscapeDataString($panel.targets[0].expr.Replace('$server', $server))
+                $result = Read-WalletGrafana "datasources/proxy/uid/prometheus/api/v1/query?query=$query"
+                if (!$result.data.result) { throw "No samples for $job $server / $($panel.title)" }
+                if ($panel.id -eq 1 -and $result.data.result[0].value[1] -ne '1') { throw "$name $server down" }
+            }
         }
         Write-Output "$job passed $($panels.Count) queries and $($group.rules.Count) rules."
     }
@@ -79,7 +84,7 @@ if ($TransferTrace) {
     if (!$sample -or [regex]::Match($sample, $toTrace.matcherRegex).Groups[1].Value -ne $TransferTrace) {
         throw 'Trace to logs round trip failed'
     }
-    foreach ($message in 'Published outbox event','Processing transfer notification') {
+    foreach ($message in 'Sending outbox event','Processing transfer notification') {
         if (!($lines -match $message)) { throw "Missing correlated log for $message" }
     }
     $resources = (Invoke-RestMethod "$Jaeger/api/v3/traces/$TransferTrace").result.resourceSpans
