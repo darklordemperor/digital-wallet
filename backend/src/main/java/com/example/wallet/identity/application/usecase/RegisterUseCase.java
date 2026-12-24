@@ -58,8 +58,8 @@ public class RegisterUseCase {
         String accessToken = tokenService.generateAccessToken(user);
         String rawRefreshToken = tokenService.generateRefreshToken();
         String refreshTokenHash = tokenService.hashRefreshToken(rawRefreshToken);
-        Instant expiresAt = Instant.now(clock).plusSeconds(tokenService.refreshTokenTtlSeconds());
-        refreshTokenRepository.insert(user.id(), refreshTokenHash, expiresAt);
+        Instant now = Instant.now(clock);
+        refreshTokenRepository.insert(user.id(), refreshTokenHash, tokenService.refreshTokenExpiry(now, now), now);
 
         String metadataJson = "{\"walletId\":\"" + wallet.id() + "\"}";
         auditTrail.record(new AuditLog(user.id(), "USER_REGISTERED", "USER", user.id(), requestId, metadataJson));

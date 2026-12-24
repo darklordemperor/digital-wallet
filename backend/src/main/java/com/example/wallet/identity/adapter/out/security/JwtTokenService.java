@@ -103,6 +103,13 @@ public class JwtTokenService implements TokenService {
     }
 
     @Override
+    public Instant refreshTokenExpiry(Instant sessionStartedAt, Instant now) {
+        Instant sessionEnd = sessionStartedAt.plusSeconds(properties.sessionMaxSeconds());
+        Instant tokenEnd = now.plusSeconds(properties.refreshTokenTtlSeconds());
+        return tokenEnd.isBefore(sessionEnd) ? tokenEnd : sessionEnd;
+    }
+
+    @Override
     public Optional<AuthenticatedUser> parseAccessToken(String token) {
         try {
             Claims claims = Jwts.parser()

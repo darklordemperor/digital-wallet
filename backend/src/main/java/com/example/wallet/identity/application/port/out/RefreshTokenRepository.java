@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public interface RefreshTokenRepository {
 
-    RefreshToken insert(UUID userId, String tokenHash, Instant expiresAt);
+    RefreshToken insert(UUID userId, String tokenHash, Instant expiresAt, Instant sessionStartedAt);
 
     Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash);
 

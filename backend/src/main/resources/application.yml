@@ -217,6 +217,8 @@ wallet:
     jwt-other-public-keys: ${JWT_OTHER_PUBLIC_KEYS:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
+    # After this time the user signs in again, however active. It also limits the refresh token above.
+    session-max-seconds: ${SESSION_MAX_SECONDS:43200}
     # Browsers send Secure cookies over HTTPS only, except that Chrome and Firefox also allow http://localhost.
     secure-cookies: ${SECURE_COOKIES:true}
   # Thai banks for "pay by bank account". Colors are approximate brand colors for the generated badge icons.

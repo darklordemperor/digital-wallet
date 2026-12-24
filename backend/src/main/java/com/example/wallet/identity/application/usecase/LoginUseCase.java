@@ -146,8 +146,7 @@ public class LoginUseCase {
         String accessToken = tokenService.generateAccessToken(user);
         String rawRefreshToken = tokenService.generateRefreshToken();
         String refreshTokenHash = tokenService.hashRefreshToken(rawRefreshToken);
-        Instant expiresAt = now.plusSeconds(tokenService.refreshTokenTtlSeconds());
-        refreshTokenRepository.insert(user.id(), refreshTokenHash, expiresAt);
+        refreshTokenRepository.insert(user.id(), refreshTokenHash, tokenService.refreshTokenExpiry(now, now), now);
 
         return new AuthResult(
                 accessToken, rawRefreshToken, "Bearer", tokenService.accessTokenTtlSeconds(), user, wallet.id());

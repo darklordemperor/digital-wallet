@@ -28,6 +28,9 @@ const OLD_STORAGE_KEYS = ['digital_wallet_session_v1', 'digital_wallet_session_v
 /** Held while a tab renews the session, because all tabs share one refresh token cookie. */
 const REFRESH_LOCK = 'digital_wallet_refresh';
 
+/** Why the user is on the login page without having asked for it. */
+export type SignOutNotice = 'idle' | 'expired';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -38,6 +41,9 @@ export class AuthService {
   private readonly accessTokenSignal = signal<string | null>(null);
   private refreshInFlight: Observable<RefreshResponse> | null = null;
 
+  private readonly signOutNoticeSignal = signal<SignOutNotice | null>(null);
+
+  readonly signOutNotice = this.signOutNoticeSignal.asReadonly();
   readonly session = this.sessionSignal.asReadonly();
   readonly user = computed(() => this.sessionSignal()?.user ?? null);
   /** Null when signed out, and after a reload until the first refresh. */
@@ -106,7 +112,7 @@ export class AuthService {
     ).catch((error: unknown) => {
       // Only the server's "no" ends the session. A network error or a busy server does not.
       if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
-        this.logout(true);
+        this.logout(true, 'expired');
       }
       throw error;
     });
@@ -134,7 +140,7 @@ export class AuthService {
     });
   }
 
-  logout(redirect = true): void {
+  logout(redirect = true, notice: SignOutNotice | null = null): void {
     if (this.sessionSignal()) {
       // Best effort: revoke server-side; the local session is cleared regardless of the outcome.
       this.http
@@ -147,6 +153,7 @@ export class AuthService {
     this.sessionCleanup.clearAll();
     this.accessTokenSignal.set(null);
     this.sessionSignal.set(null);
+    this.signOutNoticeSignal.set(notice);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);
     }
@@ -156,6 +163,7 @@ export class AuthService {
   }
 
   private saveAuthResponse(res: AuthResponse): void {
+    this.signOutNoticeSignal.set(null);
     this.accessTokenSignal.set(res.accessToken);
     this.persistSession({
       user: res.user,
@@ -168,7 +176,13 @@ export class AuthService {
     if (session?.user.id !== this.sessionSignal()?.user.id) {
       this.accessTokenSignal.set(null);
     }
+    const signedOut = !session && this.sessionSignal() !== null;
     this.sessionSignal.set(session);
+    if (signedOut) {
+      // Do not leave balances on the screen of this tab.
+      this.sessionCleanup.clearAll();
+      void this.router.navigate(['/auth/login']);
+    }
   }
 
   private persistSession(session: StoredSession): void {

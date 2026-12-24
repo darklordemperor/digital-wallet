@@ -534,3 +534,13 @@ How to try each one, with all measurements: [docs/operations.md](docs/operations
 - The CDC overlay cannot be combined with the replica or PITR overlay.
 
 **Checks (steps 34-43):** backend verify passed, 337 tests; notification service 21; PIT killed 177 of 198 (89%). Frontend lint, format, api:check, 230 unit tests and build passed. Playwright passed 15 of 15 with two backends and two services. A local SonarQube gave 0 issues, 0 hotspots and 82.6% coverage. ZAP 0 failures and 1 warning (Non-Storable Content); Trivy found nothing in the repository and the three images. Two rolling updates with 1,259 probes: no failure. All alert rule tests, runbook (41 alerts), actionlint, every Compose overlay and the Kubernetes manifests are clean. Not repeated after the last fixes: the live 2FA key replacement.
+
+### Step 44: End idle and long sessions (2026-12-24) — DONE
+
+- Before, a page left open stayed signed in for ever: the live updates renewed the session by themselves.
+- `IdleSessionService` signs out after 15 minutes without mouse, touch or keyboard, in all tabs, and asks one minute before. A browser that was closed for longer asks for the password too. Requests do not count as activity.
+- `V27`: `refresh_tokens.session_started_at` is copied at every renewal, and no token outlives `SESSION_MAX_SECONDS` (12 hours). Sessions that exist at the update count from then. An access token issued just before the end works for up to 15 more minutes.
+- The idle limit is checked in the page only. A stolen refresh token is limited by the 12 hours and by reuse detection.
+- Signing out in one tab now also closes the pages of the others. Before, they kept showing balances until the next request.
+
+**Checks (step 44):** backend verify passed, 340 tests; PIT killed 178 of 200 (89%). Frontend lint, format, api:check, 238 unit tests and build passed. Playwright passed 16 of 16. Not run again: SonarQube, ZAP, image scans, k6.

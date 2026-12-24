@@ -69,7 +69,9 @@ public class RefreshTokenUseCase {
                     "{\"revokedTokens\":" + revoked + "}"));
             throw new InvalidRefreshTokenException();
         }
-        if (stored.isExpired(now)) {
+        Instant newExpiresAt = tokenService.refreshTokenExpiry(stored.sessionStartedAt(), now);
+        // The second check is for a session that began before the limit was introduced or made shorter.
+        if (stored.isExpired(now) || !newExpiresAt.isAfter(now)) {
             throw new InvalidRefreshTokenException();
         }
 
@@ -78,8 +80,8 @@ public class RefreshTokenUseCase {
         String newAccessToken = tokenService.generateAccessToken(user);
         String newRawRefreshToken = tokenService.generateRefreshToken();
         String newRefreshTokenHash = tokenService.hashRefreshToken(newRawRefreshToken);
-        Instant newExpiresAt = now.plusSeconds(tokenService.refreshTokenTtlSeconds());
-        RefreshToken replacement = refreshTokenRepository.insert(user.id(), newRefreshTokenHash, newExpiresAt);
+        RefreshToken replacement =
+                refreshTokenRepository.insert(user.id(), newRefreshTokenHash, newExpiresAt, stored.sessionStartedAt());
         refreshTokenRepository.rotate(stored.id(), replacement.id(), now);
 
         return new RefreshResult(newAccessToken, newRawRefreshToken, "Bearer", tokenService.accessTokenTtlSeconds());

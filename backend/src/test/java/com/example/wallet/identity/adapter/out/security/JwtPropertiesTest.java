@@ -59,7 +59,7 @@ class JwtPropertiesTest {
     @Test
     void aPrivateKeyInTheListOfPublicKeysShouldStopTheStartWithoutPrintingIt() throws Exception {
         String privateKey = key("RSA", 2048);
-        JwtProperties wrong = new JwtProperties(privateKey, List.of(privateKey), false, 900, 604800);
+        JwtProperties wrong = new JwtProperties(privateKey, List.of(privateKey), false, 900, 604800, 43200);
         assertThatThrownBy(() -> new JwtTokenService(wrong, Clock.systemUTC()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("JWT_OTHER_PUBLIC_KEYS")
@@ -73,7 +73,7 @@ class JwtPropertiesTest {
                         Base64.getEncoder().encodeToString(other.getPublic().getEncoded()))
                 .toList();
         String ownKey = Base64.getEncoder().encodeToString(own.getPrivate().getEncoded());
-        return new JwtTokenService(new JwtProperties(ownKey, otherKeys, false, 900, 604800), Clock.systemUTC());
+        return new JwtTokenService(new JwtProperties(ownKey, otherKeys, false, 900, 604800, 43200), Clock.systemUTC());
     }
 
     private static KeyPair pair() throws Exception {
@@ -121,14 +121,29 @@ class JwtPropertiesTest {
 
     @Test
     void lifetimesShouldBePositive() {
-        assertThatThrownBy(() -> new JwtProperties("", List.of(), true, 0, 604800))
+        assertThatThrownBy(() -> new JwtProperties("", List.of(), true, 0, 604800, 43200))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new JwtProperties("", List.of(), true, 900, -1))
+        assertThatThrownBy(() -> new JwtProperties("", List.of(), true, 900, -1, 43200))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new JwtProperties("", List.of(), true, 900, 604800, 0))
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void renewingShouldNotExtendASessionBeyondItsLongestTime() throws Exception {
+        JwtTokenService service = new JwtTokenService(
+                new JwtProperties(key("RSA", 2048), List.of(), false, 900, 3600, 43200), Clock.systemUTC());
+        Instant start = Instant.parse("2026-12-18T00:00:00Z");
+
+        assertThat(service.refreshTokenExpiry(start, start)).isEqualTo(start.plusSeconds(3600));
+        Instant late = start.plusSeconds(43200 - 60);
+        assertThat(service.refreshTokenExpiry(start, late)).isEqualTo(start.plusSeconds(43200));
+        // The cookie must not live longer than the session either.
+        assertThat(properties(key("RSA", 2048)).refreshTokenTtlSeconds()).isEqualTo(43200);
+    }
+
     private static JwtProperties properties(String key) {
-        return new JwtProperties(key, List.of(), false, 900, 604800);
+        return new JwtProperties(key, List.of(), false, 900, 604800, 43200);
     }
 
     private static JwtTokenService service(String key) {

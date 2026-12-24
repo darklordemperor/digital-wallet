@@ -31,6 +31,7 @@ import org.mockito.ArgumentCaptor;
 class RefreshTokenUseCaseTest {
 
     private static final Instant NOW = Instant.parse("2026-12-18T00:00:00Z");
+    private static final Instant STARTED = NOW.minusSeconds(7200);
 
     private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
     private final UserRepository users = mock(UserRepository.class);
@@ -45,6 +46,7 @@ class RefreshTokenUseCaseTest {
         useCase = new RefreshTokenUseCase(
                 refreshTokens, users, tokenService, auditLogs, Clock.fixed(NOW, ZoneOffset.UTC));
         given(tokenService.hashRefreshToken("raw")).willReturn("hash");
+        given(tokenService.refreshTokenExpiry(STARTED, NOW)).willReturn(NOW.plusSeconds(3600));
     }
 
     @Test
@@ -58,7 +60,7 @@ class RefreshTokenUseCaseTest {
         assertThat(result.accessToken()).isEqualTo("access");
         assertThat(result.refreshToken()).isEqualTo("new-raw");
         then(refreshTokens).should().rotate(stored.id(), replacement.id(), NOW);
-        then(refreshTokens).should().insert(userId, "new-hash", NOW.plusSeconds(3600));
+        then(refreshTokens).should().insert(userId, "new-hash", NOW.plusSeconds(3600), STARTED);
         then(refreshTokens).should(never()).revokeAllActiveForUser(any(), any());
     }
 
@@ -128,6 +130,17 @@ class RefreshTokenUseCaseTest {
     }
 
     @Test
+    void sessionShouldEndAfterItsLongestTimeEvenIfTheTokenIsStillValid() {
+        given(refreshTokens.findByTokenHashForUpdate("hash")).willReturn(Optional.of(token(null, NOW.plusSeconds(60))));
+        given(tokenService.refreshTokenExpiry(STARTED, NOW)).willReturn(NOW);
+
+        assertThatThrownBy(() -> useCase.execute("raw", null)).isInstanceOf(InvalidRefreshTokenException.class);
+
+        then(refreshTokens).should(never()).rotate(any(), any(), any());
+        then(refreshTokens).should(never()).revokeAllActiveForUser(any(), any());
+    }
+
+    @Test
     void unknownTokenShouldBeRejected() {
         given(refreshTokens.findByTokenHashForUpdate(anyString())).willReturn(Optional.empty());
 
@@ -136,12 +149,20 @@ class RefreshTokenUseCaseTest {
     }
 
     private RefreshToken token(Instant revokedAt, Instant expiresAt) {
-        return new RefreshToken(UUID.randomUUID(), userId, "hash", expiresAt, revokedAt, NOW.minusSeconds(600), null);
+        return new RefreshToken(
+                UUID.randomUUID(), userId, "hash", expiresAt, revokedAt, NOW.minusSeconds(600), null, STARTED);
     }
 
     private RefreshToken rotated(Instant rotatedAt, UUID replacedBy) {
         return new RefreshToken(
-                UUID.randomUUID(), userId, "hash", NOW.plusSeconds(60), rotatedAt, NOW.minusSeconds(600), replacedBy);
+                UUID.randomUUID(),
+                userId,
+                "hash",
+                NOW.plusSeconds(60),
+                rotatedAt,
+                NOW.minusSeconds(600),
+                replacedBy,
+                STARTED);
     }
 
     private RefreshToken givenRotationWorks() {
@@ -150,10 +171,10 @@ class RefreshTokenUseCaseTest {
         given(tokenService.generateAccessToken(any())).willReturn("access");
         given(tokenService.generateRefreshToken()).willReturn("new-raw");
         given(tokenService.hashRefreshToken("new-raw")).willReturn("new-hash");
-        given(tokenService.refreshTokenTtlSeconds()).willReturn(3600L);
         given(tokenService.accessTokenTtlSeconds()).willReturn(900L);
         RefreshToken replacement = token(null, NOW.plusSeconds(3600));
-        given(refreshTokens.insert(userId, "new-hash", NOW.plusSeconds(3600))).willReturn(replacement);
+        given(refreshTokens.insert(userId, "new-hash", NOW.plusSeconds(3600), STARTED))
+                .willReturn(replacement);
         return replacement;
     }
 }

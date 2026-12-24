@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param jwtOtherPublicKeys public keys (X.509, base64) of tokens that are accepted besides those of our own key: the
  *     next or the previous key while it is being replaced
  * @param generateJwtKey makes a new key at every start when none is set; for development and tests only
+ * @param sessionMaxSeconds how long after signing in the user has to sign in again, however active
  */
 @ConfigurationProperties(prefix = "wallet.security")
 public record JwtProperties(
@@ -16,7 +17,8 @@ public record JwtProperties(
         @DefaultValue({}) List<String> jwtOtherPublicKeys,
         @DefaultValue("false") boolean generateJwtKey,
         long accessTokenTtlSeconds,
-        long refreshTokenTtlSeconds) {
+        long refreshTokenTtlSeconds,
+        @DefaultValue("43200") long sessionMaxSeconds) {
 
     public JwtProperties {
         // Fail fast at startup instead of at the first sign-in.
@@ -24,15 +26,17 @@ public record JwtProperties(
             throw new IllegalStateException(
                     "wallet.security.jwt-private-key is not set; provide the JWT_PRIVATE_KEY environment variable");
         }
-        if (accessTokenTtlSeconds <= 0 || refreshTokenTtlSeconds <= 0) {
+        if (accessTokenTtlSeconds <= 0 || refreshTokenTtlSeconds <= 0 || sessionMaxSeconds <= 0) {
             throw new IllegalStateException("JWT token TTLs must be positive");
         }
+        // The cookies live as long as the token, so they do not outlive the session either.
+        refreshTokenTtlSeconds = Math.min(refreshTokenTtlSeconds, sessionMaxSeconds);
     }
 
     /** Never print the key. */
     @Override
     public String toString() {
         return "JwtProperties[accessTokenTtlSeconds=" + accessTokenTtlSeconds + ", refreshTokenTtlSeconds="
-                + refreshTokenTtlSeconds + "]";
+                + refreshTokenTtlSeconds + ", sessionMaxSeconds=" + sessionMaxSeconds + "]";
     }
 }

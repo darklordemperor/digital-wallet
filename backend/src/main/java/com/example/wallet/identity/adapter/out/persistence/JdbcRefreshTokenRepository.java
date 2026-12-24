@@ -22,16 +22,18 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     }
 
     @Override
-    public RefreshToken insert(UUID userId, String tokenHash, Instant expiresAt) {
+    public RefreshToken insert(UUID userId, String tokenHash, Instant expiresAt, Instant sessionStartedAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO identity.refresh_tokens (user_id, token_hash, expires_at)
-                        VALUES (:userId, :tokenHash, :expiresAt)
-                        RETURNING id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by
+                        INSERT INTO identity.refresh_tokens (user_id, token_hash, expires_at, session_started_at)
+                        VALUES (:userId, :tokenHash, :expiresAt, :sessionStartedAt)
+                        RETURNING id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by,
+                            session_started_at
                         """)
                 .param("userId", userId)
                 .param("tokenHash", tokenHash)
                 .param("expiresAt", OffsetDateTime.ofInstant(expiresAt, ZoneOffset.UTC))
+                .param("sessionStartedAt", OffsetDateTime.ofInstant(sessionStartedAt, ZoneOffset.UTC))
                 .query(this::mapRefreshToken)
                 .single();
     }
@@ -40,7 +42,8 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     public Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash) {
         return jdbcClient
                 .sql("""
-                        SELECT id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by
+                        SELECT id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by,
+                            session_started_at
                         FROM identity.refresh_tokens
                         WHERE token_hash = :tokenHash
                         FOR UPDATE
@@ -54,7 +57,8 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     public Optional<RefreshToken> findByIdForUpdate(UUID tokenId) {
         return jdbcClient
                 .sql("""
-                        SELECT id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by
+                        SELECT id, user_id, token_hash, expires_at, revoked_at, created_at, replaced_by,
+                            session_started_at
                         FROM identity.refresh_tokens
                         WHERE id = :id
                         FOR UPDATE
@@ -114,6 +118,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
                 revokedAt != null ? revokedAt.toInstant() : null,
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                rs.getObject("replaced_by", UUID.class));
+                rs.getObject("replaced_by", UUID.class),
+                rs.getObject("session_started_at", OffsetDateTime.class).toInstant());
     }
 }

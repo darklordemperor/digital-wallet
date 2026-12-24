@@ -19,6 +19,7 @@ import { routes } from './app.routes';
 import { provideDomain } from './injection';
 import { LocaleService } from './core/i18n/locale.service';
 import { sessionEffects } from './core/session';
+import { IdleSessionService } from './core/session/idle-session.service';
 import { walletEffects, walletFeature } from './core/state/wallet';
 import { maskWalletAction, maskWalletState } from './core/state/wallet/devtools-sanitizers';
 import { historyEffects, historyFeature } from './features/history/data-access';
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Reopen the language build the user picked last time (English at /, Thai at /th/).
     provideAppInitializer(() => inject(LocaleService).restorePreference()),
+    provideAppInitializer(() => inject(IdleSessionService).start()),
     provideRouter(routes, withComponentInputBinding()),
     // Order matters (outermost first): resilienceInterceptor retries each attempt with the current token,
     // authInterceptor refreshes a 401, and errorInterceptor only reports what is left.

@@ -62,6 +62,41 @@ class LogoutAndTokenReuseIntegrationTest {
     }
 
     @Test
+    void renewingShouldKeepTheStartOfTheSessionAndStopAtItsEnd() throws Exception {
+        MvcResult session = register("longest-" + UUID.randomUUID() + "@example.com");
+        UUID userId = userId(session);
+        moveSessionStart(userId, "11 hours 59 minutes");
+
+        MvcResult renewed = mockMvc.perform(
+                        withRefreshToken(post("/api/v1/auth/refresh"), refreshToken(session.getResponse())))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(jdbcClient
+                        .sql("SELECT expires_at < now() + interval '2 minutes' FROM identity.refresh_tokens"
+                                + " WHERE user_id = :userId AND revoked_at IS NULL")
+                        .param("userId", userId)
+                        .query(Boolean.class)
+                        .single())
+                .as("the new token ends with the session")
+                .isTrue();
+
+        moveSessionStart(userId, "1 minute");
+        mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), refreshToken(renewed.getResponse())))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));
+    }
+
+    private void moveSessionStart(UUID userId, String back) {
+        jdbcClient
+                .sql("UPDATE identity.refresh_tokens"
+                        + " SET session_started_at = session_started_at - CAST(:back AS interval)"
+                        + " WHERE user_id = :userId")
+                .param("back", back)
+                .param("userId", userId)
+                .update();
+    }
+
+    @Test
     void sessionCookiesShouldBeHiddenFromScriptsAndNeverInTheBody() throws Exception {
         MvcResult session = register("cookie-" + UUID.randomUUID() + "@example.com");
 
