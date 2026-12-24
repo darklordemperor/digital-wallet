@@ -34,7 +34,7 @@ jobs:
         run: |
           promtool() { docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus:ro" --entrypoint promtool prom/prometheus:v3.2.1 "$@"; }
           promtool check config /etc/prometheus/prometheus.yml
-          promtool test rules /etc/prometheus/monitoring/dependencies.test.yml
+          for file in infra/prometheus/*/*.test.yml; do promtool test rules "/etc/${file#infra/}"; done
       - name: Alert routing
         run: |
           amtool() { docker run --rm -v "$PWD/infra/alertmanager:/etc/alertmanager:ro" --entrypoint amtool prom/alertmanager:v0.28.1 "$@"; }
@@ -42,6 +42,8 @@ jobs:
           amtool check-config "$config"
           amtool config routes test --config.file="$config" --verify.receivers=inbox-critical severity=critical
           amtool config routes test --config.file="$config" --verify.receivers=inbox severity=warning
+      - name: Kubernetes manifests
+        run: kubectl kustomize infra/k8s > /dev/null
       - name: Runbook covers every alert
         run: node scripts/check-runbook.mjs
 

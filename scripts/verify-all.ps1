@@ -161,14 +161,23 @@ if ($dockerNeeded) {
 
 if (-not $SkipInfra) {
     Invoke-Gate 'Infra: compose config' {
-        Invoke-Native docker @('compose', '--profile', 'app', '--profile', 'observability', 'config', '--quiet')
+        $ok = Invoke-Native docker @('compose', '--profile', 'app', '--profile', 'observability', 'config', '--quiet')
+        foreach ($overlay in 'monitoring', 'pitr', 'kafka-cluster', 'backup', 'replica', 'cdc') {
+            $ok = (Invoke-Native docker @('compose', '-f', 'docker-compose.yml', '-f', "docker-compose.$overlay.yml",
+                    '--profile', 'app', '--profile', 'observability', 'config', '--quiet')) -and $ok
+        }
+        $ok
     }
+    Invoke-Gate 'Infra: Kubernetes manifests' { Invoke-Native kubectl @('kustomize', 'infra/k8s', '-o', (New-TemporaryFile)) }
     Invoke-Gate 'Infra: promtool rules' {
         $mount = (Join-Path $repoRoot 'infra/prometheus') + ':/etc/prometheus'
-        (Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
-            'check', 'config', '/etc/prometheus/prometheus.yml')) -and
-        (Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
-            'test', 'rules', '/etc/prometheus/monitoring/dependencies.test.yml'))
+        $ok = Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
+            'check', 'config', '/etc/prometheus/prometheus.yml')
+        foreach ($test in Get-ChildItem (Join-Path $repoRoot 'infra/prometheus/*/*.test.yml')) {
+            $ok = (Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
+                    'test', 'rules', "/etc/prometheus/$($test.Directory.Name)/$($test.Name)")) -and $ok
+        }
+        $ok
     }
     Invoke-Gate 'Infra: alert routing' {
         $mount = (Join-Path $repoRoot 'infra/alertmanager') + ':/etc/alertmanager:ro'
