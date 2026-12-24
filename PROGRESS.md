@@ -1,6 +1,6 @@
 # Digital Wallet — Project Progress
 
-Last updated: 2026-12-22
+Last updated: 2026-12-24
 Repository root: `C:\projects\digital-wallet`
 
 ## Completed Build Order
@@ -501,7 +501,36 @@ about 2,200 through Finish: no failed request, no ledger mismatch. The slowest r
 - `PII_INDEX_KEY` and the audit chain key are not replaced: the hashes would all have to be computed again.
 - One instance publishes the outbox at a time (advisory lock), so the order per user or transfer stays.
 - No covering index for the daily sum: it only helps wallets with thousands of transfers a day.
-- Idea, not done: `FOR NO KEY UPDATE` instead of `FOR UPDATE` on wallets. Inserts that only reference a wallet (risk alerts took 19 ms)
-  would no longer wait for transfers. It changes money rule 3 in `AGENTS.md`, so it needs a decision.
+- `FOR NO KEY UPDATE` on wallets was only an idea here; done in step 36.
 
 **Checks (steps 24-33):** backend verify passed, 324 tests; notification service 21; PIT killed 177 of 198 (89%). Frontend lint, format, api:check, 230 unit tests and build passed. Playwright passed 15 of 15 with two backends and two services. A local SonarQube gave 0 issues, 0 hotspots and 82.4% coverage. Alert rule tests, runbook (31 alerts), actionlint and the Trivy repository gate are clean. Not run again: ZAP and the Trivy image scans.
+
+### Steps 34-43: more operations (2026-12-24) — DONE
+
+How to try each one, with all measurements: [docs/operations.md](docs/operations.md).
+
+| Step | Result |
+|---|---|
+| 34 ZAP and Trivy image scans | see the checks below |
+| 35 2FA key replaced on a running system | 5 secrets re-encrypted, 32 logins with codes worked; 3 logins failed because of an nginx race, now fixed |
+| 36 Wallets locked with `FOR NO KEY UPDATE` | transfers not faster, up to 12% slower at full load; events handled much sooner (risk check: median 22.2 s to 4.7 s). The disk limits transfers, see `k6/RESULTS.md` |
+| 37 `scripts/dead-letters.ps1` | list, replay and skip, checked live |
+| 38 Backups proven by a restore (`docker-compose.backup.yml`) | a database with one wrong balance is refused |
+| 39 Service level objectives, burn-rate alerts, dashboard | `docs/observability/slo.md`; rules tested with promtool |
+| 40 Second PostgreSQL server (`docker-compose.replica.yml`) | asynchronous lost 158 of 1,110 confirmed transfers when network and primary failed together; synchronous lost none |
+| 41 Monthly partitions of `ledger_entries` and `audit_logs` (`V25`) | the job creates three months ahead |
+| 42 Debezium for the outbox (`V26`, `docker-compose.cdc.yml`) | works, but slower here: median 93-99 ms against 37 ms. The application stays the default |
+| 43 Everything on kind (`infra/k8s`, `scripts/k8s.ps1`) | new version, killed pod and drained node under load: no failed request |
+
+**Fixed on the way**
+- nginx answered `502` when an instance disappeared during a rolling update. It now asks again, but only if nothing was sent yet,
+  so a payment cannot run twice. The race itself was not reproduced with the fix; an isolated test covers the two halves.
+- A database that shuts down gave `500`; it is now `503`.
+- `pitr-restore.ps1` did not find the archive on PowerShell 7. The new lookup was run on 5.1 only.
+
+**Decisions**
+- A unique constraint on a partitioned table must contain `created_at`, so the audit chain check counts its rows instead.
+- No automatic failover: with two servers neither can tell a dead partner from a broken network.
+- The CDC overlay cannot be combined with the replica or PITR overlay.
+
+**Checks (steps 34-43):** backend verify passed, 337 tests; notification service 21; PIT killed 177 of 198 (89%). Frontend lint, format, api:check, 230 unit tests and build passed. Playwright passed 15 of 15 with two backends and two services. A local SonarQube gave 0 issues, 0 hotspots and 82.6% coverage. ZAP 0 failures and 1 warning (Non-Storable Content); Trivy found nothing in the repository and the three images. Two rolling updates with 1,259 probes: no failure. All alert rule tests, runbook (41 alerts), actionlint, every Compose overlay and the Kubernetes manifests are clean. Not repeated after the last fixes: the live 2FA key replacement.

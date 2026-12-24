@@ -51,7 +51,7 @@ digital-wallet/
 ├── k6/                  # load & concurrency benchmark (+ RESULTS.md)
 ├── scripts/verify-all.ps1  # runs every CI gate locally, no push needed
 ├── .github/workflows/   # backend-ci.yml, frontend-ci.yml, e2e.yml, sonar.yml
-├── docker-compose.yml   # plus optional parts: .monitoring, .pitr, .kafka-cluster
+├── docker-compose.yml   # plus optional parts: .monitoring, .pitr, .kafka-cluster, .backup, .replica, .cdc
 ├── AGENTS.md / CLAUDE.md / GEMINI.md
 └── PROGRESS.md
 ```
@@ -244,7 +244,7 @@ sequenceDiagram
     T->>U: execute(sender from JWT, recipient, amount)
     rect rgb(235, 245, 255)
     note over U,DB: single DB transaction
-    U->>DB: SELECT ... WHERE id IN (a, b) ORDER BY id FOR UPDATE
+    U->>DB: SELECT ... WHERE id IN (a, b) ORDER BY id FOR NO KEY UPDATE
     U->>DB: idempotency check (from_wallet_id, key, request_hash)
     U->>DB: status, balance, daily limit, transfer OTP checks
     U->>DB: UPDATE wallets x2, INSERT transfers
@@ -293,7 +293,7 @@ Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `R
 
 ## Concurrency & Money Correctness Guarantees
 1. **Clean Architecture**: `adapter -> application -> domain`, enforced automatically by `ArchitectureTest` (ArchUnit). `ModuleArchitectureTest` enforces the boundaries between modules.
-2. **Ordered Wallet Locking**: Every transfer locks both wallets inside a single DB transaction using PostgreSQL ascending UUID order (`WHERE id IN (:firstId, :secondId) ORDER BY id ASC FOR UPDATE`).
+2. **Ordered Wallet Locking**: Every transfer locks both wallets inside a single DB transaction using PostgreSQL ascending UUID order (`WHERE id IN (:firstId, :secondId) ORDER BY id ASC FOR NO KEY UPDATE`).
 3. **Strict Idempotency**: `POST /api/v1/topups` and `POST /api/v1/transfers` require an `Idempotency-Key` header. Replaying the same key with the same normalized payload returns the original response; reusing the key with a different payload returns `409 Conflict` (`ProblemDetail`).
 4. **Transactional Outbox (No Dual Writes)**: Transfers never call `KafkaTemplate.send()` directly. They insert into `outbox_events` inside the same DB transaction; `OutboxEventPublisher` polls with `FOR UPDATE SKIP LOCKED` and marks `published_at` only after broker acknowledgement.
 5. **At-Least-Once Consumer Deduplication & DLT**: Kafka consumers deduplicate by `(consumer_group, event_id)` in `processed_events`. Poison messages retry via `FixedBackOff` and route to `wallet.transfer.completed.DLT`.
@@ -476,6 +476,8 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 | `PII_INDEX_KEY` / `AUDIT_CHAIN_KEY` | derived | keep the lookup hashes and the audit chain stable when their source key is replaced. Never change them |
 | `REENCRYPTION_DELAY` | `PT5M` | how often the backend looks for values that are still encrypted with an old key |
 | `KAFKA_REPLICATION_FACTOR` | `1` | copies of each topic; `docker-compose.kafka-cluster.yml` sets 3 |
+| `OUTBOX_PUBLISHER` | `app` | who sends the events: the application, or `cdc` for Debezium (`docker-compose.cdc.yml`) |
+| `BACKUP_INTERVAL_SECONDS`, `BACKUP_KEEP` | `21600`, `14` | only with `docker-compose.backup.yml` |
 | `PAYMENT_WEBHOOK_SECRET` | none (required) | >= 32 bytes; HMAC-SHA256 secret for payment gateway webhooks (`dev` supplies a dev-only value) |
 | `BACKEND_REPLICAS` / `NOTIFICATION_REPLICAS` | `1` | Compose: instances of the backend / the notification service |
 | `NOTIFICATION_DB_PORT` | `5441` | Compose: host port of the notification service's database |
@@ -563,6 +565,19 @@ Use it with an empty Kafka: existing topics keep one copy.
 | Kafka partition leader killed | no failed request; the slowest code took 13 s |
 | Two of three brokers killed | requests go on, events wait in the outbox; all sent 16 s after the brokers started again |
 | Restore after deleted rows | 7 s with a small database |
+
+**More exercises**, with measurements and what they show, are in [docs/operations.md](docs/operations.md):
+
+| | |
+|---|---|
+| `scripts/dead-letters.ps1` | list failed events and send them again |
+| `docker-compose.backup.yml` | regular backups, each one proven by a restore |
+| `docker-compose.replica.yml`, `scripts/postgres-replica.ps1` | a second PostgreSQL server and failover |
+| `docker-compose.cdc.yml` | Debezium sends the outbox |
+| `scripts/k8s.ps1` | everything on a local Kubernetes cluster |
+
+[Service level objectives](docs/observability/slo.md) say how many failed or slow transfers are acceptable, and alert when
+the error budget is used up too fast.
 
 **Alerts** go to Alertmanager (`:9093`) and from there to a mock inbox (`:9099`). The [runbook](docs/observability/runbook.md) has a
 section for each one.

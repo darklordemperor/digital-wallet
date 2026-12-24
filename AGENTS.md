@@ -45,6 +45,7 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
    - `wallet.email.requested` can hold a one-time code: its content is encrypted (`MESSAGE_ENCRYPTION_KEY`, same key on both sides). Never log it.
    - Several backends may run too, and during a rolling update two versions at once. So a migration must also suit the previous version, scheduled work must tolerate a second instance, and only one instance publishes the outbox at a time (advisory lock).
    - Encrypted values name their key (`v2:<key id>:...`). A new encrypted column needs an `EncryptedColumn` entry in its module, or key replacement will skip it.
+   - `ledger.ledger_entries` and `audit.audit_logs` are split by month. Queries should name a time range where they can, an update of one row should name its `created_at`, and a unique constraint there must contain `created_at`. Another table like that needs an entry in its module's `PartitionedTables`.
    - A new alert needs a section in `docs/observability/runbook.md` (`scripts/check-runbook.mjs` checks this).
    - Only the backend has `JWT_PRIVATE_KEY`. The service checks tokens with the public key.
 
@@ -60,7 +61,7 @@ Full guide: [docs/frontend-architecture.md](./docs/frontend-architecture.md). Pa
 ## Non-Negotiable Money & Transfer Rules
 1. Money is always `NUMERIC(19,2)` / `BigDecimal` (normalized to scale 2). `wallets.balance >= 0`, amounts `> 0`.
 2. Take the acting user/sender from the JWT (`@AuthenticationPrincipal AuthenticatedUser`), never from the request body. Reject self-transfer.
-3. In one DB transaction, lock both wallets with `SELECT ... FROM wallets WHERE id IN (:id1, :id2) ORDER BY id ASC FOR UPDATE` (PostgreSQL ascending UUID order prevents deadlocks).
+3. In one DB transaction, lock both wallets with `SELECT ... FROM wallets WHERE id IN (:id1, :id2) ORDER BY id ASC FOR NO KEY UPDATE` (PostgreSQL ascending UUID order prevents deadlocks). `NO KEY` keeps out other money moves, but not rows that only refer to a wallet; never use a weaker lock.
 4. After locking, check `(from_wallet_id, idempotency_key)` (or `(wallet_id, idempotency_key)` for top-ups):
    - Same key + same canonical `request_hash` -> return original result without re-applying.
    - Same key + different `request_hash` -> throw `IdempotencyKeyConflictException` (`409 Conflict`).
