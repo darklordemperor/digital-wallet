@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: Service
+metadata: {name: backend}
+spec:
+  selector: {app: backend}
+  ports: [{port: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backend}
+spec:
+  # The number of pods is up to the autoscaler below.
+  selector: {matchLabels: {app: backend}}
+  strategy:
+    # A new version: first one more, and an old one goes only when the new one is ready.
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata: {labels: {app: backend}}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # 5 s of preStop and up to 30 s for the requests that are running.
+      terminationGracePeriodSeconds: 45
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: backend}}
+          # Otherwise the pods of the version that is going count as well.
+          matchLabelKeys: [pod-template-hash]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 102
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: backend
+          image: digital-wallet-backend:local
+          imagePullPolicy: Never
+          env:
+            - {name: DB_URL, value: "jdbc:postgresql://postgres:5432/wallet"}
+            - {name: DB_USERNAME, value: "wallet"}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: DB_PASSWORD}}
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka:29092"}
+            - name: JWT_PRIVATE_KEY
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: JWT_PRIVATE_KEY}}
+            - name: TOTP_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: TOTP_ENCRYPTION_KEY}}
+            - name: PII_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: PII_ENCRYPTION_KEY}}
+            - name: MESSAGE_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: MESSAGE_ENCRYPTION_KEY}}
+            - name: PAYMENT_WEBHOOK_SECRET
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: PAYMENT_WEBHOOK_SECRET}}
+            - {name: RATE_LIMIT_STORE, value: "redis"}
+            - {name: REDIS_HOST, value: "redis"}
+            - {name: REDIS_HEALTH_ENABLED, value: "true"}
+            - {name: CACHE_STORE, value: "redis"}
+          # Settings for a trial, from scripts/k8s.ps1 -Set. Normally there is none.
+          envFrom: [{configMapRef: {name: backend-extra, optional: true}}]
+          ports: [{containerPort: 8080}]
+          # Until this succeeds, the other two are not asked. The first pod also runs the database migrations.
+          startupProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+            periodSeconds: 3
+            failureThreshold: 60
+          # No: no new requests. The pod stays.
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # No: restart. It must not depend on the database, or an outage there would restart everything here.
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Kubernetes removes the pod from the Service and stops it at the same time. Waiting lets the news arrive
+            # at every node first, so no request meets a closed door.
+            preStop: {sleep: {seconds: 5}}
+          resources:
+            requests: {cpu: 500m, memory: 512Mi}
+            # No CPU limit: it would slow the pod down even when the node has nothing else to do.
+            limits: {memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
+---
+apiVersion: policy/v1
+# Maintenance of a node (kubectl drain) has to leave one pod running.
+kind: PodDisruptionBudget
+metadata: {name: backend}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: backend}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: backend}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: backend}
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      # Percent of the requested CPU, on average over all pods.
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 80}}
+  behavior:
+    # Every pod works on the same database, so many more do not help. And not at once, because a starting JVM needs a
+    # lot of CPU itself.
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies: [{type: Pods, value: 1, periodSeconds: 60}]
+    scaleDown: {stabilizationWindowSeconds: 120}

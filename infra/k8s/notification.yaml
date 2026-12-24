@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: Service
+metadata: {name: notification}
+spec:
+  selector: {app: notification}
+  ports: [{port: 8090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: notification}
+spec:
+  # More than three do not help: Kafka gives each of the three partitions to one pod.
+  replicas: 2
+  selector: {matchLabels: {app: notification}}
+  strategy:
+    # A new version: first one more, and an old one goes only when the new one is ready.
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata: {labels: {app: notification}}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # 5 s of preStop and up to 30 s for the requests that are running.
+      terminationGracePeriodSeconds: 45
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: notification}}
+          # Otherwise the pods of the version that is going count as well.
+          matchLabelKeys: [pod-template-hash]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 102
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: notification
+          image: digital-wallet-notification:local
+          imagePullPolicy: Never
+          env:
+            - {name: DB_URL, value: "jdbc:postgresql://notification-postgres:5432/notification"}
+            - {name: DB_USERNAME, value: "notification"}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: NOTIFICATION_DB_PASSWORD}}
+            - {name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka:29092"}
+            - {name: JWKS_URI, value: "http://backend:8080/.well-known/jwks.json"}
+            - name: MESSAGE_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: wallet-keys, key: MESSAGE_ENCRYPTION_KEY}}
+            - {name: REDIS_ENABLED, value: "true"}
+            - {name: REDIS_HOST, value: "redis"}
+          ports: [{containerPort: 8090}]
+          # Until this succeeds, the other two are not asked.
+          startupProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8090}
+            periodSeconds: 3
+            failureThreshold: 60
+          # No: no new requests. The pod stays.
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8090}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # No: restart. It must not depend on the database, or an outage there would restart everything here.
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8090}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Kubernetes removes the pod from the Service and stops it at the same time. Waiting lets the news arrive
+            # at every node first, so no request meets a closed door.
+            preStop: {sleep: {seconds: 5}}
+          resources:
+            requests: {cpu: 250m, memory: 384Mi}
+            # No CPU limit: it would slow the pod down even when the node has nothing else to do.
+            limits: {memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
+---
+apiVersion: policy/v1
+# Maintenance of a node (kubectl drain) has to leave one pod running.
+kind: PodDisruptionBudget
+metadata: {name: notification}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: notification}}

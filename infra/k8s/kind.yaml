@@ -1,0 +1,12 @@
+# A Kubernetes cluster on this computer: every node is a Docker container.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: wallet
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # The node port of the frontend: http://localhost:8098
+      - {containerPort: 30098, hostPort: 8098, listenAddress: 127.0.0.1}
+  # Two, to see what happens when one goes away.
+  - role: worker
+  - role: worker
