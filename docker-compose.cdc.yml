@@ -1,0 +1,87 @@
+# Debezium sends the outbox instead of the application ("change data capture").
+#   docker compose -f docker-compose.yml -f docker-compose.cdc.yml --profile app up -d --build
+# PostgreSQL writes every change to its log anyway. Debezium follows that log and sends each new outbox row to Kafka, so
+# nobody has to query the table for new events. Everything after Kafka stays as it is.
+# To go back, start without this file and remove the slot, or PostgreSQL keeps its log forever:
+#   docker compose exec postgres psql -U wallet -c "SELECT pg_drop_replication_slot('wallet_outbox')"
+# Not together with docker-compose.pitr.yml (both set the command of PostgreSQL) or docker-compose.replica.yml (the
+# slot would have to move to the new primary).
+services:
+  postgres:
+    # The log then also says which row changed, not only which bytes.
+    command: ["postgres", "-c", "wal_level=logical"]
+
+  cdc-slot:
+    profiles: ["app"]
+    image: postgres:18-alpine
+    entrypoint: ["sh", "/cdc/slot.sh"]
+    environment: &database
+      PGHOST: postgres
+      PGUSER: wallet
+      PGPASSWORD: wallet
+      PGDATABASE: wallet
+      CDC_PASSWORD: ${CDC_PASSWORD:-wallet_cdc}
+    volumes: &scripts
+      - ./infra/cdc:/cdc:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    environment:
+      OUTBOX_PUBLISHER: cdc
+    depends_on:
+      cdc-slot:
+        condition: service_completed_successfully
+
+  # The migrations of the backend create the table.
+  cdc-grant:
+    profiles: ["app"]
+    image: postgres:18-alpine
+    entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-c", "GRANT USAGE ON SCHEMA shared TO wallet_cdc", "-c", "GRANT SELECT ON shared.outbox_events TO wallet_cdc"]
+    environment: *database
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  connect:
+    profiles: ["app"]
+    image: quay.io/debezium/connect:3.4
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: wallet-connect
+      CONFIG_STORAGE_TOPIC: wallet-connect-configs
+      OFFSET_STORAGE_TOPIC: wallet-connect-offsets
+      STATUS_STORAGE_TOPIC: wallet-connect-status
+      # The position in the log. It is written after the messages, so after a crash some are sent twice.
+      CONNECT_OFFSET_FLUSH_INTERVAL_MS: 5000
+      CONNECT_CONNECTOR_CLIENT_CONFIG_OVERRIDE_POLICY: All
+      HEAP_OPTS: -Xms256m -Xmx512m
+    # The REST interface has no login: it stays inside the Docker network.
+    expose: ["8083"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/connectors > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  cdc-connector:
+    profiles: ["app"]
+    image: node:24-alpine
+    user: node
+    command: ["node", "/cdc/register.mjs"]
+    environment:
+      CDC_PASSWORD: ${CDC_PASSWORD:-wallet_cdc}
+    volumes: *scripts
+    depends_on:
+      connect:
+        condition: service_healthy
+      cdc-grant:
+        condition: service_completed_successfully
+
+  prometheus:
+    volumes:
+      - ./infra/prometheus/cdc:/etc/prometheus/cdc:ro

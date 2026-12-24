@@ -95,6 +95,9 @@ management:
       # Histogram buckets for http.server.requests so the Grafana p95 panel and HighP95Latency alert work.
       percentiles-histogram:
         http.server.requests: true
+      # An exact bucket for the latency objective in infra/prometheus/slo/slo.rules.yml.
+      slo:
+        http.server.requests: 500ms
   endpoint:
     health:
       show-details: never
@@ -118,6 +121,8 @@ wallet:
     # Copies of each new topic, on that many brokers. An event counts as written when all but one of them have it.
     replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
   outbox:
+    # app: this application sends the events. cdc: Debezium does (docker-compose.cdc.yml).
+    publisher: ${OUTBOX_PUBLISHER:app}
     # Events leave right after their commit; this regular run picks up what was missed (restart, Kafka outage).
     poll-delay-ms: 1000
     publish-after-commit: ${OUTBOX_PUBLISH_AFTER_COMMIT:true}
@@ -190,6 +195,9 @@ wallet:
     # Key of the lookup hashes. Blank = the first encryption key. Once set, never change it: numbers would no longer
     # be found, and two people could register the same one.
     index-key: ${PII_INDEX_KEY:}
+  partitions:
+    # Looks for missing partitions of the coming three months.
+    delay: PT12H
   reencryption:
     # Only does something while other-keys / other-encryption-keys are set.
     delay: ${REENCRYPTION_DELAY:PT5M}

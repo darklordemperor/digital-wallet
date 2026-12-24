@@ -12,6 +12,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -24,13 +25,22 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
     private final JdbcClient jdbcClient;
     private final TraceContextCodec traceContextCodec;
     private final ObjectProvider<OutboxSignal> outboxSignal;
+    private final boolean sentFromTheLog;
 
     public JdbcOutboxEventRepository(
-            JdbcClient jdbcClient, TraceContextCodec traceContextCodec, ObjectProvider<OutboxSignal> outboxSignal) {
+            JdbcClient jdbcClient,
+            TraceContextCodec traceContextCodec,
+            ObjectProvider<OutboxSignal> outboxSignal,
+            @Value("${wallet.outbox.publisher:app}") String publisher) {
         this.jdbcClient = jdbcClient;
         this.traceContextCodec = traceContextCodec;
         // Looked up late: the publisher behind the signal reads the outbox through this class.
         this.outboxSignal = outboxSignal;
+        this.sentFromTheLog = switch (publisher) {
+            case "app" -> false;
+            case "cdc" -> true;
+            default -> throw new IllegalArgumentException("wallet.outbox.publisher must be app or cdc");
+        };
     }
 
     @Override
@@ -38,8 +48,9 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
         OutboxEvent event = jdbcClient
                 .sql("""
                         INSERT INTO shared.outbox_events
-                            (aggregate_type, aggregate_id, event_type, payload, trace_parent)
-                        VALUES (:aggregateType, :aggregateId, :eventType, CAST(:payload AS jsonb), :traceParent)
+                            (aggregate_type, aggregate_id, event_type, payload, trace_parent, published_at)
+                        VALUES (:aggregateType, :aggregateId, :eventType, CAST(:payload AS jsonb), :traceParent,
+                                CASE WHEN :sent THEN NOW() END)
                         RETURNING id, aggregate_type, aggregate_id, event_type, payload::text,
                                   published_at, created_at, trace_parent
                         """)
@@ -48,9 +59,13 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
                 .param("eventType", eventType)
                 .param("payload", payloadJson)
                 .param("traceParent", traceContextCodec.currentTraceParent())
+                // Debezium reads the insert from PostgreSQL's log. For this application the work is done then.
+                .param("sent", sentFromTheLog)
                 .query(this::mapOutboxEvent)
                 .single();
-        outboxSignal.getObject().eventWritten();
+        if (!sentFromTheLog) {
+            outboxSignal.getObject().eventWritten();
+        }
         return event;
     }
 

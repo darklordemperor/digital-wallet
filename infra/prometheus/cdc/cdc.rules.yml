@@ -1,0 +1,17 @@
+# Only with docker-compose.cdc.yml and docker-compose.monitoring.yml. The outbox metrics of the application say nothing
+# then: for it, an event is sent as soon as it is written.
+groups:
+  - name: wallet-cdc
+    rules:
+      - alert: OutboxSlotInactive
+        expr: pg_replication_slots_active{slot_name="wallet_outbox"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Debezium does not read the log: events wait, and PostgreSQL keeps its log until the disk is full"
+      - alert: OutboxSlotLagging
+        expr: pg_replication_slots_pg_wal_lsn_diff{slot_name="wallet_outbox"} > 256 * 1024 * 1024
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Debezium is {{ $value | humanize1024 }}B of log behind"
