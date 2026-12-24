@@ -54,7 +54,9 @@ $watch = [Diagnostics.Stopwatch]::StartNew()
 docker exec $Container psql -U $User -d postgres -Atqc 'SELECT pg_switch_wal()' | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Warning 'The live server does not answer: only what is already archived can be restored.' }
 $image = docker inspect -f '{{.Config.Image}}' $Container
-$archive = docker inspect -f '{{range .Mounts}}{{if eq .Destination \"/archive\"}}{{.Name}}{{end}}{{end}}' $Container
+# As JSON: quotation marks inside an argument reach docker differently from PowerShell 5 and 7.
+$mounts = docker inspect -f '{{json .Mounts}}' $Container | ConvertFrom-Json
+$archive = ($mounts | Where-Object { $_.Destination -eq '/archive' }).Name
 if (-not $archive) { throw "$Container has no /archive. Was the stack started with docker-compose.pitr.yml?" }
 
 $backups = @(docker run --rm -v "${archive}:/archive:ro" $image ls /archive/base | Where-Object { $_ -match '^\d{8}T\d{6}Z$' } | Sort-Object -Descending)

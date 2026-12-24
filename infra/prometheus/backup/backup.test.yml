@@ -1,0 +1,21 @@
+rule_files: [backup.rules.yml]
+evaluation_interval: 1m
+tests:
+  # An interval of 10 minutes, so the limit is 35 minutes. The wallet backup stops working after the first.
+  - interval: 1m
+    input_series:
+      - series: 'wallet_backup_interval_seconds{job="wallet-backup"}'
+        values: '600x60'
+      - series: 'wallet_backup_last_success_timestamp_seconds{job="wallet-backup",database="wallet"}'
+        values: '0x60'
+      - series: 'wallet_backup_last_success_timestamp_seconds{job="wallet-backup",database="notification"}'
+        values: '0x20 1200x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: BackupTooOld
+        exp_alerts: []
+      - eval_time: 42m
+        alertname: BackupTooOld
+        exp_alerts:
+          - exp_labels: {severity: critical, job: wallet-backup, database: wallet}
+            exp_annotations: {summary: "No good backup of wallet for 42m 0s"}

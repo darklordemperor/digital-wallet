@@ -1,0 +1,16 @@
+groups:
+  - name: wallet-backup
+    rules:
+      - alert: BackupTooOld
+        # Counts only backups that were restored successfully. Two intervals: one may fail or take long.
+        expr: time() - wallet_backup_last_success_timestamp_seconds > on () group_left () (2 * wallet_backup_interval_seconds + 900)
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "No good backup of {{ $labels.database }} for {{ $value | humanizeDuration }}"
+      - alert: BackupMonitoringDown
+        expr: up{job="wallet-backup"} == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Nobody can tell whether the backups work

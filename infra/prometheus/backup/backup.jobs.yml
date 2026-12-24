@@ -1,0 +1,7 @@
+# Only with docker-compose.backup.yml.
+scrape_configs:
+  - job_name: wallet-backup
+    # nginx sends the file without a type that Prometheus knows.
+    fallback_scrape_protocol: PrometheusText0.0.4
+    static_configs:
+      - targets: ["backup-metrics:8080"]
