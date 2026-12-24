@@ -31,7 +31,7 @@ jobs:
     env:
       PLAYWRIGHT_BASE_URL: http://localhost:8088
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Generate ephemeral secrets
         run: |
