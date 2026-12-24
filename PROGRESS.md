@@ -455,7 +455,7 @@ The backend is one Maven module, one deployment and one database. Steps 13-23 to
 - `ApiErrorCodeCatalogTest` scans every `domain/exception` package, but lists `GlobalExceptionHandler`, `RateLimitFilter` and `SecurityConfig` by path. Update it when they move.
 
 - The outbox uses a signal inside the process, not `LISTEN/NOTIFY`: `NOTIFY` takes a lock at commit that would make all commits wait for each other.
-- Not covered: whoever steals a refresh token and uses it within 10 seconds of its rotation is not detected. The exporters watch only the wallet's PostgreSQL.
+- Not covered: whoever steals a refresh token and uses it within 10 seconds of its rotation is not detected.
 
 **Checks (steps 1-3):** backend verify passed, 207 tests (199 before, 8 new boundary tests). PIT killed 168 of 186 (90%), the same per class as `main`. The boundary tests failed as expected on deliberate violations.
 
@@ -476,3 +476,32 @@ The backend is one Maven module, one deployment and one database. Steps 13-23 to
 **Checks (steps 8-13):** backend verify passed, 297 tests; notification service verify passed, 12 tests (Kafka to inbox, mailbox and SSE, duplicates, dead letters, foreign tokens, adopting existing tables). PIT killed 175 of 196 (89%). Frontend lint, format, api:check, 222 unit tests and both builds passed. Playwright passed 15 of 15 against the full stack with the separate service. k6 with raised limits: same transfer speed as before the modules, 0 deadlocks, ledger balanced (k6/RESULTS.md). Trivy found nothing in the dependencies. Not run: SonarQube, ZAP, image scans, and scripts/restore-db.ps1 after its change for schemas.
 
 **Checks (steps 14-23):** backend verify passed, 310 tests; notification service 20; frontend lint, format, api:check, 230 unit tests and both builds. PIT killed 185 of 207 (89%). Playwright passed 15 of 15 with two notification service instances. SonarQube quality gate passed (82.4% coverage, no issues), ZAP 0 failures and 1 warning, images 0 HIGH/CRITICAL with a fix. Live test: with 2 and 3 instances every page got every update once; after killing one, the other delivered everything. One trace in Jaeger and Loki covers both applications. `move-notification-db.ps1`, backup and restore of the second database were run on a test stack. k6 found a deadlock between the summary consumer and transfers, now fixed; at full load transfers are about a quarter slower because events no longer pile up (k6/RESULTS.md).
+
+### Steps 24-33: operations (2026-12-23 to 2026-12-24) — DONE
+
+| Step | Result |
+|---|---|
+| 24 CI on push to `refactor/**` | actionlint clean; Sonar still analyses only `main` and pull requests (free plan) |
+| 25 Takeover after a killed notification instance | 14.4-15.9 s for affected users (session timeout 15 s), about 2 s after a graceful stop, a few short 504s |
+| 26 Monitoring of `notification-postgres` | checked live with `verify-observability.ps1 -Monitoring` |
+| 27 Alertmanager, mock inbox, runbook | checked live: delivery, silence, consequences held back, "resolved" message |
+| 28 JWT key by `kid`, `scripts/rotate-key.ps1` | live test below |
+| 29 Encryption keys with key id, re-encryption (`V24`) | live test below (PII and message key; the 2FA key only in tests) |
+| 30 Outbox sends a whole batch at once | **no faster transfers**: 139-169 iterations/s before and after. The limit is the wallet lock and the daily sum, see `k6/RESULTS.md` |
+| 31 Several backends, `scripts/rolling-update.ps1` | live test below |
+| 32 Point-in-time recovery (`docker-compose.pitr.yml`, `scripts/pitr-*.ps1`) | deleted rows restored in 7 s, balances match the ledger |
+| 33 Three Kafka brokers (`docker-compose.kafka-cluster.yml`) | leader killed: no failed request, slowest code 13 s. Two killed: events wait, all sent 16 s after the restart, none twice |
+
+**Live test (28, 29, 31):** with two backends and two services, the JWT, PII and message keys went through Prepare, Switch and Finish
+with a rolling update after each. One session made about 4,500 transfers with emailed codes through Prepare and Switch, another
+about 2,200 through Finish: no failed request, no ledger mismatch. The slowest request took 3.9 s.
+
+**Decisions**
+- The release before `V24` cannot read `v2:` values, so the update to it needs a stop. Later ones can be rolling.
+- `PII_INDEX_KEY` and the audit chain key are not replaced: the hashes would all have to be computed again.
+- One instance publishes the outbox at a time (advisory lock), so the order per user or transfer stays.
+- No covering index for the daily sum: it only helps wallets with thousands of transfers a day.
+- Idea, not done: `FOR NO KEY UPDATE` instead of `FOR UPDATE` on wallets. Inserts that only reference a wallet (risk alerts took 19 ms)
+  would no longer wait for transfers. It changes money rule 3 in `AGENTS.md`, so it needs a decision.
+
+**Checks (steps 24-33):** backend verify passed, 324 tests; notification service 21; PIT killed 177 of 198 (89%). Frontend lint, format, api:check, 230 unit tests and build passed. Playwright passed 15 of 15 with two backends and two services. A local SonarQube gave 0 issues, 0 hotspots and 82.4% coverage. Alert rule tests, runbook (31 alerts), actionlint and the Trivy repository gate are clean. Not run again: ZAP and the Trivy image scans.

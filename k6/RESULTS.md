@@ -1,5 +1,27 @@
 # k6 Results
 
+## 2026-12-24 — publishing a whole batch at once
+
+**Setup**: `2e54dab` ("before") and the new version side by side, only one under load, runs alternating so that both see the same
+state of the PC. `TRANSFER_OTP_REQUIRED=false`. The first pair is the warm-up.
+
+| Iterations per second | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Before | 165 | 164 | 151 | 139 |
+| New | 154 | 169 | 150 | 140 |
+
+**No difference for transfers.** p95 is 80 to 94 ms in all runs, with no failed request, no deadlock and no event left unsent.
+Sending events in one go did not make transfers faster. The "quarter slower" of 2026-12-23 compared runs one after the other
+with an older version; this test did not include that version, so it neither confirms nor refutes it.
+
+**Where the time goes** (`pg_stat_statements`, one run): transfers wait 42 ms on average for the lock on the two wallets, because all
+transfers of this test are between the same two. While holding it, a transfer sums up what the wallet sent today, in 2.9 ms
+after 14,000 transfers. That is more than all its other statements together, and why each run is slower than the one before.
+
+A covering index on that sum gave 161 and 143 iterations per second, after 135 without it. It was not added: it costs a write per
+transfer and only helps a wallet with thousands of transfers a day. If there were such wallets, a running total per wallet and
+day would be the answer.
+
 ## 2026-12-23 — events published right after the commit, service with its own database
 
 **Setup**: as below, one notification service instance. "Before" is `6b21c51` (polls the outbox once a second, 50 events at most),

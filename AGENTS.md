@@ -43,6 +43,9 @@ Canonical instructions for all AI agents working on this repository. Read `PROGR
    - The service has its own database (`notification-postgres`, port 5441) and Flyway history. Either application can start first.
    - Several instances may run. Keep no state in memory that another instance needs; live updates go through `LiveUpdates` (Redis Pub/Sub), after the commit.
    - `wallet.email.requested` can hold a one-time code: its content is encrypted (`MESSAGE_ENCRYPTION_KEY`, same key on both sides). Never log it.
+   - Several backends may run too, and during a rolling update two versions at once. So a migration must also suit the previous version, scheduled work must tolerate a second instance, and only one instance publishes the outbox at a time (advisory lock).
+   - Encrypted values name their key (`v2:<key id>:...`). A new encrypted column needs an `EncryptedColumn` entry in its module, or key replacement will skip it.
+   - A new alert needs a section in `docs/observability/runbook.md` (`scripts/check-runbook.mjs` checks this).
    - Only the backend has `JWT_PRIVATE_KEY`. The service checks tokens with the public key.
 
 ## Frontend Architecture Rules (Enforced by the ESLint rule `architecture/boundaries`)

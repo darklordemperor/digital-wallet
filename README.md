@@ -47,11 +47,11 @@ digital-wallet/
 │   └── injection*.ts    # domain providers for the app and lazy admin area
 ├── frontend/e2e/        # Playwright full-stack E2E + axe accessibility tests
 ├── docs/openapi.json    # reviewed API contract snapshot (OpenApiContractSnapshotTest)
-├── infra/               # Prometheus config + alert rules, Grafana dashboard provisioning
+├── infra/               # Prometheus and Alertmanager config, alert rules, Grafana dashboards
 ├── k6/                  # load & concurrency benchmark (+ RESULTS.md)
 ├── scripts/verify-all.ps1  # runs every CI gate locally, no push needed
 ├── .github/workflows/   # backend-ci.yml, frontend-ci.yml, e2e.yml, sonar.yml
-├── docker-compose.yml
+├── docker-compose.yml   # plus optional parts: .monitoring, .pitr, .kafka-cluster
 ├── AGENTS.md / CLAUDE.md / GEMINI.md
 └── PROGRESS.md
 ```
@@ -449,7 +449,7 @@ Stop the same way as above: `Ctrl+C` in the three windows, then `docker compose 
 ```bash
 cp .env.example .env   # then set JWT_PRIVATE_KEY, TOTP_ENCRYPTION_KEY, MESSAGE_ENCRYPTION_KEY, and PAYMENT_WEBHOOK_SECRET
 docker compose --profile app up -d --build
-docker compose --profile observability up -d   # Prometheus :9091, Grafana :3006 (admin/admin)
+docker compose --profile observability up -d   # Prometheus :9091, Alertmanager :9093, Grafana :3006 (admin/admin)
 ```
 Open `http://localhost:8088` (served via hardened Nginx with CSP/security headers). Runs without the `dev` profile, so no demo data is seeded. The containerized backend uses Redis (`:6379`, override the host port with `REDIS_HOST_PORT` if another stack owns it) for rate limits.
 
@@ -468,12 +468,17 @@ See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfer
 ### Configuration
 | Env var | Default | Notes |
 |---|---|---|
-| `JWT_PRIVATE_KEY` | none (required) | RSA key (PKCS#8, base64) that signs access tokens; only the backend has it. `.env.example` shows how to make one. To rotate it, set a new one and restart: signed-in browsers renew by themselves. The `dev` profile makes a new key at every start |
-| `TOTP_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes; encrypts stored 2FA secrets. Keep it stable |
-| `PII_ENCRYPTION_KEY` | derived from `TOTP_ENCRYPTION_KEY` | base64 of >= 32 bytes; encrypts stored phone and account numbers. Never change it once data exists |
+| `JWT_PRIVATE_KEY` | none (required) | RSA key (PKCS#8, base64) that signs access tokens; only the backend has it. `.env.example` shows how to make one. Replace it with `rotate-key.ps1` (below). The `dev` profile makes a new key at every start, so several backends need this set |
+| `TOTP_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes; encrypts stored 2FA secrets. Replace it only with `rotate-key.ps1` |
+| `PII_ENCRYPTION_KEY` | derived from `TOTP_ENCRYPTION_KEY` | base64 of >= 32 bytes; encrypts stored phone and account numbers. Replace it only with `rotate-key.ps1` |
 | `MESSAGE_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes, the same for the backend and the notification service; encrypts emails (one-time codes) in the outbox and Kafka |
+| `JWT_OTHER_PUBLIC_KEYS`, `TOTP_OTHER_KEYS`, `PII_OTHER_KEYS`, `MESSAGE_OTHER_KEYS` | none | comma-separated keys that are accepted but not used for new values, while a key is replaced |
+| `PII_INDEX_KEY` / `AUDIT_CHAIN_KEY` | derived | keep the lookup hashes and the audit chain stable when their source key is replaced. Never change them |
+| `REENCRYPTION_DELAY` | `PT5M` | how often the backend looks for values that are still encrypted with an old key |
+| `KAFKA_REPLICATION_FACTOR` | `1` | copies of each topic; `docker-compose.kafka-cluster.yml` sets 3 |
 | `PAYMENT_WEBHOOK_SECRET` | none (required) | >= 32 bytes; HMAC-SHA256 secret for payment gateway webhooks (`dev` supplies a dev-only value) |
-| `NOTIFICATION_REPLICAS` / `NOTIFICATION_DB_PORT` | `1` / `5441` | Compose: instances of the notification service, host port of its database |
+| `BACKEND_REPLICAS` / `NOTIFICATION_REPLICAS` | `1` | Compose: instances of the backend / the notification service |
+| `NOTIFICATION_DB_PORT` | `5441` | Compose: host port of the notification service's database |
 | `RATE_LIMIT_ENABLED` | `true` | |
 | `RATE_LIMIT_STORE` | `memory` | `redis` for several instances (`REDIS_HOST`, `REDIS_PORT`, `REDIS_HEALTH_ENABLED`) |
 | `TRANSFER_DAILY_LIMIT` | `50000.00` | per wallet per `Asia/Bangkok` day; admins can override per wallet |
@@ -513,6 +518,54 @@ Take a backup before an upgrade: migrations only go forward. To go back to the o
 `restore-db.ps1 -File <file> -TargetDatabase wallet -Force` and start the old version. Everything written after the backup is
 lost. Keep the encryption keys with the backup: without them, the phone numbers, account numbers and 2FA secrets in it are
 unreadable.
+
+### Operations
+
+Each of these is a separate exercise; nothing here is needed for development.
+
+**Update without an outage.** `rolling-update.ps1` starts new instances next to the old ones, waits until they are healthy and
+then stops the old ones one at a time. If the new ones do not get healthy, it removes them and the old ones never stopped.
+
+```powershell
+.\scripts\rolling-update.ps1 -Build                  # backend; -Service notification for the other one
+```
+
+Both versions use the database for a moment, so a migration must also suit the previous version. The update to `V24` is the
+exception: older versions cannot read values that name their key (`v2:...`). Stop the backend and the notification service for that one.
+
+**Replace a key.** Three steps, each followed by a rolling update, so every instance accepts the new key before one uses it.
+Nobody is signed out. The backend re-encrypts stored values in batches; `wallet_encryption_old_values` shows how many are left.
+
+```powershell
+.\scripts\rotate-key.ps1 -Key Jwt -Step Prepare      # then Switch, then Finish; keys: Jwt, Totp, Pii, Message
+Get-Help .\scripts\rotate-key.ps1                    # when to go on to the next step
+```
+
+**Return to a moment in the past.** With `docker-compose.pitr.yml`, PostgreSQL also archives its log. The restore goes into a
+separate container and checks every balance against the ledger; the live database is only read. At most about a minute of
+changes is lost if the server itself is lost.
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.pitr.yml up -d --wait
+.\scripts\pitr-backup.ps1
+.\scripts\pitr-restore.ps1 -At '2026-12-23 10:29:59+07'   # -Remove deletes the copy
+```
+
+It covers the wallet database only, and the archive is on the same computer.
+
+**Three Kafka brokers.** `docker-compose.kafka-cluster.yml` keeps three copies of every topic and accepts an event when two have it.
+Use it with an empty Kafka: existing topics keep one copy.
+
+| Measured on this PC | Result |
+|---|---|
+| Rolling updates and three replaced keys under load | 6,700 transfers, no failed request, slowest 3.9 s |
+| Notification instance killed | its users wait about 15 s for a code; the others notice nothing |
+| Kafka partition leader killed | no failed request; the slowest code took 13 s |
+| Two of three brokers killed | requests go on, events wait in the outbox; all sent 16 s after the brokers started again |
+| Restore after deleted rows | 7 s with a small database |
+
+**Alerts** go to Alertmanager (`:9093`) and from there to a mock inbox (`:9099`). The [runbook](docs/observability/runbook.md) has a
+section for each one.
 
 ## Dev Mock Data (Auto-Seeded in `dev` Profile)
 On first boot with `dev` profile (`wallet.seed.enabled=true`), `DevDataSeeder` seeds deterministic, idempotent mock data: **20 users, 100 top-ups, 450 transfers across 30 days (1,000 ledger entries), 550 audit logs, and 353 daily summary rows**.
