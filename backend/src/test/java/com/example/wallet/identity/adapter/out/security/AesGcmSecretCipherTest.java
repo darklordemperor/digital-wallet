@@ -12,27 +12,28 @@ class AesGcmSecretCipherTest {
 
     @Test
     void shouldRoundTripWithFreshNonceEachTime() {
-        AesGcmSecretCipher cipher = new AesGcmSecretCipher(KEY);
+        AesGcmSecretCipher cipher = new AesGcmSecretCipher(KEY, "");
         byte[] secret = "totp-secret-bytes".getBytes();
 
         String first = cipher.encrypt(secret);
         String second = cipher.encrypt(secret);
 
-        assertThat(first).startsWith("v1:").isNotEqualTo(second);
+        assertThat(first).startsWith("v2:").isNotEqualTo(second);
         assertThat(cipher.decrypt(first)).isEqualTo(secret);
     }
 
     @Test
     void shouldRejectTamperedCiphertextAndWrongKeys() {
-        AesGcmSecretCipher cipher = new AesGcmSecretCipher(KEY);
+        AesGcmSecretCipher cipher = new AesGcmSecretCipher(KEY, "");
         String sealed = cipher.encrypt(new byte[] {1, 2, 3});
-        byte[] raw = Base64.getDecoder().decode(sealed.substring(3));
+        byte[] raw = Base64.getDecoder().decode(sealed.substring(sealed.lastIndexOf(':') + 1));
         raw[raw.length - 1] ^= 1;
 
-        assertThatThrownBy(() -> cipher.decrypt("v1:" + Base64.getEncoder().encodeToString(raw)))
+        assertThatThrownBy(() -> cipher.decrypt(
+                        cipher.currentPrefix() + Base64.getEncoder().encodeToString(raw)))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new AesGcmSecretCipher("")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new AesGcmSecretCipher(Base64.getEncoder().encodeToString(new byte[16])))
+        assertThatThrownBy(() -> new AesGcmSecretCipher("", "")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new AesGcmSecretCipher(Base64.getEncoder().encodeToString(new byte[16]), ""))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

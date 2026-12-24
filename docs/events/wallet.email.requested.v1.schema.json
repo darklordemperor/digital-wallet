@@ -9,9 +9,9 @@
   "properties": {
     "userId": { "$ref": "#/$defs/uuid" },
     "content": {
-      "description": "v1: + base64(12-byte nonce, ciphertext, 16-byte tag). AES-256-GCM with MESSAGE_ENCRYPTION_KEY; the userId text is the associated data, so an email cannot be moved to another user. Plaintext: JSON with toEmail, subject and body.",
+      "description": "v2:<key id>: + base64(12-byte nonce, ciphertext, 16-byte tag). The key id is the first 8 hex digits of SHA-256(\"digital-wallet/key-id\", key); older emails start with v1: and have none. AES-256-GCM with MESSAGE_ENCRYPTION_KEY; the userId text is the associated data, so an email cannot be moved to another user. Plaintext: JSON with toEmail, subject and body.",
       "type": "string",
-      "pattern": "^v1:[A-Za-z0-9+/]+=*$"
+      "pattern": "^v(1|2:[0-9a-f]{8}):[A-Za-z0-9+/]+=*$"
     }
   },
   "$defs": {

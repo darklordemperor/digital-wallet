@@ -1,15 +1,19 @@
 package com.example.wallet.identity.adapter.out.security;
 
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * @param jwtPrivateKey RSA private key (PKCS#8) that signs the access tokens: PEM, or only its base64 text
+ * @param jwtOtherPublicKeys public keys (X.509, base64) of tokens that are accepted besides those of our own key: the
+ *     next or the previous key while it is being replaced
  * @param generateJwtKey makes a new key at every start when none is set; for development and tests only
  */
 @ConfigurationProperties(prefix = "wallet.security")
 public record JwtProperties(
         String jwtPrivateKey,
+        @DefaultValue({}) List<String> jwtOtherPublicKeys,
         @DefaultValue("false") boolean generateJwtKey,
         long accessTokenTtlSeconds,
         long refreshTokenTtlSeconds) {

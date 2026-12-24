@@ -28,7 +28,7 @@ class EncryptRecipientNumbersMigrationTest {
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
     private final KeyedPersonalDataCipher cipher =
-            new KeyedPersonalDataCipher(Base64.getEncoder().encodeToString(new byte[32]), "");
+            new KeyedPersonalDataCipher(Base64.getEncoder().encodeToString(new byte[32]), "", "", "", "");
 
     @Test
     void existingNumbersShouldBeEncryptedAndStillBeFoundAndUnique() {
@@ -60,6 +60,8 @@ class EncryptRecipientNumbersMigrationTest {
                 .load()
                 .migrate();
 
+        // V19 keeps its format; the test uses the same for new rows.
+
         for (String column : List.of("payment_aliases.alias_value", "saved_recipients.recipient_value")) {
             String table = column.substring(0, column.indexOf('.'));
             assertThat(cipher.decrypt(text(jdbc, "SELECT " + column + " FROM " + table)))
@@ -77,7 +79,7 @@ class EncryptRecipientNumbersMigrationTest {
         // The number is still taken, and plain text can no longer be stored by mistake.
         String alias = "INSERT INTO payment_aliases (wallet_id, alias_type, alias_value, alias_value_index) VALUES ('"
                 + otherWallet + "', 'PROMPTPAY_PHONE', '";
-        assertThatThrownBy(() -> insert(jdbc, alias + cipher.encrypt(PHONE) + "', '" + cipher.index(PHONE) + "')"))
+        assertThatThrownBy(() -> insert(jdbc, alias + "v1:x', '" + cipher.index(PHONE) + "')"))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("payment_aliases_unique");
         assertThatThrownBy(() -> insert(jdbc, alias + "0822222222', '" + cipher.index("0822222222") + "')"))

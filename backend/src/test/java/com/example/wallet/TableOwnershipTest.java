@@ -79,6 +79,22 @@ class TableOwnershipTest {
         assertThat(foreignTables(WRITE, file -> false)).isEmpty();
     }
 
+    /** Those are written by shared code, with the names each module gives it. */
+    @Test
+    void modulesShouldOnlyListTheirOwnEncryptedColumns() {
+        Pattern column = Pattern.compile("new EncryptedColumn\\(\\s*\"(\\w+)\\.(\\w+)\"");
+        List<String> listed = files(SOURCES, ".java")
+                .flatMap(file -> column.matcher(read(file))
+                        .results()
+                        .peek(match ->
+                                assertThat(OWNED_TABLES.get(match.group(1))).contains(match.group(2)))
+                        .map(match -> SOURCES.relativize(file).getName(0) + "=" + match.group(1)))
+                .toList();
+        assertThat(listed)
+                .isNotEmpty()
+                .allSatisfy(pair -> assertThat(pair.split("=")[0]).isEqualTo(pair.split("=")[1]));
+    }
+
     @Test
     void modulesShouldOnlyReadTheirOwnTables() {
         assertThat(foreignTables(READ, file -> file.endsWith(READ_MODEL))).isEmpty();

@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.wallet.identity.domain.model.User;
 import io.jsonwebtoken.Jwts;
+import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +31,55 @@ class JwtPropertiesTest {
         assertThat(service(pem).parseAccessToken(token))
                 .hasValueSatisfying(user -> assertThat(user.userId()).isEqualTo(USER.id()));
         assertThat(service(key("RSA", 2048)).parseAccessToken(token)).isEmpty();
+    }
+
+    /** The three steps of a replacement; at each one, both kinds of instance are running. */
+    @Test
+    void tokensOfBothKeysShouldBeAcceptedWhileTheKeyIsReplaced() throws Exception {
+        KeyPair oldKey = pair();
+        KeyPair newKey = pair();
+        JwtTokenService before = service(oldKey);
+        JwtTokenService prepared = service(oldKey, newKey);
+        JwtTokenService switched = service(newKey, oldKey);
+        JwtTokenService finished = service(newKey);
+
+        String oldToken = before.generateAccessToken(USER);
+        String newToken = switched.generateAccessToken(USER);
+
+        assertThat(prepared.parseAccessToken(oldToken)).isPresent();
+        assertThat(prepared.parseAccessToken(newToken)).isPresent();
+        assertThat(switched.parseAccessToken(oldToken)).isPresent();
+        assertThat(finished.parseAccessToken(newToken)).isPresent();
+        assertThat(finished.parseAccessToken(oldToken)).isEmpty();
+        // Without the first step, instances that have not been restarted would reject the new tokens.
+        assertThat(before.parseAccessToken(newToken)).isEmpty();
+        assertThat((List<?>) switched.publicKeySet().get("keys")).hasSize(2);
+    }
+
+    @Test
+    void aPrivateKeyInTheListOfPublicKeysShouldStopTheStartWithoutPrintingIt() throws Exception {
+        String privateKey = key("RSA", 2048);
+        JwtProperties wrong = new JwtProperties(privateKey, List.of(privateKey), false, 900, 604800);
+        assertThatThrownBy(() -> new JwtTokenService(wrong, Clock.systemUTC()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("JWT_OTHER_PUBLIC_KEYS")
+                .hasMessageNotContaining(privateKey)
+                .hasNoCause();
+    }
+
+    private static JwtTokenService service(KeyPair own, KeyPair... others) {
+        List<String> otherKeys = Arrays.stream(others)
+                .map(other ->
+                        Base64.getEncoder().encodeToString(other.getPublic().getEncoded()))
+                .toList();
+        String ownKey = Base64.getEncoder().encodeToString(own.getPrivate().getEncoded());
+        return new JwtTokenService(new JwtProperties(ownKey, otherKeys, false, 900, 604800), Clock.systemUTC());
+    }
+
+    private static KeyPair pair() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        return generator.generateKeyPair();
     }
 
     @Test
@@ -70,12 +121,14 @@ class JwtPropertiesTest {
 
     @Test
     void lifetimesShouldBePositive() {
-        assertThatThrownBy(() -> new JwtProperties("", true, 0, 604800)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new JwtProperties("", true, 900, -1)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new JwtProperties("", List.of(), true, 0, 604800))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new JwtProperties("", List.of(), true, 900, -1))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     private static JwtProperties properties(String key) {
-        return new JwtProperties(key, false, 900, 604800);
+        return new JwtProperties(key, List.of(), false, 900, 604800);
     }
 
     private static JwtTokenService service(String key) {

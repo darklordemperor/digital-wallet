@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 class EventContractTest {
 
     private static final Path EVENTS = Path.of("..", "docs", "events");
+    private static final String KEY = "ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=";
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final SchemaRegistry REGISTRY =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
@@ -43,7 +45,7 @@ class EventContractTest {
         var event = JSON.readValue(
                 Files.readString(EVENTS.resolve("examples/wallet.email.requested.v1.json")),
                 NotificationConsumers.EmailRequested.class);
-        EmailCipher cipher = new EmailCipher("ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=");
+        EmailCipher cipher = new EmailCipher(KEY, "");
 
         var email = JSON.readValue(cipher.decrypt(event.userId(), event.content()), NotificationConsumers.Email.class);
         assertThat(email.toEmail()).isEqualTo("alice@example.com");
@@ -54,9 +56,28 @@ class EventContractTest {
                 .hasMessageContaining("cannot be decrypted");
         assertThatThrownBy(() -> cipher.decrypt(event.userId(), email.body())).hasMessageContaining("Unknown format");
         for (String bad : new String[] {"", "not base64!", "c2hvcnQ="}) {
-            assertThatThrownBy(() -> new EmailCipher(bad))
+            assertThatThrownBy(() -> new EmailCipher(bad, ""))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("MESSAGE_ENCRYPTION_KEY");
+        }
+    }
+
+    @Test
+    void shouldReadEmailsOfBothKeysWhileTheKeyIsReplaced() throws Exception {
+        String newKey = Base64.getEncoder().encodeToString("a new message key with 32 bytes!".getBytes());
+        var event = JSON.readValue(
+                Files.readString(EVENTS.resolve("examples/wallet.email.requested.v1.json")),
+                NotificationConsumers.EmailRequested.class);
+        String legacy = "v1:" + event.content().substring(event.content().lastIndexOf(':') + 1);
+
+        for (String content : new String[] {event.content(), legacy}) {
+            assertThat(new EmailCipher(KEY, newKey).decrypt(event.userId(), content))
+                    .contains("000000");
+            assertThat(new EmailCipher(newKey, " " + KEY + " ").decrypt(event.userId(), content))
+                    .contains("000000");
+            EmailCipher finished = new EmailCipher(newKey, "");
+            assertThatThrownBy(() -> finished.decrypt(event.userId(), content))
+                    .hasMessageContaining("cannot be decrypted");
         }
     }
 

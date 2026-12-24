@@ -7,10 +7,12 @@ import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.security.interfaces.RSAPrivateCrtKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
 /**
@@ -55,13 +57,32 @@ record JwtSigningKey(PrivateKey privateKey, RSAPublicKey publicKey, RsaPublicJwk
     }
 
     private static JwtSigningKey of(PrivateKey privateKey, RSAPublicKey publicKey) {
-        RsaPublicJwk jwk = Jwks.builder()
+        return new JwtSigningKey(privateKey, publicKey, toJwk(publicKey));
+    }
+
+    private static RsaPublicJwk toJwk(RSAPublicKey publicKey) {
+        return Jwks.builder()
                 .key(publicKey)
                 .idFromThumbprint()
                 .publicKeyUse("sig")
                 .algorithm("RS256")
                 .build();
-        return new JwtSigningKey(privateKey, publicKey, jwk);
+    }
+
+    /** Only the public half of another key: enough to accept its tokens. */
+    static RsaPublicJwk parsePublicKey(String base64) {
+        try {
+            PublicKey key = KeyFactory.getInstance("RSA")
+                    .generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(base64.trim())));
+            if (key instanceof RSAPublicKey rsa && rsa.getModulus().bitLength() >= MIN_KEY_BITS) {
+                return toJwk(rsa);
+            }
+        } catch (GeneralSecurityException | IllegalArgumentException ex) {
+            // Same message below. It does not quote the value: somebody could have put a private key here.
+        }
+        throw new IllegalStateException(
+                "wallet.security.jwt-other-public-keys (JWT_OTHER_PUBLIC_KEYS) must be RSA public"
+                        + " keys in X.509 form with at least " + MIN_KEY_BITS + " bits");
     }
 
     String id() {

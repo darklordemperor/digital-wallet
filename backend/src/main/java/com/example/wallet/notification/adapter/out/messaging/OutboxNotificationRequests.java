@@ -5,10 +5,10 @@ import static com.example.wallet.shared.application.usecase.JsonText.escape;
 import com.example.wallet.notification.api.EmailSender;
 import com.example.wallet.notification.api.UserNotifier;
 import com.example.wallet.shared.adapter.out.crypto.AesGcm;
+import com.example.wallet.shared.adapter.out.crypto.EncryptionKeys;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
 import com.example.wallet.shared.config.KafkaConfig;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -30,7 +30,8 @@ public class OutboxNotificationRequests implements UserNotifier, EmailSender {
             OutboxEventRepository outboxEventRepository,
             @Value("${wallet.messages.encryption-key:}") String messageEncryptionKey) {
         this.outboxEventRepository = outboxEventRepository;
-        this.emailCipher = new AesGcm(decode(messageEncryptionKey));
+        this.emailCipher = new AesGcm(
+                EncryptionKeys.aes(messageEncryptionKey, "wallet.messages.encryption-key (MESSAGE_ENCRYPTION_KEY)"));
     }
 
     @Override
@@ -53,18 +54,5 @@ public class OutboxNotificationRequests implements UserNotifier, EmailSender {
                 email.getBytes(StandardCharsets.UTF_8), userId.toString().getBytes(StandardCharsets.UTF_8));
         String payload = "{\"userId\":\"" + userId + "\",\"content\":\"" + content + "\"}";
         outboxEventRepository.insert(AGGREGATE_TYPE, userId, KafkaConfig.EMAIL_REQUESTED_TOPIC, payload);
-    }
-
-    private static byte[] decode(String key) {
-        try {
-            byte[] raw = Base64.getDecoder().decode(key.trim());
-            if (raw.length == 32) {
-                return raw;
-            }
-        } catch (IllegalArgumentException ex) {
-            // Same message below, without quoting the key.
-        }
-        throw new IllegalStateException(
-                "wallet.messages.encryption-key (MESSAGE_ENCRYPTION_KEY) must be base64 of 32 bytes");
     }
 }

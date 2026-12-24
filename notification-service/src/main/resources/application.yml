@@ -92,10 +92,14 @@ management:
           include: readinessState,db
 
 notification:
+  # The same as in the wallet: whichever application starts first creates the topics.
+  kafka-replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
   # Public keys of the wallet, which signs the access tokens.
   jwks-uri: ${JWKS_URI:http://localhost:8080/.well-known/jwks.json}
   # No default: the same MESSAGE_ENCRYPTION_KEY as the wallet, which encrypts emails for this service.
   message-encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
+  # The next or the previous key while it is being replaced, separated by commas.
+  other-message-encryption-keys: ${MESSAGE_OTHER_KEYS:}
   redis:
     # Needed with more than one instance: shares the request budgets and passes on
     # live updates. Off: this is the only instance.

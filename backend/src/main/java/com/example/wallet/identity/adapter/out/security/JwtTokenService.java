@@ -6,15 +6,18 @@ import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.RsaPublicJwk;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.PublicKey;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,12 +30,19 @@ public class JwtTokenService implements TokenService {
     private static final int REFRESH_TOKEN_BYTES = 32;
 
     private final JwtSigningKey signingKey;
+    /** Our own key first, then the ones that are accepted while a key is being replaced. */
+    private final Map<String, RsaPublicJwk> acceptedKeys = new LinkedHashMap<>();
+
     private final JwtProperties properties;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public JwtTokenService(JwtProperties properties, Clock clock) {
         this.signingKey = JwtSigningKey.from(properties);
+        acceptedKeys.put(signingKey.id(), signingKey.publicJwk());
+        properties.jwtOtherPublicKeys().stream()
+                .map(JwtSigningKey::parsePublicKey)
+                .forEach(key -> acceptedKeys.put(key.getId(), key));
         this.properties = properties;
         this.clock = clock;
     }
@@ -56,7 +66,12 @@ public class JwtTokenService implements TokenService {
 
     @Override
     public Map<String, Object> publicKeySet() {
-        return Map.of("keys", List.of(signingKey.publicJwk()));
+        return Map.of("keys", List.copyOf(acceptedKeys.values()));
+    }
+
+    private PublicKey publicKey(Object keyId) {
+        RsaPublicJwk key = keyId instanceof String id ? acceptedKeys.get(id) : null;
+        return key == null ? null : key.toKey();
     }
 
     @Override
@@ -91,7 +106,8 @@ public class JwtTokenService implements TokenService {
     public Optional<AuthenticatedUser> parseAccessToken(String token) {
         try {
             Claims claims = Jwts.parser()
-                    .verifyWith(signingKey.publicKey())
+                    // An unknown key id gives null, which rejects the token.
+                    .keyLocator(header -> publicKey(header.get("kid")))
                     .clock(() -> Date.from(Instant.now(clock)))
                     .build()
                     .parseSignedClaims(token)

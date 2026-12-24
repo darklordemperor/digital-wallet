@@ -83,7 +83,7 @@ class MfaIntegrationTest {
                         .param("id", aliceId)
                         .query(String.class)
                         .single())
-                .startsWith("v1:")
+                .startsWith("v2:")
                 .doesNotContain(setup.get("secret").asText());
 
         // Password alone no longer signs in.

@@ -5,8 +5,11 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -26,7 +29,11 @@ public class MicrometerWalletMetrics implements WalletMetrics {
     private final AtomicLong auditChainUnsealed = new AtomicLong(0);
     private final AtomicLong auditChainLastRun = new AtomicLong(0);
 
+    private final Map<String, AtomicLong> oldEncryptedValues = new ConcurrentHashMap<>();
+    private final MeterRegistry registry;
+
     public MicrometerWalletMetrics(MeterRegistry registry) {
+        this.registry = registry;
         this.transfers = Counter.builder("wallet.transfers.completed")
                 .description("Transfers committed (idempotent replays excluded)")
                 .register(registry);
@@ -97,6 +104,16 @@ public class MicrometerWalletMetrics implements WalletMetrics {
         auditChainBroken.set(intact ? 0 : 1);
         auditChainUnsealed.set(unsealedRows);
         auditChainLastRun.set(checkedAt.getEpochSecond());
+    }
+
+    @Override
+    public void oldEncryptedValues(String column, long count) {
+        oldEncryptedValues
+                .computeIfAbsent(
+                        column,
+                        name -> registry.gauge(
+                                "wallet.encryption.old.values", Tags.of("column", name), new AtomicLong()))
+                .set(count);
     }
 
     private static void afterCommit(Runnable action) {

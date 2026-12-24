@@ -1,5 +1,6 @@
 package com.example.wallet.config;
 
+import com.example.wallet.shared.adapter.out.crypto.AesGcm;
 import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -28,6 +29,12 @@ public class EncryptRecipientNumbersMigration implements JavaMigration {
 
     public EncryptRecipientNumbersMigration(PersonalDataCipher cipher) {
         this.cipher = cipher;
+    }
+
+    /** The format of that time, without a key id: V19 only allows that one, and V24 allows both. */
+    private String encrypt(String value) {
+        String sealed = cipher.encrypt(value);
+        return AesGcm.LEGACY_PREFIX + sealed.substring(sealed.lastIndexOf(':') + 1);
     }
 
     @Override
@@ -76,11 +83,11 @@ public class EncryptRecipientNumbersMigration implements JavaMigration {
 
         rewrite(connection, "payment_aliases", "alias_value", "alias_value_index", cipher::index);
         rewrite(connection, "saved_recipients", "recipient_value", "recipient_value_index", cipher::index);
-        rewrite(connection, "payment_aliases", "alias_value", "alias_value", cipher::encrypt);
-        rewrite(connection, "saved_recipients", "recipient_value", "recipient_value", cipher::encrypt);
-        rewrite(connection, "favorite_transfers", "recipient_value", "recipient_value", cipher::encrypt);
-        rewrite(connection, "scheduled_transfers", "recipient_value", "recipient_value", cipher::encrypt);
-        rewrite(connection, "transfers", "recipient_value", "recipient_value", cipher::encrypt);
+        rewrite(connection, "payment_aliases", "alias_value", "alias_value", this::encrypt);
+        rewrite(connection, "saved_recipients", "recipient_value", "recipient_value", this::encrypt);
+        rewrite(connection, "favorite_transfers", "recipient_value", "recipient_value", this::encrypt);
+        rewrite(connection, "scheduled_transfers", "recipient_value", "recipient_value", this::encrypt);
+        rewrite(connection, "transfers", "recipient_value", "recipient_value", this::encrypt);
         // These hashes cover the recipient's number next to an amount and a note that are readable in the same row, so
         // trying every phone number would reveal it. Hashing them again with the key keeps old requests replayable.
         rewrite(connection, "transfers", "request_hash", "request_hash", cipher::index);

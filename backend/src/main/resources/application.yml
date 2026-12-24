@@ -114,6 +114,9 @@ management:
           include: db,redis
 
 wallet:
+  kafka:
+    # Copies of each new topic, on that many brokers. An event counts as written when all but one of them have it.
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
   outbox:
     # Events leave right after their commit; this regular run picks up what was missed (restart, Kafka outage).
     poll-delay-ms: 1000
@@ -175,24 +178,35 @@ wallet:
   mfa:
     # No default: base64 of 32 random bytes (AES-256 key for stored TOTP secrets). The dev profile supplies one.
     encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    # Keys that can still (or already) decrypt while the key is being replaced, separated by commas.
+    other-encryption-keys: ${TOTP_OTHER_KEYS:}
     # Transfers at or above this amount need a one-time code when the user has 2FA on.
     step-up-amount: ${MFA_STEP_UP_AMOUNT:10000.00}
   personal-data:
     # Encrypts stored phone and account numbers: base64, >= 32 bytes. Blank = derived from TOTP_ENCRYPTION_KEY.
-    # Keep it stable, also when it is blank: a changed key makes the stored numbers unreadable.
+    # Also when it is blank, do not just change it: the stored numbers would be unreadable. scripts/rotate-key.ps1.
     key: ${PII_ENCRYPTION_KEY:}
+    other-keys: ${PII_OTHER_KEYS:}
+    # Key of the lookup hashes. Blank = the first encryption key. Once set, never change it: numbers would no longer
+    # be found, and two people could register the same one.
+    index-key: ${PII_INDEX_KEY:}
+  reencryption:
+    # Only does something while other-keys / other-encryption-keys are set.
+    delay: ${REENCRYPTION_DELAY:PT5M}
   messages:
     # No default: base64 of 32 bytes, the same as in the notification service. Encrypts emails (one-time codes) in the
-    # outbox and Kafka. To change it, wait until the outbox and the email topic are empty.
+    # outbox and Kafka. The service needs a new key before this application does: scripts/rotate-key.ps1.
     encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
   payment-gateway:
     # No default: HMAC-SHA256 signing secret (>= 32 bytes) for card top-up webhooks. The dev profile supplies one.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
   security:
     # No default: the app refuses to start without JWT_PRIVATE_KEY (RSA, PKCS#8, base64). It signs the access tokens;
-    # other services check them with the public key from /.well-known/jwks.json. To rotate, set a new key and restart:
-    # browsers renew their tokens by themselves.
+    # other services check them with the public key from /.well-known/jwks.json. To replace it without
+    # signing anybody out: scripts/rotate-key.ps1.
     jwt-private-key: ${JWT_PRIVATE_KEY:}
+    # Public keys whose tokens are accepted too: the next or the previous key, separated by commas.
+    jwt-other-public-keys: ${JWT_OTHER_PUBLIC_KEYS:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
     # Browsers send Secure cookies over HTTPS only, except that Chrome and Firefox also allow http://localhost.
