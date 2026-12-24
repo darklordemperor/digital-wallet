@@ -3,6 +3,50 @@
 Last updated: 2026-12-24
 Repository root: `C:\projects\digital-wallet`
 
+## Bilingual documentation (2026-12-24)
+
+[Choose a language](README.md) or open the [English README](README.en.md) or [Thai README](README.th.md). The [English walkthrough](docs/en/concepts.md) and [Thai walkthrough](docs/th/concepts.md) each link to 222 matching guides. Each page links directly to its counterpart. Source snippets, commands and shared architecture SVGs remain in their original form. Thai prose was translated with local model assistance and selectively reviewed. The Redis overview now describes the independent rate limiting and report cache settings.
+
+Documentation checks resolved 6,228 local references, matched 888 excerpts against their source lines and rendered 456 Mermaid diagrams across both languages. No application or deployment changes were made. Application tests were not rerun for this documentation update.
+
+## Illustrated concept guide (2026-12-24)
+
+The README and [payment walkthrough](docs/en/concepts.md) link to 222 English [concept guides](docs/en/concepts/). Each guide includes a diagram, two source excerpts with line links and a practical check. The second review added 28 guides covering identity, browser sessions, API resilience, caching, data protection, reconciliation, payment policies and scheduling.
+
+The third review added 31 [testing and CI guides](docs/en/concepts.md#testing-and-continuous-integration) and a comparison of the six GitHub Actions workflows. The README now distinguishes local checks, optional security stages and Cloud analysis. The workflows start temporary Compose environments and contain no staging or production deployment job.
+
+The fourth review added 33 [database and infrastructure guides](docs/en/concepts.md#database-and-infrastructure). The README distinguishes the V23 diagram from V24 constraints and links to the Java migration at V19. The guides compare Compose options, PostgreSQL query paths, nginx routing, Kafka availability and recovery choices.
+
+The fifth review added 34 [Angular guides](docs/en/concepts.md#angular-frontend) covering startup, routing, lazy loading, guards, forms, component communication, HTTP interceptors, RxJS, localization, responsive design and accessibility. The History guide now explains when a loading branch removes tracked elements.
+
+The sixth review added 18 [Spring Boot guides](docs/en/concepts.md#spring-boot-backend) on startup, dependency injection, bean lifecycle, configuration, MVC, filters, validation, controller advice, AOP, transaction boundaries and scheduled work. Refreshed 15 older excerpts across 13 guides to match the working tree, including wallet row locking, outbox modes and nginx fallback handling.
+
+All 39 targeted backend tests in nine classes passed with no skips. They covered transfer behavior, timing, ledger posting, login lockout, rate limits, exception responses and outbox wakeups. JaCoCo reported mismatched execution data for some classes. This was a targeted test run without a coverage assessment.
+
+The seventh review added 17 [observability guides](README.en.md#observability) alongside the six existing tool guides. The [delayed notification walkthrough](docs/en/concepts.md#finding-a-delay) now links to all 23. The new pages cover Micrometer, target discovery, exporters, histograms, ECS logging, LogQL, retention, trace propagation and export, service objectives, burn rates, alert inhibition and runbook coverage. Refreshed 34 stale excerpts in 28 existing guides against the current checkout.
+
+Six backend metrics, timing and tracing tests passed. Promtool checked six rule files and passed five fixture suites. Amtool validated the configuration and both severity routes. The runbook check covered 41 alerts. Alloy and Loki configuration checks passed, all six dashboard JSON files parsed and Compose resolved the application and observability profiles with the monitoring overlay. These checks did not exercise live delivery through the full stack.
+
+The eighth review added 16 [Kafka and event-driven architecture guides](README.en.md#kafka-and-event-driven-architecture) and grouped 29 related pages. The [publisher comparison](docs/en/concepts.md#which-publisher-should-i-check) explains the meaning of published_at in each mode, duplicate delivery and how to investigate delays. The README sequence now separates notification storage from the wallet database.
+
+All 15 targeted backend tests and 12 notification-service tests passed. Compose resolved the CDC and monitoring overlays together. An isolated PostgreSQL 18, Debezium 3.4 and Kafka 3.9.0 check used a minimal test table, the project slot script, V26 publication and connector registration. One committed CDC insert reached Kafka with X-Event-Id and traceparent. An application insert followed by an update and a rolled-back CDC insert produced no additional record during the check. This exercise did not run the complete wallet stack or replay live dead letters.
+
+The ninth review added 14 [Redis guides](README.en.md#redis-and-caching) and linked 21 related pages. The [outage comparison](docs/en/concepts.md#redis-and-caching) explains report fallback, per-instance budgets and missed broadcasts. Checked the Compose app profile and corrected the README refresh/logout default to 60 requests per minute per IP.
+
+All 20 targeted backend tests and 13 notification-service tests passed. An isolated Redis 8 check with the Spring cache bean and a delayed LedgerTotals test double forced eight concurrent misses for one key. It observed eight calculations, no additional calculation on a warm hit and one after a three-second test TTL. This demonstrates a possible stampede under forced overlap. It does not measure production load or implement prevention.
+
+Verified 2,437 local references across the README, walkthrough and guides, navigation through all 222 guides and 444 source excerpts. Parsed linked SVGs and rendered 225 Mermaid diagrams in headless Edge.
+
+Frontend lint, formatting, API checks, 230 tests in 53 files and both localized builds passed. Existing Sass import and qrcode CommonJS warnings remain. Browser checks against nginx covered signed-out History redirects, localized validation, language switching and horizontal overflow. With mocked API responses at 375 and 1280 pixels, a delayed second History page replaced the original row while retaining both records after loading. These checks used no live backend.
+
+The database review passed 37 targeted backend tests including migrations, database resilience, ledger reconciliation, Kafka consumers and a logical restore drill. Checked service resolution for the app profile and the Kafka, PITR and monitoring overlays. With nginx:1.29-alpine and built Angular assets, configuration validation passed. English and Thai history paths returned 200, a missing script returned 404 and a fingerprinted script received immutable caching.
+
+In a disposable PostgreSQL 18 fixture, the backup and restore scripts verified the checksum and found zero balance mismatches. A timed PITR drill recovered two transfer markers and excluded the third. PowerShell 7.7.0 rejected the Docker archive lookup with default native argument handling. Scoped Legacy argument handling worked and is documented in [recovery choices](docs/en/concepts.md#recovery-choices). The scripts were unchanged. No user database was restored. The exercise did not cover simultaneous recovery of both services, a live broker failover or a rolling replacement.
+
+Local checks for the third review passed 89 targeted backend tests (including outage and restore scenarios), 4 notification contract tests and 230 Angular tests. PIT killed 177 of 198 mutations (89%, threshold 85%). Angular line coverage was 85.28%. Backend formatting and style checks, frontend lint, format, API checks and build passed. The build reported Sass import deprecation and qrcode CommonJS warnings. Actionlint, Prometheus config and rule tests, Alertmanager configuration and runbook coverage passed.
+
+This documentation change did not modify the applications or workflows. Full Java suites, browser E2E, k6, vulnerability scans and remote GitHub Actions or SonarQube Cloud results were outside this verification run.
+
 ## Completed Build Order
 
 ### Step 1: Skeleton, Docker Compose, Flyway, Lint, Tests, GitHub Actions — DONE
