@@ -2,15 +2,16 @@ package com.example.wallet.shared.config;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
-import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.config.TopicConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.kafka.config.TopicBuilder;
+import org.springframework.kafka.core.KafkaAdmin.NewTopics;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.CommonErrorHandler;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
@@ -35,55 +36,31 @@ public class KafkaConfig {
     public static final String EMAIL_REQUESTED_TOPIC = "wallet.email.requested";
 
     @Bean
-    NewTopic notificationRequestedTopic() {
-        return TopicBuilder.name(NOTIFICATION_REQUESTED_TOPIC)
-                .partitions(3)
-                .replicas(1)
-                .build();
+    NewTopics topics(@Value("${wallet.kafka.replication-factor:1}") int replicas) {
+        return new NewTopics(
+                topic(NOTIFICATION_REQUESTED_TOPIC, replicas).build(),
+                // Emails can hold one-time codes, which are useless after minutes: do not keep them for a week.
+                topic(EMAIL_REQUESTED_TOPIC, replicas)
+                        .config(
+                                TopicConfig.RETENTION_MS_CONFIG,
+                                String.valueOf(Duration.ofDays(1).toMillis()))
+                        .build(),
+                topic(TRANSFER_COMPLETED_TOPIC, replicas).build(),
+                topic(TRANSFER_COMPLETED_DLT, replicas).build(),
+                topic(TRANSFER_REVERSED_TOPIC, replicas).build(),
+                topic(TRANSFER_REVERSED_DLT, replicas).build());
     }
 
-    @Bean
-    NewTopic emailRequestedTopic() {
-        // Emails can hold one-time codes, which are useless after minutes: do not keep them for a week.
-        return TopicBuilder.name(EMAIL_REQUESTED_TOPIC)
+    /**
+     * The producer waits for all replicas that are in sync (acks=all). Requiring all but one of them means: one broker
+     * can fail without stopping anything, and a confirmed event is on at least two disks. With fewer, writing fails and
+     * the events wait in the outbox.
+     */
+    private static TopicBuilder topic(String name, int replicas) {
+        return TopicBuilder.name(name)
                 .partitions(3)
-                .replicas(1)
-                .config(
-                        TopicConfig.RETENTION_MS_CONFIG,
-                        String.valueOf(Duration.ofDays(1).toMillis()))
-                .build();
-    }
-
-    @Bean
-    NewTopic transferCompletedTopic() {
-        return TopicBuilder.name(TRANSFER_COMPLETED_TOPIC)
-                .partitions(3)
-                .replicas(1)
-                .build();
-    }
-
-    @Bean
-    NewTopic transferCompletedDltTopic() {
-        return TopicBuilder.name(TRANSFER_COMPLETED_DLT)
-                .partitions(3)
-                .replicas(1)
-                .build();
-    }
-
-    @Bean
-    NewTopic transferReversedTopic() {
-        return TopicBuilder.name(TRANSFER_REVERSED_TOPIC)
-                .partitions(3)
-                .replicas(1)
-                .build();
-    }
-
-    @Bean
-    NewTopic transferReversedDltTopic() {
-        return TopicBuilder.name(TRANSFER_REVERSED_DLT)
-                .partitions(3)
-                .replicas(1)
-                .build();
+                .replicas(replicas)
+                .config(TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG, String.valueOf(Math.max(1, replicas - 1)));
     }
 
     @Bean

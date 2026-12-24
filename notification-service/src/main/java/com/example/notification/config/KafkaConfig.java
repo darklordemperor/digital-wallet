@@ -8,6 +8,7 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.config.TopicConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.NestedExceptionUtils;
@@ -31,14 +32,18 @@ public class KafkaConfig {
 
     /** The wallet declares its topics as well, so either side can start first. */
     @Bean
-    NewTopics topics() {
+    NewTopics topics(@Value("${notification.kafka-replication-factor:1}") int replicas) {
         return new NewTopics(Stream.of(TRANSFER_COMPLETED_TOPIC, NOTIFICATION_REQUESTED_TOPIC, EMAIL_REQUESTED_TOPIC)
-                .flatMap(name -> Stream.of(topic(name), topic(name + DEAD_LETTER_SUFFIX)))
+                .flatMap(name -> Stream.of(topic(name, replicas), topic(name + DEAD_LETTER_SUFFIX, replicas)))
                 .toArray(NewTopic[]::new));
     }
 
-    private static NewTopic topic(String name) {
-        TopicBuilder topic = TopicBuilder.name(name).partitions(3).replicas(1);
+    private static NewTopic topic(String name, int replicas) {
+        // All but one replica must have an event before it counts as written: one broker can fail.
+        TopicBuilder topic = TopicBuilder.name(name)
+                .partitions(3)
+                .replicas(replicas)
+                .config(TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG, String.valueOf(Math.max(1, replicas - 1)));
         if (name.startsWith(EMAIL_REQUESTED_TOPIC)) {
             // Emails can hold one-time codes, which are useless after minutes: do not keep them for a week.
             topic.config(
