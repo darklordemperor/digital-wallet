@@ -1,0 +1,74 @@
+# A second PostgreSQL server that follows the first and can take over.
+#   docker compose -f docker-compose.yml -f docker-compose.replica.yml --profile app up -d --build
+#   scripts/postgres-replica.ps1 -Action Status | Failover | Rejoin | Sync | Async
+# The follower replays the log (WAL) of the primary all the time. Nobody promotes it automatically: with two servers,
+# neither can tell a dead partner from a broken network. Tools for that (Patroni) need three voters.
+# Together with docker-compose.pitr.yml, only the server "postgres" writes to the archive.
+services:
+  postgres: &server
+    entrypoint: ["sh", "/replication/start.sh"]
+    environment: &server-environment
+      NODE: postgres
+      PEER: postgres-replica
+      REPLICATION_PASSWORD: replicator
+    volumes:
+      - ./infra/postgres/replication:/replication:ro
+
+  # Before the first copy is made.
+  replication-role:
+    image: postgres:18-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: wallet
+      REPLICATION_PASSWORD: replicator
+    entrypoint: ["sh", "/replication/role.sh"]
+    volumes:
+      - ./infra/postgres/replication:/replication:ro
+
+  postgres-replica:
+    <<: *server
+    image: postgres:18-alpine
+    environment:
+      <<: *server-environment
+      POSTGRES_DB: wallet
+      POSTGRES_USER: wallet
+      POSTGRES_PASSWORD: wallet
+      NODE: postgres-replica
+      PEER: postgres
+      REPLICA: 1
+    volumes:
+      - ./infra/postgres/replication:/replication:ro
+      - postgres_replica_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wallet -d wallet"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  prometheus:
+    volumes:
+      - ./infra/prometheus/replica:/etc/prometheus/replica:ro
+
+  backend:
+    environment:
+      # Tries both and keeps the one that accepts writes.
+      DB_URL: jdbc:postgresql://postgres:5432,postgres-replica:5432/wallet?targetServerType=primary&connectTimeout=2&hostRecheckSeconds=1
+
+  # Needs docker-compose.monitoring.yml, which creates the role and its password.
+  postgres-replica-exporter:
+    profiles: ["observability"]
+    image: prometheuscommunity/postgres-exporter:v0.18.1
+    # Until the password is there.
+    restart: on-failure
+    environment:
+      DATA_SOURCE_URI: postgres-replica:5432/wallet?sslmode=disable
+      DATA_SOURCE_USER: wallet_metrics
+      DATA_SOURCE_PASS_FILE: /credentials/password
+    volumes:
+      - monitoring_password:/credentials:ro
+
+volumes:
+  postgres_replica_data:
+  monitoring_password:

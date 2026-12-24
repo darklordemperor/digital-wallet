@@ -1,0 +1,16 @@
+groups:
+  - name: wallet-replica
+    rules:
+      - alert: ReplicaNotFollowing
+        # Reported by whichever server is the primary.
+        expr: absent(pg_stat_replication_pg_wal_lsn_diff{state="streaming"})
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "No server follows the primary: a crash now means a restore from a backup"
+      - alert: ReplicaLagging
+        expr: max(pg_stat_replication_pg_wal_lsn_diff) > 64 * 1024 * 1024
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "The follower is {{ $value | humanize1024 }}B behind; a failover now would lose that much"
