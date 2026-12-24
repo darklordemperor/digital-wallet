@@ -98,7 +98,7 @@ jobs:
           ./mvnw -B -f ../notification-service/pom.xml -Psecurity verify -DskipTests -Djacoco.skip=true
       - name: Upload Dependency-Check report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dependency-check-report
           path: |
@@ -140,7 +140,7 @@ jobs:
           if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit 1; fi
       - name: Upload ZAP report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zap-report
           path: zap/zap-report.*
