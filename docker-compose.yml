@@ -213,6 +213,11 @@ services:
     profiles: ["observability"]
     image: prom/prometheus:v3.2.1
     container_name: digital-wallet-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # The objectives in slo.rules.yml look back 30 days.
+      - --storage.tsdb.retention.time=35d
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -220,6 +225,7 @@ services:
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./infra/prometheus/slo:/etc/prometheus/slo:ro
 
   # Sends firing alerts on; http://localhost:9093 shows and silences them.
   alertmanager:

@@ -1,8 +1,8 @@
 # Runbook
 
 What to do when an alert arrives. There is one section per alert, with the alert's name as the heading;
-`scripts/check-runbook.mjs` fails when one is missing. Rules: `infra/prometheus/alerts.yml` and
-`infra/prometheus/monitoring/dependencies.rules.yml`. Routing: `infra/alertmanager/alertmanager.yml`.
+`scripts/check-runbook.mjs` fails when one is missing. Rules: `infra/prometheus/alerts.yml` and the `*.rules.yml` in the
+folders next to it. Routing: `infra/alertmanager/alertmanager.yml`.
 
 | Page | Address |
 |---|---|
@@ -50,8 +50,18 @@ Usually Kafka is down. If it is up, look at the errors of `OutboxEventPublisher`
 Events are written faster than they leave. See `OutboxPublisherLagging`.
 
 ### KafkaDeadLetterRecords
-A record failed after all retries. The ERROR log has the reason. Fix the cause first, then send the record again from the
-`.DLT` topic; consumers ignore events they already handled.
+A record failed after all retries. `scripts/dead-letters.ps1` lists it with its reason; the ERROR log has the details. Fix
+the cause first, then run it with `-Action Replay`. Consumers ignore events they already handled. Emails are only kept for
+one day.
+
+### OutboxSlotInactive
+Only with `docker-compose.cdc.yml`. Debezium does not read the log: `docker compose logs connect`. Events wait and none is
+lost, but PostgreSQL keeps its log for it until the disk is full. If Debezium is not coming back, start the backend with
+`OUTBOX_PUBLISHER=app`. The events that are still in the log are lost when the slot is dropped, so let Debezium catch up
+first.
+
+### OutboxSlotLagging
+Debezium runs but cannot keep up, or it does not confirm. Look for errors in its log and at Kafka.
 
 ### KafkaBrokerDown
 `docker compose ps kafka`, then its logs. Transfers go on without it. Codes by email do not arrive.
@@ -68,6 +78,17 @@ Consumers are behind. Is one slow (Grafana, Kafka dashboard) or did the traffic 
 
 ### KafkaConsumerLagIncreasing
 The same, noticed earlier: the lag has grown for ten minutes.
+
+## Service levels
+
+See [slo.md](slo.md) for the meaning. The label `slo` names the objective.
+
+### ErrorBudgetBurnFast
+Sending money fails or is slow for many people right now. Did a new version start? Then go back to the old one first and
+look for the cause later. Otherwise look at the other alerts and at Grafana (Logs, level ERROR).
+
+### ErrorBudgetBurnSlow
+Nothing urgent, but at this rate the objective will be missed. Look for the most frequent error of the last days.
 
 ## Applications
 
@@ -115,6 +136,30 @@ Find it in `pg_stat_activity` by `xact_start`. It keeps locks and stops the clea
 The log cannot be copied to the archive (docker-compose.pitr.yml): usually the archive is full or not writable. The
 PostgreSQL log has the reason. Fix it soon. Until then you cannot return to later moments, and the log fills the disk of
 the database. Take a new base backup afterwards (`scripts/pitr-backup.ps1`).
+
+### ReplicaNotFollowing
+Only with `docker-compose.replica.yml`. `scripts/postgres-replica.ps1` shows both servers. After a failover, bring the old
+primary back with `-Action Rejoin`. If payments hang, the mode is synchronous: `-Action Async` lets them continue without a
+second copy.
+
+### ReplicaLagging
+The follower is too slow or its network is. Do not fail over now, if the primary still works.
+
+### BackupTooOld
+Only with `docker-compose.backup.yml`. No backup passed its restore check for two intervals. `docker compose logs backup`
+has the reason. "BAD BACKUP" with wrong balances means that the database itself is wrong: see
+`LedgerReconciliationMismatch`. The bad file is kept as `/backups/<database>.bad`.
+
+### BackupMonitoringDown
+`docker compose ps backup-metrics`. The backups may be fine: look at the log of `backup`.
+
+### PartitionMissing
+Rows of `ledger_entries` or `audit_logs` are in the default partition, because their month has none. Nothing is lost, but
+that month cannot be created any more while they are there. In one transaction: detach the default partition, create the
+month with `shared.add_month_partitions`, insert the rows again, and attach the empty default partition.
+
+### PartitionJobStalled
+Look for errors of `PartitionJob`. There are partitions for three months, so there is time.
 
 ### HikariPoolExhaustion
 Requests wait for a connection. Usually a consequence of slow queries or lock waits, so a larger pool rarely helps.
