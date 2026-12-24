@@ -24,8 +24,11 @@ class FlywaySchemaMigrationTest {
     void everyModuleShouldHaveItsTablesInItsOwnSchema() {
         Map<String, Set<String>> tables = new HashMap<>();
         jdbcClient
-                .sql("SELECT schemaname, tablename FROM pg_tables"
-                        + " WHERE schemaname NOT IN ('pg_catalog', 'information_schema', 'public')")
+                // Without the monthly partitions: they belong to their parent table.
+                .sql("SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+                        + " WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition"
+                        + " AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'public')"
+                        + " AND n.nspname NOT LIKE 'pg_toast%' AND n.nspname NOT LIKE 'pg_temp%'")
                 .query((rs, rowNum) -> tables.computeIfAbsent(rs.getString(1), key -> new HashSet<>())
                         .add(rs.getString(2)))
                 .list();

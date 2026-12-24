@@ -118,6 +118,23 @@ groups:
         annotations:
           summary: "Redis rate-limit circuit open for over 2 minutes (degraded, per-instance limits)"
 
+      - alert: PartitionMissing
+        expr: max by (table) (wallet_partitions_default_rows) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} rows of {{ $labels.table }} fit into no monthly partition"
+
+      - alert: PartitionJobStalled
+        # It runs every 12 hours and creates three months ahead, so there is time to react.
+        expr: time() - max by (table) (wallet_partitions_last_run_seconds) > 2 * 86400
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Nobody has looked for missing partitions of {{ $labels.table }} for 2 days"
+
       - alert: HighServerErrorRate
         expr: |
           sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))

@@ -29,7 +29,7 @@ public class MicrometerWalletMetrics implements WalletMetrics {
     private final AtomicLong auditChainUnsealed = new AtomicLong(0);
     private final AtomicLong auditChainLastRun = new AtomicLong(0);
 
-    private final Map<String, AtomicLong> oldEncryptedValues = new ConcurrentHashMap<>();
+    private final Map<String, AtomicLong> labelled = new ConcurrentHashMap<>();
     private final MeterRegistry registry;
 
     public MicrometerWalletMetrics(MeterRegistry registry) {
@@ -108,12 +108,17 @@ public class MicrometerWalletMetrics implements WalletMetrics {
 
     @Override
     public void oldEncryptedValues(String column, long count) {
-        oldEncryptedValues
-                .computeIfAbsent(
-                        column,
-                        name -> registry.gauge(
-                                "wallet.encryption.old.values", Tags.of("column", name), new AtomicLong()))
-                .set(count);
+        gauge("wallet.encryption.old.values", Tags.of("column", column)).set(count);
+    }
+
+    @Override
+    public void partitionsMaintained(String table, long unpartitionedRows, Instant checkedAt) {
+        gauge("wallet.partitions.default.rows", Tags.of("table", table)).set(unpartitionedRows);
+        gauge("wallet.partitions.last.run.seconds", Tags.of("table", table)).set(checkedAt.getEpochSecond());
+    }
+
+    private AtomicLong gauge(String name, Tags tags) {
+        return labelled.computeIfAbsent(name + tags, key -> registry.gauge(name, tags, new AtomicLong()));
     }
 
     private static void afterCommit(Runnable action) {

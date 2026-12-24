@@ -97,6 +97,12 @@ public class AuditChainUseCase implements AuditChain {
                 expectedSeq++;
             }
         }
+        // No constraint keeps a position unique across the monthly partitions. A copy at the end of a batch is skipped
+        // above, so compare the numbers.
+        if (brokenAt == null && repository.countSealed() != checked) {
+            brokenAt = expectedSeq - 1;
+            reason = "DUPLICATE_SEQUENCE";
+        }
         AuditChainVerification result =
                 new AuditChainVerification(checked, repository.countUnsealed(), brokenAt, reason, clock.instant());
         if (!result.intact()) {

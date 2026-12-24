@@ -5,6 +5,7 @@ import com.example.wallet.audit.domain.model.AuditChainRow;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -60,12 +61,14 @@ public class JdbcAuditChainRepository implements AuditChainRepository {
         int updated = jdbcClient
                 .sql("""
                         UPDATE audit.audit_logs SET chain_seq = :seq, prev_hash = :prev, row_hash = :hash
-                        WHERE id = :id AND chain_seq IS NULL
+                        WHERE id = :id AND created_at = :createdAt AND chain_seq IS NULL
                         """)
                 .param("seq", chainSeq)
                 .param("prev", prevHash)
                 .param("hash", rowHash)
                 .param("id", row.id())
+                // Leads to the one partition that has the row.
+                .param("createdAt", OffsetDateTime.ofInstant(row.createdAt(), ZoneOffset.UTC))
                 .update();
         if (updated != 1) {
             throw new IllegalStateException("Audit row " + row.id() + " was sealed concurrently");
@@ -80,6 +83,14 @@ public class JdbcAuditChainRepository implements AuditChainRepository {
                 .param("limit", limit)
                 .query(JdbcAuditChainRepository::map)
                 .list();
+    }
+
+    @Override
+    public long countSealed() {
+        return jdbcClient
+                .sql("SELECT count(*) FROM audit.audit_logs WHERE chain_seq IS NOT NULL")
+                .query(Long.class)
+                .single();
     }
 
     @Override

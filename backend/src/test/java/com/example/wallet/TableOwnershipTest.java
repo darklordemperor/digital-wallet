@@ -96,6 +96,16 @@ class TableOwnershipTest {
     }
 
     @Test
+    void modulesShouldOnlyListTheirOwnPartitionedTables() {
+        Pattern table = Pattern.compile("List\\.of\\(\"(\\w+)\\.(\\w+)\"\\)");
+        assertThat(files(SOURCES, "PartitionedTables.java")
+                        .flatMap(file -> table.matcher(read(file))
+                                .results()
+                                .map(match -> SOURCES.relativize(file).getName(0) + "=" + match.group(1))))
+                .containsExactlyInAnyOrder("ledger=ledger", "audit=audit");
+    }
+
+    @Test
     void modulesShouldOnlyReadTheirOwnTables() {
         assertThat(foreignTables(READ, file -> file.endsWith(READ_MODEL))).isEmpty();
     }

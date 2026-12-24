@@ -20,5 +20,7 @@ public interface AuditChainRepository {
     /** Sealed rows with chain_seq greater than {@code afterSeq}, in chain order. */
     List<AuditChainRow> findSealedAfter(long afterSeq, int limit);
 
+    long countSealed();
+
     long countUnsealed();
 }
