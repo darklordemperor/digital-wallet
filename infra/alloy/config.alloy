@@ -10,7 +10,7 @@ discovery.relabel "wallet" {
   targets = discovery.docker.wallet.targets
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
-    regex         = "backend|frontend|postgres|kafka|redis|prometheus|grafana|jaeger|postgres-exporter|redis-exporter|kafka-exporter"
+    regex         = "backend|notification|frontend|postgres|notification-postgres|kafka|redis|prometheus|alertmanager|alert-inbox|grafana|jaeger|postgres-exporter|notification-postgres-exporter|redis-exporter|kafka-exporter"
     action        = "keep"
   }
   rule {
@@ -29,7 +29,7 @@ loki.source.docker "wallet" {
 loki.process "wallet" {
   // ECS encodes Java stack traces inside a single JSON line.
   stage.match {
-    selector = "{service=\"backend\"}"
+    selector = "{service=~\"backend|notification\"}"
     stage.json {
       expressions = { level = "log.level" }
     }

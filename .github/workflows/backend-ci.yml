@@ -2,15 +2,18 @@ name: Backend CI
 
 on:
   push:
-    branches: [main]
+    # Long-lived branches without a pull request are checked too.
+    branches: [main, "refactor/**"]
     paths:
       - "backend/**"
       - "docs/openapi.json"
+      - "docs/events/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
       - "docs/openapi.json"
+      - "docs/events/**"
       - ".github/workflows/backend-ci.yml"
 
 jobs:

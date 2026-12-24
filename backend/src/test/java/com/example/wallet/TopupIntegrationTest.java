@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.TopupResult;
-import com.example.wallet.application.usecase.TopupUseCase;
+import com.example.wallet.payment.application.usecase.TopupResult;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,14 +99,15 @@ class TopupIntegrationTest {
 
         // Exactly 1 ledger entry and 1 TOPUP_COMPLETED audit log
         Integer ledgerCount = jdbcClient
-                .sql("SELECT COUNT(*) FROM ledger_entries WHERE wallet_id = :walletId AND entry_type = 'TOPUP'")
+                .sql("SELECT COUNT(*) FROM ledger.ledger_entries WHERE wallet_id = :walletId AND entry_type = 'TOPUP'")
                 .param("walletId", user.walletId())
                 .query(Integer.class)
                 .single();
         assertThat(ledgerCount).isEqualTo(1);
 
         Integer auditCount = jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE actor_user_id = :userId AND action = 'TOPUP_COMPLETED'")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE actor_user_id = :userId"
+                        + " AND action = 'TOPUP_COMPLETED'")
                 .param("userId", user.userId())
                 .query(Integer.class)
                 .single();
@@ -177,14 +178,14 @@ class TopupIntegrationTest {
 
         // Expected balance: 5 * 100.00 + 1 * 250.00 = 750.00
         BigDecimal finalBalance = jdbcClient
-                .sql("SELECT balance FROM wallets WHERE id = :walletId")
+                .sql("SELECT balance FROM ledger.wallets WHERE id = :walletId")
                 .param("walletId", user.walletId())
                 .query(BigDecimal.class)
                 .single();
         assertThat(finalBalance).isEqualByComparingTo("750.00");
 
         Integer ledgerCount = jdbcClient
-                .sql("SELECT COUNT(*) FROM ledger_entries WHERE wallet_id = :walletId AND entry_type = 'TOPUP'")
+                .sql("SELECT COUNT(*) FROM ledger.ledger_entries WHERE wallet_id = :walletId AND entry_type = 'TOPUP'")
                 .param("walletId", user.walletId())
                 .query(Integer.class)
                 .single();

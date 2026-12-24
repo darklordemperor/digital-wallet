@@ -1,0 +1,68 @@
+# Nobody may connect to a pod, except as listed here. Kubelet's probes are always allowed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: nobody}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: frontend}
+spec:
+  podSelector: {matchLabels: {app: frontend}}
+  ingress: [{ports: [{port: 8080}]}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: backend}
+spec:
+  podSelector: {matchLabels: {app: backend}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: frontend}}}, {podSelector: {matchLabels: {app: notification}}}]
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: notification}
+spec:
+  podSelector: {matchLabels: {app: notification}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: frontend}}}]
+      ports: [{port: 8090}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: postgres}
+spec:
+  podSelector: {matchLabels: {app: postgres}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: backend}}}]
+      ports: [{port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: notification-postgres}
+spec:
+  podSelector: {matchLabels: {app: notification-postgres}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: notification}}}]
+      ports: [{port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: kafka}
+spec:
+  podSelector: {matchLabels: {app: kafka}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: backend}}}, {podSelector: {matchLabels: {app: notification}}}, {podSelector: {matchLabels: {app: kafka}}}]
+      ports: [{port: 29092}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: redis}
+spec:
+  podSelector: {matchLabels: {app: redis}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: backend}}}, {podSelector: {matchLabels: {app: notification}}}]
+      ports: [{port: 6379}]

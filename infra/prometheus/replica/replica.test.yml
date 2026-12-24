@@ -1,0 +1,23 @@
+rule_files: [replica.rules.yml]
+evaluation_interval: 1m
+tests:
+  # The follower falls behind, then disappears. After a failover the other server reports.
+  - interval: 1m
+    input_series:
+      - series: 'pg_stat_replication_pg_wal_lsn_diff{server="wallet",state="streaming"}'
+        values: '0x5 100000000x10 _x40'
+      - series: 'pg_stat_replication_pg_wal_lsn_diff{server="wallet-replica",state="streaming"}'
+        values: '_x30 0x20'
+    alert_rule_test:
+      - {eval_time: 4m, alertname: ReplicaLagging, exp_alerts: []}
+      - eval_time: 13m
+        alertname: ReplicaLagging
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "The follower is 95.37MiB behind; a failover now would lose that much"}
+      - eval_time: 26m
+        alertname: ReplicaNotFollowing
+        exp_alerts:
+          - exp_labels: {severity: warning, state: streaming}
+            exp_annotations: {summary: "No server follows the primary: a crash now means a restore from a backup"}
+      - {eval_time: 40m, alertname: ReplicaNotFollowing, exp_alerts: []}

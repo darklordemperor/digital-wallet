@@ -1,7 +1,51 @@
 # Digital Wallet — Project Progress
 
-Last updated: 2026-12-22
+Last updated: 2026-12-24
 Repository root: `C:\projects\digital-wallet`
+
+## Bilingual documentation (2026-12-24)
+
+[Choose a language](README.md) or open the [English README](README.en.md) or [Thai README](README.th.md). The [English walkthrough](docs/en/concepts.md) and [Thai walkthrough](docs/th/concepts.md) each link to 222 matching guides. Each page links directly to its counterpart. Source snippets, commands and shared architecture SVGs remain in their original form. Thai prose was translated with local model assistance and selectively reviewed. The Redis overview now describes the independent rate limiting and report cache settings.
+
+Documentation checks resolved 6,228 local references, matched 888 excerpts against their source lines and rendered 456 Mermaid diagrams across both languages. No application or deployment changes were made. Application tests were not rerun for this documentation update.
+
+## Illustrated concept guide (2026-12-24)
+
+The README and [payment walkthrough](docs/en/concepts.md) link to 222 English [concept guides](docs/en/concepts/). Each guide includes a diagram, two source excerpts with line links and a practical check. The second review added 28 guides covering identity, browser sessions, API resilience, caching, data protection, reconciliation, payment policies and scheduling.
+
+The third review added 31 [testing and CI guides](docs/en/concepts.md#testing-and-continuous-integration) and a comparison of the six GitHub Actions workflows. The README now distinguishes local checks, optional security stages and Cloud analysis. The workflows start temporary Compose environments and contain no staging or production deployment job.
+
+The fourth review added 33 [database and infrastructure guides](docs/en/concepts.md#database-and-infrastructure). The README distinguishes the V23 diagram from V24 constraints and links to the Java migration at V19. The guides compare Compose options, PostgreSQL query paths, nginx routing, Kafka availability and recovery choices.
+
+The fifth review added 34 [Angular guides](docs/en/concepts.md#angular-frontend) covering startup, routing, lazy loading, guards, forms, component communication, HTTP interceptors, RxJS, localization, responsive design and accessibility. The History guide now explains when a loading branch removes tracked elements.
+
+The sixth review added 18 [Spring Boot guides](docs/en/concepts.md#spring-boot-backend) on startup, dependency injection, bean lifecycle, configuration, MVC, filters, validation, controller advice, AOP, transaction boundaries and scheduled work. Refreshed 15 older excerpts across 13 guides to match the working tree, including wallet row locking, outbox modes and nginx fallback handling.
+
+All 39 targeted backend tests in nine classes passed with no skips. They covered transfer behavior, timing, ledger posting, login lockout, rate limits, exception responses and outbox wakeups. JaCoCo reported mismatched execution data for some classes. This was a targeted test run without a coverage assessment.
+
+The seventh review added 17 [observability guides](README.en.md#observability) alongside the six existing tool guides. The [delayed notification walkthrough](docs/en/concepts.md#finding-a-delay) now links to all 23. The new pages cover Micrometer, target discovery, exporters, histograms, ECS logging, LogQL, retention, trace propagation and export, service objectives, burn rates, alert inhibition and runbook coverage. Refreshed 34 stale excerpts in 28 existing guides against the current checkout.
+
+Six backend metrics, timing and tracing tests passed. Promtool checked six rule files and passed five fixture suites. Amtool validated the configuration and both severity routes. The runbook check covered 41 alerts. Alloy and Loki configuration checks passed, all six dashboard JSON files parsed and Compose resolved the application and observability profiles with the monitoring overlay. These checks did not exercise live delivery through the full stack.
+
+The eighth review added 16 [Kafka and event-driven architecture guides](README.en.md#kafka-and-event-driven-architecture) and grouped 29 related pages. The [publisher comparison](docs/en/concepts.md#which-publisher-should-i-check) explains the meaning of published_at in each mode, duplicate delivery and how to investigate delays. The README sequence now separates notification storage from the wallet database.
+
+All 15 targeted backend tests and 12 notification-service tests passed. Compose resolved the CDC and monitoring overlays together. An isolated PostgreSQL 18, Debezium 3.4 and Kafka 3.9.0 check used a minimal test table, the project slot script, V26 publication and connector registration. One committed CDC insert reached Kafka with X-Event-Id and traceparent. An application insert followed by an update and a rolled-back CDC insert produced no additional record during the check. This exercise did not run the complete wallet stack or replay live dead letters.
+
+The ninth review added 14 [Redis guides](README.en.md#redis-and-caching) and linked 21 related pages. The [outage comparison](docs/en/concepts.md#redis-and-caching) explains report fallback, per-instance budgets and missed broadcasts. Checked the Compose app profile and corrected the README refresh/logout default to 60 requests per minute per IP.
+
+All 20 targeted backend tests and 13 notification-service tests passed. An isolated Redis 8 check with the Spring cache bean and a delayed LedgerTotals test double forced eight concurrent misses for one key. It observed eight calculations, no additional calculation on a warm hit and one after a three-second test TTL. This demonstrates a possible stampede under forced overlap. It does not measure production load or implement prevention.
+
+Verified 2,437 local references across the README, walkthrough and guides, navigation through all 222 guides and 444 source excerpts. Parsed linked SVGs and rendered 225 Mermaid diagrams in headless Edge.
+
+Frontend lint, formatting, API checks, 230 tests in 53 files and both localized builds passed. Existing Sass import and qrcode CommonJS warnings remain. Browser checks against nginx covered signed-out History redirects, localized validation, language switching and horizontal overflow. With mocked API responses at 375 and 1280 pixels, a delayed second History page replaced the original row while retaining both records after loading. These checks used no live backend.
+
+The database review passed 37 targeted backend tests including migrations, database resilience, ledger reconciliation, Kafka consumers and a logical restore drill. Checked service resolution for the app profile and the Kafka, PITR and monitoring overlays. With nginx:1.29-alpine and built Angular assets, configuration validation passed. English and Thai history paths returned 200, a missing script returned 404 and a fingerprinted script received immutable caching.
+
+In a disposable PostgreSQL 18 fixture, the backup and restore scripts verified the checksum and found zero balance mismatches. A timed PITR drill recovered two transfer markers and excluded the third. PowerShell 7.7.0 rejected the Docker archive lookup with default native argument handling. Scoped Legacy argument handling worked and is documented in [recovery choices](docs/en/concepts.md#recovery-choices). The scripts were unchanged. No user database was restored. The exercise did not cover simultaneous recovery of both services, a live broker failover or a rolling replacement.
+
+Local checks for the third review passed 89 targeted backend tests (including outage and restore scenarios), 4 notification contract tests and 230 Angular tests. PIT killed 177 of 198 mutations (89%, threshold 85%). Angular line coverage was 85.28%. Backend formatting and style checks, frontend lint, format, API checks and build passed. The build reported Sass import deprecation and qrcode CommonJS warnings. Actionlint, Prometheus config and rule tests, Alertmanager configuration and runbook coverage passed.
+
+This documentation change did not modify the applications or workflows. Full Java suites, browser E2E, k6, vulnerability scans and remote GitHub Actions or SonarQube Cloud results were outside this verification run.
 
 ## Completed Build Order
 
@@ -403,22 +447,144 @@ Follow-up to the review above, on `codex/observability-stack`. It supersedes the
 
 ## Modular monolith (started 2026-12-22, branch `refactor/modular-monolith`)
 
-Still one Maven module, one deployment and one database. REST API, tables, events and transactions do not change. Module rules are in `AGENTS.md` (Architecture Rules, 7).
+The backend is one Maven module, one deployment and one database. Steps 13-23 took one module out as a service with its own database. Module rules are in `AGENTS.md` (Architecture Rules, 7).
 
 | Step | Scope | State |
 | --- | --- | --- |
 | 1 | `ModuleArchitectureTest`: allowed dependencies, no cycles, no legacy use, no unknown packages | Done |
 | 2 | `shared` and `audit` | Done |
 | 3 | `notification` (pilot) | Done |
-| 4 | `risk`, `reporting`, `scheduling` | Open |
-| 5 | `recipient`, `payment`, `identity` | Open |
-| 6 | `ledger` and `transfer` | Open |
-| 7 | `admin`, then allow access only through each module's `api` package | Open |
+| 4 | `risk`, `scheduling`, `reporting` | Done |
+| 5 | `identity`, `recipient`, `payment` | Done |
+| 6 | `ledger`, `transfer` (with favorites and the daily limit) | Done |
+| 7 | `admin`; error responses to `config.web`; the old layer packages are gone | Done |
+| 7 | `ledger.api`: other modules use `ledger` only through it | Done |
+| 7 | `audit.api`, `identity.api`, `notification.api` | Done |
+| 7 | `recipient.api`, `transfer.api`, `payment.api`, `risk.api`, `reporting.api` | Done |
+| 8 | `TableOwnershipTest`: one owner per table, no foreign writes | Done |
+| 9 | No module reads another module's table, except the `admin` read model | Done |
+| 10 | Refresh token in an `HttpOnly` cookie with CSRF protection on `/refresh` and `/logout` | Done |
+| 11 | Phone and account numbers encrypted in the database (V19, Java migration), keyed index for lookups | Done |
+| 12 | One PostgreSQL schema per module (V20); every query names it, checked by `TableOwnershipTest` | Done |
+| 13 | `notification-service/`: inbox, SSE and mock mailbox as a separate application, fed by Kafka (V21) | Done |
+| 14 | Backup, upgrade, restore and rollback drill with 4,165 transfers | Done |
+| 15 | SonarQube, image and ZAP scans; two false positives annotated | Done |
+| 16 | Rate limits in the notification service, shared by its instances through Redis | Done |
+| 17 | `OutboxPump`: events go out right after their commit, the poll stays as the safety net | Done |
+| 18 | Access token only in page memory; 10 s grace for a rotated refresh token (V22) | Done |
+| 19 | Access tokens signed with RS256; the service checks them with `/.well-known/jwks.json` | Done |
+| 20 | Emails encrypted in the outbox and Kafka | Done |
+| 21 | One trace across Kafka, also while spans are not exported | Done |
+| 22 | Several notification service instances: Redis Pub/Sub, nginx and Prometheus find them by DNS | Done |
+| 23 | Own database for the service; `move-notification-db.ps1`; V23 drops the old empty tables | Done |
 
 **Notes for the next steps**
-- `notification` still uses the legacy `User` and `UserRepository` (listed in `TEMPORARY_LEGACY_DEPENDENCIES`). Remove the entry in step 5.
-- `PurgeExpiredDataUseCase` deletes rows of three modules (transfer OTP, MFA, mock email). Split it when those modules move.
-- `AdminController`, `GlobalExceptionHandler` and `SecurityConfig` still see everything. ArchUnit cannot see SQL joins across modules (admin queries, ledger history, receipts).
+- `identity` uses `ledger`: registering creates the wallet in the same transaction, and login returns its id. `SecurityConfig` stays in `config`; the JWT filter, token, password and cipher code moved to `identity`.
+- `/api/v1/me/aliases` left `AccountController` for `PaymentAliasController` in `recipient`. The URL and API contract are unchanged.
+- Favorites live in `transfer`: a favorite is copied from a sent transfer, so in `recipient` it would create a cycle.
+- `GET /api/v1/wallets/me` joins a user and a wallet, so it lives in `identity`. `GET /api/v1/wallets/me/daily-limit` needs the day's transfers, so it lives in `transfer`. The URLs and API contract are unchanged.
+- `ledger` reads no table of a higher module. `transfer`, `payment` and `identity` hand it what it needs through interfaces in `ledger.api`: `MovementSource` (reconciliation, in pages of 1,000 inside one snapshot), `TransferNotes` and `WalletOwners` (history, one lookup of each per page or per 500 exported rows).
+- `risk` uses `ledger` for the daily limit override and to freeze a wallet, `transfer.api` `TransferActivity` for the velocity rule and `identity.api` for the email on an alert.
+- `payment` holds every top-up (plain, card and webhook) and credits money through `ledger` in one transaction.
+- No module uses legacy classes any more, so `TEMPORARY_LEGACY_DEPENDENCIES` is gone from the test. `RequestIdFilter` moved to `shared.config` because controllers of several modules read its MDC key.
+- `GET /api/v1/transactions/statement.pdf` now lives in `reporting` (`TransactionStatementController`), so `ledger` will not depend on `reporting`; the URL and API contract are unchanged.
+- Moving `MonthlySummary` makes entries already in the Redis report cache unreadable. The app then logs a warning, reads the database and replaces the entry (tested in `MonthlySummaryCacheIntegrationTest`).
+- `PurgeExpiredDataUseCase` is split: `transfer` and `identity` each purge their own table with their own job, on the same `wallet.cleanup.*` settings (mock emails: in the notification service). The batch loop is `shared` `BatchDelete`.
+- `notification-service` keeps the consumer group `wallet-notification-group`, so it goes on from the old offsets, and moves the old rows with a script. `wallet.transfer.completed` got an optional `senderName`, because the service cannot look users up. Emailed codes now go through the outbox and Kafka (kept one day), encrypted since step 20; `mock_emails` keeps them readable.
+- `JdbcAdminQueryRepository` is a read model: it joins `wallets`, `users`, `audit_logs`, `ledger_entries` and `transfers`, because the back office filters and pages over the joined rows. It is the only class that may read another module's table (`TableOwnershipTest`), and it runs in read-only transactions.
+- `GlobalExceptionHandler` and `ApiErrorCode` know every module, so they live in `config.web`.
+- `ledger.api` holds `WalletAccounts`, `LedgerPosting`, `WalletStatusControl`, `TransactionHistory` and `LedgerReconciliation`. `LedgerPosting` needs the caller's transaction (`MANDATORY`) and wallets locked in it; the compiler cannot check that a wallet is locked. The top-up, transfer or reversal row is now inserted before the balance changes; the transaction and lock order are the same.
+- `identity.api` gives out `UserAccount` (id, email, full name) instead of `User`, so no other module sees the password hash or can call `UserRepository`. `audit.api` has `AuditTrail` (append only) and `AuditChain`; `notification.api` has `UserNotifier` and `EmailSender`. `AuditLogView` moved to `admin`, its only user.
+- `admin` and `scheduling` have no `api`, because no other module uses them. `RecipientInput` and `DailyLimitResponse` are web DTOs, but they are in an `api` because two modules use them in request or response bodies. The transfer OTP email no longer loads the recipient's avatar, which it never showed.
 - `ApiErrorCodeCatalogTest` scans every `domain/exception` package, but lists `GlobalExceptionHandler`, `RateLimitFilter` and `SecurityConfig` by path. Update it when they move.
 
+- The outbox uses a signal inside the process, not `LISTEN/NOTIFY`: `NOTIFY` takes a lock at commit that would make all commits wait for each other.
+- Not covered: whoever steals a refresh token and uses it within 10 seconds of its rotation is not detected.
+
 **Checks (steps 1-3):** backend verify passed, 207 tests (199 before, 8 new boundary tests). PIT killed 168 of 186 (90%), the same per class as `main`. The boundary tests failed as expected on deliberate violations.
+
+**Checks (step 4):** backend verify passed, 214 tests (2 new boundary tests per module and 1 for old cache entries). PIT killed 168 of 186 (90%), unchanged.
+
+**Checks (step 5):** backend verify passed, 220 tests (2 new boundary tests per module). PIT killed 168 of 186 (90%), unchanged.
+
+**Checks (step 6):** backend verify passed, 231 tests (2 new boundary tests per module, and the purge tests split per module). PIT killed 169 of 193 (88%, minimum 85%): each of the three purge use cases now has the "log only if rows were deleted" branch that no test checks; it was in one class before.
+
+**Checks (step 7, `admin`):** backend verify passed, 233 tests (2 new boundary tests). PIT unchanged at 169 of 193 (88%).
+
+**Checks (step 7, `ledger.api`):** backend verify passed, 240 tests. PIT killed 176 of 200 (88%), including all 7 mutants of the new `LedgerPostingService`.
+
+**Checks (step 7, `audit.api`, `identity.api`, `notification.api`):** backend verify passed, 250 tests (10 new boundary tests). PIT unchanged at 176 of 200 (88%).
+
+**Checks (step 7, last `api` packages):** backend verify passed, 271 tests (21 new boundary tests: the rules now cover every module except `shared`). PIT unchanged at 176 of 200 (88%). Both Docker images build, and Playwright passed 14 of 14 (admin screen included) against the full stack on an empty database with seed data. Frontend unit tests and k6 were not run for steps 4-7; the frontend did not change.
+
+**Checks (steps 8-13):** backend verify passed, 297 tests; notification service verify passed, 12 tests (Kafka to inbox, mailbox and SSE, duplicates, dead letters, foreign tokens, adopting existing tables). PIT killed 175 of 196 (89%). Frontend lint, format, api:check, 222 unit tests and both builds passed. Playwright passed 15 of 15 against the full stack with the separate service. k6 with raised limits: same transfer speed as before the modules, 0 deadlocks, ledger balanced (k6/RESULTS.md). Trivy found nothing in the dependencies. Not run: SonarQube, ZAP, image scans, and scripts/restore-db.ps1 after its change for schemas.
+
+**Checks (steps 14-23):** backend verify passed, 310 tests; notification service 20; frontend lint, format, api:check, 230 unit tests and both builds. PIT killed 185 of 207 (89%). Playwright passed 15 of 15 with two notification service instances. SonarQube quality gate passed (82.4% coverage, no issues), ZAP 0 failures and 1 warning, images 0 HIGH/CRITICAL with a fix. Live test: with 2 and 3 instances every page got every update once; after killing one, the other delivered everything. One trace in Jaeger and Loki covers both applications. `move-notification-db.ps1`, backup and restore of the second database were run on a test stack. k6 found a deadlock between the summary consumer and transfers, now fixed; at full load transfers are about a quarter slower because events no longer pile up (k6/RESULTS.md).
+
+### Steps 24-33: operations (2026-12-23 to 2026-12-24) — DONE
+
+| Step | Result |
+|---|---|
+| 24 CI on push to `refactor/**` | actionlint clean; Sonar still analyses only `main` and pull requests (free plan) |
+| 25 Takeover after a killed notification instance | 14.4-15.9 s for affected users (session timeout 15 s), about 2 s after a graceful stop, a few short 504s |
+| 26 Monitoring of `notification-postgres` | checked live with `verify-observability.ps1 -Monitoring` |
+| 27 Alertmanager, mock inbox, runbook | checked live: delivery, silence, consequences held back, "resolved" message |
+| 28 JWT key by `kid`, `scripts/rotate-key.ps1` | live test below |
+| 29 Encryption keys with key id, re-encryption (`V24`) | live test below (PII and message key; the 2FA key only in tests) |
+| 30 Outbox sends a whole batch at once | **no faster transfers**: 139-169 iterations/s before and after. The limit is the wallet lock and the daily sum, see `k6/RESULTS.md` |
+| 31 Several backends, `scripts/rolling-update.ps1` | live test below |
+| 32 Point-in-time recovery (`docker-compose.pitr.yml`, `scripts/pitr-*.ps1`) | deleted rows restored in 7 s, balances match the ledger |
+| 33 Three Kafka brokers (`docker-compose.kafka-cluster.yml`) | leader killed: no failed request, slowest code 13 s. Two killed: events wait, all sent 16 s after the restart, none twice |
+
+**Live test (28, 29, 31):** with two backends and two services, the JWT, PII and message keys went through Prepare, Switch and Finish
+with a rolling update after each. One session made about 4,500 transfers with emailed codes through Prepare and Switch, another
+about 2,200 through Finish: no failed request, no ledger mismatch. The slowest request took 3.9 s.
+
+**Decisions**
+- The release before `V24` cannot read `v2:` values, so the update to it needs a stop. Later ones can be rolling.
+- `PII_INDEX_KEY` and the audit chain key are not replaced: the hashes would all have to be computed again.
+- One instance publishes the outbox at a time (advisory lock), so the order per user or transfer stays.
+- No covering index for the daily sum: it only helps wallets with thousands of transfers a day.
+- `FOR NO KEY UPDATE` on wallets was only an idea here; done in step 36.
+
+**Checks (steps 24-33):** backend verify passed, 324 tests; notification service 21; PIT killed 177 of 198 (89%). Frontend lint, format, api:check, 230 unit tests and build passed. Playwright passed 15 of 15 with two backends and two services. A local SonarQube gave 0 issues, 0 hotspots and 82.4% coverage. Alert rule tests, runbook (31 alerts), actionlint and the Trivy repository gate are clean. Not run again: ZAP and the Trivy image scans.
+
+### Steps 34-43: more operations (2026-12-24) — DONE
+
+How to try each one, with all measurements: [docs/operations.md](docs/operations.md).
+
+| Step | Result |
+|---|---|
+| 34 ZAP and Trivy image scans | see the checks below |
+| 35 2FA key replaced on a running system | 5 secrets re-encrypted, 32 logins with codes worked; 3 logins failed because of an nginx race, now fixed |
+| 36 Wallets locked with `FOR NO KEY UPDATE` | transfers not faster, up to 12% slower at full load; events handled much sooner (risk check: median 22.2 s to 4.7 s). The disk limits transfers, see `k6/RESULTS.md` |
+| 37 `scripts/dead-letters.ps1` | list, replay and skip, checked live |
+| 38 Backups proven by a restore (`docker-compose.backup.yml`) | a database with one wrong balance is refused |
+| 39 Service level objectives, burn-rate alerts, dashboard | `docs/observability/slo.md`; rules tested with promtool |
+| 40 Second PostgreSQL server (`docker-compose.replica.yml`) | asynchronous lost 158 of 1,110 confirmed transfers when network and primary failed together; synchronous lost none |
+| 41 Monthly partitions of `ledger_entries` and `audit_logs` (`V25`) | the job creates three months ahead |
+| 42 Debezium for the outbox (`V26`, `docker-compose.cdc.yml`) | works, but slower here: median 93-99 ms against 37 ms. The application stays the default |
+| 43 Everything on kind (`infra/k8s`, `scripts/k8s.ps1`) | new version, killed pod and drained node under load: no failed request |
+
+**Fixed on the way**
+- nginx answered `502` when an instance disappeared during a rolling update. It now asks again, but only if nothing was sent yet,
+  so a payment cannot run twice. The race itself was not reproduced with the fix; an isolated test covers the two halves.
+- A database that shuts down gave `500`; it is now `503`.
+- `pitr-restore.ps1` did not find the archive on PowerShell 7. The new lookup was run on 5.1 only.
+
+**Decisions**
+- A unique constraint on a partitioned table must contain `created_at`, so the audit chain check counts its rows instead.
+- No automatic failover: with two servers neither can tell a dead partner from a broken network.
+- The CDC overlay cannot be combined with the replica or PITR overlay.
+
+**Checks (steps 34-43):** backend verify passed, 337 tests; notification service 21; PIT killed 177 of 198 (89%). Frontend lint, format, api:check, 230 unit tests and build passed. Playwright passed 15 of 15 with two backends and two services. A local SonarQube gave 0 issues, 0 hotspots and 82.6% coverage. ZAP 0 failures and 1 warning (Non-Storable Content); Trivy found nothing in the repository and the three images. Two rolling updates with 1,259 probes: no failure. All alert rule tests, runbook (41 alerts), actionlint, every Compose overlay and the Kubernetes manifests are clean. Not repeated after the last fixes: the live 2FA key replacement.
+
+### Step 44: End idle and long sessions (2026-12-24) — DONE
+
+- Before, a page left open stayed signed in for ever: the live updates renewed the session by themselves.
+- `IdleSessionService` signs out after 15 minutes without mouse, touch or keyboard, in all tabs, and asks one minute before. A browser that was closed for longer asks for the password too. Requests do not count as activity.
+- `V27`: `refresh_tokens.session_started_at` is copied at every renewal, and no token outlives `SESSION_MAX_SECONDS` (12 hours). Sessions that exist at the update count from then. An access token issued just before the end works for up to 15 more minutes.
+- The idle limit is checked in the page only. A stolen refresh token is limited by the 12 hours and by reuse detection.
+- Signing out in one tab now also closes the pages of the others. Before, they kept showing balances until the next request.
+
+**Checks (step 44):** backend verify passed, 340 tests; PIT killed 178 of 200 (89%). Frontend lint, format, api:check, 238 unit tests and build passed. Playwright passed 16 of 16. Not run again: SonarQube, ZAP, image scans, k6.

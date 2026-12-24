@@ -1,0 +1,153 @@
+package com.example.wallet.payment.application.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.ledger.api.LedgerPosting;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.ledger.api.WalletFrozenException;
+import com.example.wallet.payment.application.port.out.TopupRepository;
+import com.example.wallet.payment.domain.model.Topup;
+import com.example.wallet.shared.application.port.out.WalletMetrics;
+import com.example.wallet.shared.application.usecase.RequestHashUtil;
+import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+class TopupUseCaseTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-19T03:00:00Z");
+    private static final UUID USER_ID = UUID.randomUUID();
+    private static final UUID WALLET_ID = UUID.randomUUID();
+    private static final UUID TOPUP_ID = UUID.randomUUID();
+
+    private final WalletAccounts walletAccounts = mock(WalletAccounts.class);
+    private final TopupRepository topupRepository = mock(TopupRepository.class);
+    private final LedgerPosting ledgerPosting = mock(LedgerPosting.class);
+    private final AuditTrail auditTrail = mock(AuditTrail.class);
+    private final WalletMetrics walletMetrics = mock(WalletMetrics.class);
+    private final TopupUseCase useCase =
+            new TopupUseCase(walletAccounts, topupRepository, ledgerPosting, auditTrail, walletMetrics);
+
+    @Test
+    void shouldCreditWalletWriteLedgerAuditAndMetric() {
+        givenWallet("100.00", "ACTIVE");
+        given(topupRepository.findByWalletIdAndIdempotencyKey(WALLET_ID, "key-1"))
+                .willReturn(Optional.empty());
+        given(ledgerPosting.postTopup(wallet("100.00", "ACTIVE"), new BigDecimal("250.50"), TOPUP_ID))
+                .willReturn(wallet("350.50", "ACTIVE"));
+        given(topupRepository.insert(any(), anyString(), anyString(), any()))
+                .willAnswer(inv -> topup(inv.getArgument(3), inv.getArgument(2)));
+
+        TopupResult result = useCase.execute(USER_ID, "  key-1 ", new BigDecimal("250.5"), "req-1");
+
+        assertThat(result.topupId()).isEqualTo(TOPUP_ID);
+        assertThat(result.amount()).isEqualByComparingTo("250.50");
+        assertThat(result.balanceAfter()).isEqualByComparingTo("350.50");
+        // The key is trimmed and the amount normalized to scale 2 before hashing and storing.
+        then(topupRepository)
+                .should()
+                .insert(WALLET_ID, "key-1", RequestHashUtil.sha256Hex("TOPUP|250.50"), new BigDecimal("250.50"));
+        then(ledgerPosting).should().postTopup(wallet("100.00", "ACTIVE"), new BigDecimal("250.50"), TOPUP_ID);
+        ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
+        then(auditTrail).should().record(audit.capture());
+        assertThat(audit.getValue().action()).isEqualTo("TOPUP_COMPLETED");
+        assertThat(audit.getValue().metadataJson()).contains("\"amount\":\"250.50\"", "\"balanceAfter\":\"350.50\"");
+        then(walletMetrics).should().topupCompleted(new BigDecimal("250.50"));
+    }
+
+    @Test
+    void shouldReplaySameKeyAndPayloadWithoutMovingMoney() {
+        givenWallet("300.00", "ACTIVE");
+        Topup previous = topup(new BigDecimal("200.00"), RequestHashUtil.sha256Hex("TOPUP|200.00"));
+        given(topupRepository.findByWalletIdAndIdempotencyKey(WALLET_ID, "key-2"))
+                .willReturn(Optional.of(previous));
+        given(ledgerPosting.findBalanceAfterTopup(TOPUP_ID, WALLET_ID))
+                .willReturn(Optional.of(new BigDecimal("250.00")));
+
+        // 200 and 200.00 are the same canonical request.
+        TopupResult result = useCase.execute(USER_ID, "key-2", new BigDecimal("200"), "req-2");
+
+        assertThat(result.topupId()).isEqualTo(TOPUP_ID);
+        // The original balance-after is replayed, not the current balance.
+        assertThat(result.balanceAfter()).isEqualByComparingTo("250.00");
+        then(ledgerPosting).should(never()).postTopup(any(), any(), any());
+        then(walletMetrics).should(never()).topupCompleted(any());
+    }
+
+    @Test
+    void replayWithoutLedgerRowShouldFallBackToCurrentBalance() {
+        givenWallet("300.00", "ACTIVE");
+        given(topupRepository.findByWalletIdAndIdempotencyKey(WALLET_ID, "key-2"))
+                .willReturn(Optional.of(topup(new BigDecimal("200.00"), RequestHashUtil.sha256Hex("TOPUP|200.00"))));
+        given(ledgerPosting.findBalanceAfterTopup(TOPUP_ID, WALLET_ID)).willReturn(Optional.empty());
+
+        TopupResult result = useCase.execute(USER_ID, "key-2", new BigDecimal("200.00"), "req");
+
+        assertThat(result.balanceAfter()).isEqualByComparingTo("300.00");
+    }
+
+    @Test
+    void sameKeyWithDifferentAmountShouldConflict() {
+        givenWallet("300.00", "ACTIVE");
+        given(topupRepository.findByWalletIdAndIdempotencyKey(WALLET_ID, "key-3"))
+                .willReturn(Optional.of(topup(new BigDecimal("200.00"), RequestHashUtil.sha256Hex("TOPUP|200.00"))));
+
+        assertThatThrownBy(() -> useCase.execute(USER_ID, "key-3", new BigDecimal("201.00"), "req"))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+        then(ledgerPosting).should(never()).postTopup(any(), any(), any());
+    }
+
+    @Test
+    void frozenWalletShouldBeRejectedBeforeAnyWrite() {
+        givenWallet("300.00", "FROZEN");
+        given(topupRepository.findByWalletIdAndIdempotencyKey(WALLET_ID, "key-4"))
+                .willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(USER_ID, "key-4", new BigDecimal("10.00"), "req"))
+                .isInstanceOf(WalletFrozenException.class);
+        then(ledgerPosting).should(never()).postTopup(any(), any(), any());
+        then(topupRepository).should(never()).insert(any(), any(), any(), any());
+    }
+
+    @Test
+    void missingWalletShouldBeNotFound() {
+        given(walletAccounts.lockByUserId(USER_ID)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> useCase.execute(USER_ID, "key-5", new BigDecimal("10.00"), "req"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void subSatangAmountShouldBeRejected() {
+        assertThatThrownBy(() -> useCase.execute(USER_ID, "key-6", new BigDecimal("10.001"), "req"))
+                .isInstanceOf(ArithmeticException.class);
+        then(walletAccounts).should(never()).lockByUserId(any());
+    }
+
+    private void givenWallet(String balance, String status) {
+        given(walletAccounts.lockByUserId(USER_ID)).willReturn(Optional.of(wallet(balance, status)));
+    }
+
+    private static Wallet wallet(String balance, String status) {
+        return new Wallet(WALLET_ID, USER_ID, new BigDecimal(balance), "THB", status, NOW, NOW);
+    }
+
+    private static Topup topup(BigDecimal amount, String requestHash) {
+        return new Topup(TOPUP_ID, WALLET_ID, "key", requestHash, amount, "COMPLETED", NOW);
+    }
+}

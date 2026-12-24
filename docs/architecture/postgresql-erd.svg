@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1940" viewBox="0 0 1600 1940" role="img" aria-labelledby="title desc">
 <title id="title">Digital Wallet • PostgreSQL 18 entity relationship diagram</title>
-<desc id="desc">All 32 tables from Flyway V1 through V18. Arrows run from referenced primary keys to the 37 foreign keys. User relationships are blue, wallet relationships green, payment links amber and Spring Batch violet.</desc>
+<desc id="desc">All 32 tables from Flyway V1 through V23. notifications and mock_emails are in the database of the notification service. Arrows run from referenced primary keys to the 35 foreign keys. User relationships are blue, wallet relationships green, payment links amber and Spring Batch violet.</desc>
 <style>text{font-family:Arial,sans-serif;fill:#122b48;font-size:23px}.name{font-family:Consolas,monospace;font-size:25px;font-weight:bold}.sub{font-family:Consolas,monospace;font-size:21px;fill:#3e546d}.key{letter-spacing:2px;font-size:20px;font-weight:bold}</style>
 <rect width="1600" height="1940" rx="24" fill="#f2f6fb"/>
 <rect width="1600" height="164" rx="20" fill="#102841"/>
-<text x="34" y="42" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   POSTGRESQL 18   /   FLYWAY V1–V18</text>
+<text x="34" y="42" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   POSTGRESQL 18   /   FLYWAY V1–V23</text>
 <text x="32" y="98" style="fill:white;font-size:44px;font-weight:bold">Entity relationships</text>
-<text x="1560" y="96" text-anchor="end" style="fill:white;font-size:32px">32 tables   ·   37 foreign keys</text>
+<text x="1560" y="96" text-anchor="end" style="fill:white;font-size:32px">32 tables   ·   35 foreign keys</text>
 <text x="34" y="139" style="fill:#dce9fb">Parent → child     /     0..*  many possible children     /     0..1  at most one child     /     ?  nullable foreign key     /     PK  primary key</text>
 <defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1957b4"/></marker></defs>
 <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#007363"/></marker></defs>
@@ -25,7 +25,7 @@
 <path data-fk="wallets.user_id" data-parent="users.id" d="M420 236H1178" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
 <text x="665" y="268" class="sub" style="fill:#1957b4">0..1  user_id</text>
 <path d="M225 274V300H460V1372" fill="none" stroke="#1957b4" stroke-width="4"/><path d="M1375 274V300H1140V1030" fill="none" stroke="#007363" stroke-width="4"/><circle cx="460" cy="360" r="6" fill="#1957b4"/><path data-fk="refresh_tokens.user_id" data-parent="users.id" d="M460 360H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="refresh_tokens"><title>refresh_tokens&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;revoked_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="322" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+<g data-table="refresh_tokens"><title>refresh_tokens&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;revoked_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;replaced_by  uuid</title><rect x="30" y="322" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
 <text x="47" y="352" class="name" style="fill:#1957b4">refresh_tokens</text>
 <text x="47" y="380" class="sub" style="fill:#1957b4">0..*  user_id</text>
 </g>
@@ -49,15 +49,13 @@
 <text x="47" y="720" class="name" style="fill:#1957b4">transfer_otp_challenges</text>
 <text x="47" y="748" class="sub" style="fill:#1957b4">0..*  user_id</text>
 </g>
-<circle cx="460" cy="820" r="6" fill="#1957b4"/><path data-fk="mock_emails.user_id" data-parent="users.id" d="M460 820H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="mock_emails"><title>mock_emails&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;to_email  character varying(255) NOT NULL&#10;subject  character varying(200) NOT NULL&#10;body  text NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="782" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+<g data-table="mock_emails"><title>mock_emails&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL&#10;to_email  character varying(255) NOT NULL&#10;subject  character varying(200) NOT NULL&#10;body  text NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="782" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
 <text x="47" y="812" class="name" style="fill:#1957b4">mock_emails</text>
-<text x="47" y="840" class="sub" style="fill:#1957b4">0..*  user_id</text>
+<text x="47" y="840" class="sub" style="fill:#1957b4">own database, no foreign key</text>
 </g>
-<circle cx="460" cy="912" r="6" fill="#1957b4"/><path data-fk="notifications.user_id" data-parent="users.id" d="M460 912H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="notifications"><title>notifications&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;type  character varying(40) NOT NULL&#10;title  character varying(120) NOT NULL&#10;body  character varying(255) NOT NULL&#10;reference_id  uuid&#10;read_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="874" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+<g data-table="notifications"><title>notifications&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL&#10;type  character varying(40) NOT NULL&#10;title  character varying(120) NOT NULL&#10;body  character varying(255) NOT NULL&#10;reference_id  uuid&#10;read_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="874" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
 <text x="47" y="904" class="name" style="fill:#1957b4">notifications</text>
-<text x="47" y="932" class="sub" style="fill:#1957b4">0..*  user_id</text>
+<text x="47" y="932" class="sub" style="fill:#1957b4">own database, no foreign key</text>
 </g>
 <circle cx="460" cy="1004" r="6" fill="#1957b4"/><path data-fk="saved_recipients.owner_user_id" data-parent="users.id" d="M460 1004H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
 <g data-table="saved_recipients"><title>saved_recipients&#10;id  uuid NOT NULL PK&#10;owner_user_id  uuid NOT NULL → users.id&#10;recipient_type  character varying(20) NOT NULL&#10;bank_code  character(3)&#10;recipient_value  character varying(255) NOT NULL&#10;nickname  character varying(60) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="966" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>

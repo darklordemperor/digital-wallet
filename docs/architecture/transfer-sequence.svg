@@ -18,7 +18,7 @@
 <path d="M133 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
 <rect x="267" y="137" width="226" height="83" rx="9" fill="white"/>
 <rect x="267" y="137" width="226" height="6" rx="3" fill="#007363"/>
-<text x="380" y="173" text-anchor="middle" class="bold" style="fill:#007363">Spring Boot</text>
+<text x="380" y="173" text-anchor="middle" class="bold" style="fill:#007363">Wallet backend</text>
 <text x="380" y="203" text-anchor="middle" class="" style="fill:#162e48">API / publisher</text>
 <path d="M380 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
 <rect x="514" y="137" width="226" height="83" rx="9" fill="white"/>
@@ -33,8 +33,8 @@
 <path d="M874 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
 <rect x="1008" y="137" width="226" height="83" rx="9" fill="white"/>
 <rect x="1008" y="137" width="226" height="6" rx="3" fill="#007363"/>
-<text x="1121" y="173" text-anchor="middle" class="bold" style="fill:#007363">Spring Boot</text>
-<text x="1121" y="203" text-anchor="middle" class="" style="fill:#162e48">Notification listener</text>
+<text x="1121" y="173" text-anchor="middle" class="bold" style="fill:#007363">Notification service</text>
+<text x="1121" y="203" text-anchor="middle" class="" style="fill:#162e48">Kafka listener + SSE</text>
 <path d="M1121 220V1530" stroke="#a9bdd1" stroke-width="2.5" stroke-dasharray="7 6"/>
 <rect x="1255" y="137" width="226" height="83" rx="9" fill="white"/>
 <rect x="1255" y="137" width="226" height="6" rx="3" fill="#1957b4"/>

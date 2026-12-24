@@ -4,15 +4,18 @@ name: E2E
 # and runs the Playwright suite against the nginx frontend on port 8088.
 on:
   push:
-    branches: [main]
+    # Long-lived branches without a pull request are checked too.
+    branches: [main, "refactor/**"]
     paths:
       - "backend/**"
+      - "notification-service/**"
       - "frontend/**"
       - "docker-compose.yml"
       - ".github/workflows/e2e.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "notification-service/**"
       - "frontend/**"
       - "docker-compose.yml"
       - ".github/workflows/e2e.yml"
@@ -34,10 +37,13 @@ jobs:
         run: |
           # The suite registers many users from one IP; rate limiting itself is covered by RateLimitIntegrationTest.
           {
-            echo "JWT_SECRET=$(openssl rand -base64 48)"
+            echo "JWT_PRIVATE_KEY=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0)"
             echo "TOTP_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+            echo "MESSAGE_ENCRYPTION_KEY=$(openssl rand -base64 32)"
             echo "PAYMENT_WEBHOOK_SECRET=$(openssl rand -base64 48)"
+            echo "NOTIFICATION_REPLICAS=2"
             echo "RATE_LIMIT_AUTH_PER_MINUTE=200"
+            echo "RATE_LIMIT_REFRESH_PER_MINUTE=600"
           } >> "$GITHUB_ENV"
 
       - name: Build images and start the stack

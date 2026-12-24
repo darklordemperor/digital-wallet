@@ -1,0 +1,57 @@
+# Regular backups of both databases, each one proven by a restore.
+#   docker compose -f docker-compose.yml -f docker-compose.backup.yml up -d --wait
+#   docker compose -f docker-compose.yml -f docker-compose.backup.yml logs backup
+# Copy one out of the volume, for restore-db.ps1:
+#   docker compose -f docker-compose.yml -f docker-compose.backup.yml cp backup:/backups/<file> backups/
+# They are on the same computer as the databases, and readable for everybody who can read the volume. A real
+# installation sends them somewhere else, encrypted. Between two backups, only docker-compose.pitr.yml helps.
+services:
+  backup-init:
+    image: postgres:18-alpine
+    entrypoint: ["sh", "-c", "chown postgres:postgres /backups /metrics && chmod 700 /backups"]
+    volumes:
+      - backups:/backups
+      - backup_metrics:/metrics
+
+  backup:
+    # The same version as the servers: pg_dump refuses newer ones.
+    image: postgres:18-alpine
+    user: postgres
+    entrypoint: ["sh", "/backup.sh"]
+    restart: unless-stopped
+    environment:
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-21600}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./infra/backup/backup.sh:/backup.sh:ro
+      - backups:/backups
+      - backup_metrics:/metrics
+    depends_on:
+      backup-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      notification-postgres:
+        condition: service_healthy
+
+  # Serves the one file that backup.sh writes. The backups themselves are not mounted here.
+  backup-metrics:
+    profiles: ["observability"]
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - backup_metrics:/usr/share/nginx/html:ro
+    depends_on:
+      backup-init:
+        condition: service_completed_successfully
+
+  prometheus:
+    volumes:
+      - ./infra/prometheus/backup:/etc/prometheus/backup:ro
+
+volumes:
+  backups:
+  backup_metrics:

@@ -1,15 +1,18 @@
 /**
  * Compile-time contract check between the hand-written models in `wallet.models.ts` and the types generated
- * from the backend OpenAPI snapshot (`docs/openapi.json` -> `api-schema.d.ts`).
+ * from the backend OpenAPI snapshot (`docs/openapi.json` -> `api-schema.d.ts`) and from the notification service's
+ * (`docs/openapi-notification.json` -> `api-notification-schema.d.ts`).
  *
  * Checked by `npm run api:check` (tsc with tsconfig.contract.json). A frontend property that the backend
  * no longer sends, or whose primitive kind changed (string / number / boolean / array / object), fails the build.
  * Refresh the generated types after an intended API change with `npm run api:generate`.
  */
+import type { components as NotificationComponents } from './api-notification-schema';
 import type { components } from './api-schema';
 import type * as M from './wallet.models';
 
 type Schemas = components['schemas'];
+type NotificationSchemas = NotificationComponents['schemas'];
 
 type Kind<T> = T extends string
   ? 'string'
@@ -52,7 +55,7 @@ export type ApiContractChecks = [
   Assert<Compatible<M.TransactionFeed, Schemas['TransactionFeedResponse']>>,
   Assert<Compatible<M.DailySummaryItem, Schemas['DailySummaryItem']>>,
   Assert<Compatible<M.DailySummaryResponse, Schemas['DailySummaryResponse']>>,
-  Assert<Compatible<M.AppNotification, Schemas['NotificationResponse']>>,
+  Assert<Compatible<M.AppNotification, NotificationSchemas['NotificationResponse']>>,
   Assert<Compatible<M.AdminWallet, Schemas['AdminWalletResponse']>>,
   Assert<Compatible<M.WalletStatusResponse, Schemas['WalletStatusResponse']>>,
   Assert<Compatible<M.AuditLogEntry, Schemas['AuditLogResponse']>>,
@@ -63,7 +66,7 @@ export type ApiContractChecks = [
   Assert<Compatible<M.RecipientPreview, Schemas['RecipientPreview']>>,
   Assert<Compatible<M.SavedRecipient, Schemas['SavedRecipientResponse']>>,
   Assert<Compatible<M.PaymentAlias, Schemas['AliasResponse']>>,
-  Assert<Compatible<M.MockEmail, Schemas['MailResponse']>>,
+  Assert<Compatible<M.MockEmail, NotificationSchemas['MailResponse']>>,
   Assert<Compatible<M.TransferReceipt, Schemas['Receipt']>>,
   Assert<Compatible<M.FavoriteTransfer, Schemas['FavoriteResponse']>>,
   Assert<Compatible<M.UserProfile, Schemas['UserProfile']>>,

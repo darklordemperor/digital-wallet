@@ -4,6 +4,7 @@
   "toWalletId": "2d8f4a6b-1e3c-4b9a-8c73-4f5e6d7c8b92",
   "fromUserId": "3e9a5b7c-2f4d-4cab-9d84-5a6f7e8d9ca3",
   "toUserId": "4fab6c8d-3a5e-4dbc-8e95-6b7a8f9eadb4",
+  "senderName": "Alice Demo",
   "senderEmail": "alice@example.com",
   "recipientEmail": "bob@example.com",
   "amount": "250.00",

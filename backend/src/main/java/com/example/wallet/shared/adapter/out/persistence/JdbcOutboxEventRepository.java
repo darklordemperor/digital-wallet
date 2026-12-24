@@ -1,6 +1,7 @@
 package com.example.wallet.shared.adapter.out.persistence;
 
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
+import com.example.wallet.shared.application.port.out.OutboxSignal;
 import com.example.wallet.shared.config.TraceContextCodec;
 import com.example.wallet.shared.domain.model.OutboxEvent;
 import java.sql.ResultSet;
@@ -10,26 +11,46 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class JdbcOutboxEventRepository implements OutboxEventRepository {
 
+    /** Arbitrary constant, different from the one of the audit chain. */
+    private static final long PUBLISHER_LOCK = 7_241_903_355L;
+
     private final JdbcClient jdbcClient;
     private final TraceContextCodec traceContextCodec;
+    private final ObjectProvider<OutboxSignal> outboxSignal;
+    private final boolean sentFromTheLog;
 
-    public JdbcOutboxEventRepository(JdbcClient jdbcClient, TraceContextCodec traceContextCodec) {
+    public JdbcOutboxEventRepository(
+            JdbcClient jdbcClient,
+            TraceContextCodec traceContextCodec,
+            ObjectProvider<OutboxSignal> outboxSignal,
+            @Value("${wallet.outbox.publisher:app}") String publisher) {
         this.jdbcClient = jdbcClient;
         this.traceContextCodec = traceContextCodec;
+        // Looked up late: the publisher behind the signal reads the outbox through this class.
+        this.outboxSignal = outboxSignal;
+        this.sentFromTheLog = switch (publisher) {
+            case "app" -> false;
+            case "cdc" -> true;
+            default -> throw new IllegalArgumentException("wallet.outbox.publisher must be app or cdc");
+        };
     }
 
     @Override
     public OutboxEvent insert(String aggregateType, UUID aggregateId, String eventType, String payloadJson) {
-        return jdbcClient
+        OutboxEvent event = jdbcClient
                 .sql("""
-                        INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload, trace_parent)
-                        VALUES (:aggregateType, :aggregateId, :eventType, CAST(:payload AS jsonb), :traceParent)
+                        INSERT INTO shared.outbox_events
+                            (aggregate_type, aggregate_id, event_type, payload, trace_parent, published_at)
+                        VALUES (:aggregateType, :aggregateId, :eventType, CAST(:payload AS jsonb), :traceParent,
+                                CASE WHEN :sent THEN NOW() END)
                         RETURNING id, aggregate_type, aggregate_id, event_type, payload::text,
                                   published_at, created_at, trace_parent
                         """)
@@ -38,7 +59,22 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
                 .param("eventType", eventType)
                 .param("payload", payloadJson)
                 .param("traceParent", traceContextCodec.currentTraceParent())
+                // Debezium reads the insert from PostgreSQL's log. For this application the work is done then.
+                .param("sent", sentFromTheLog)
                 .query(this::mapOutboxEvent)
+                .single();
+        if (!sentFromTheLog) {
+            outboxSignal.getObject().eventWritten();
+        }
+        return event;
+    }
+
+    @Override
+    public boolean tryBecomePublisher() {
+        return jdbcClient
+                .sql("SELECT pg_try_advisory_xact_lock(:key)")
+                .param("key", PUBLISHER_LOCK)
+                .query(Boolean.class)
                 .single();
     }
 
@@ -48,7 +84,7 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
                 .sql("""
                         SELECT id, aggregate_type, aggregate_id, event_type, payload::text,
                                published_at, created_at, trace_parent
-                        FROM outbox_events
+                        FROM shared.outbox_events
                         WHERE published_at IS NULL
                         ORDER BY created_at ASC
                         LIMIT :limit
@@ -60,12 +96,12 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
     }
 
     @Override
-    public void markPublished(UUID eventId) {
+    public void markPublished(List<UUID> eventIds) {
         jdbcClient.sql("""
-                        UPDATE outbox_events
+                        UPDATE shared.outbox_events
                         SET published_at = NOW()
-                        WHERE id = :id
-                        """).param("id", eventId).update();
+                        WHERE id = ANY(:ids)
+                        """).param("ids", eventIds.toArray(UUID[]::new)).update();
     }
 
     @Override
@@ -73,10 +109,10 @@ public class JdbcOutboxEventRepository implements OutboxEventRepository {
         // Unpublished rows (published_at IS NULL) never match, so pending events are never lost.
         return jdbcClient
                 .sql("""
-                        DELETE FROM outbox_events
+                        DELETE FROM shared.outbox_events
                         WHERE id IN (
                             SELECT id
-                            FROM outbox_events
+                            FROM shared.outbox_events
                             WHERE published_at < :cutoff
                             ORDER BY published_at ASC
                             LIMIT :limit

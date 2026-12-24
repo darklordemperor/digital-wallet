@@ -1,0 +1,79 @@
+rule_files: [slo.rules.yml]
+evaluation_interval: 1m
+tests:
+  # 100 transfers a minute. From minute 60 to 80, 5% end in a server error; all others are fast.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status="201"}'
+        values: '0+100x60 6095+95x19 7900+100x60'
+      - series: 'http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status="500"}'
+        values: '0x60 5+5x19 100x60'
+      - series: 'http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status="201",le="0.5"}'
+        values: '0+100x60 6095+95x19 7900+100x60'
+    promql_expr_test:
+      - expr: slo:error_ratio:rate5m{slo="transfer-availability"}
+        eval_time: 75m
+        exp_samples: [{labels: 'slo:error_ratio:rate5m{slo="transfer-availability"}', value: 0.05}]
+      - expr: slo:error_ratio:rate5m{slo="transfer-latency"}
+        eval_time: 75m
+        exp_samples: [{labels: 'slo:error_ratio:rate5m{slo="transfer-latency"}', value: 0}]
+    alert_rule_test:
+      - eval_time: 62m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts:
+          - exp_labels: {severity: critical, slo: transfer-availability}
+            exp_annotations: {summary: "transfer-availability: 1.667% bad requests; the error budget will be gone in days"}
+      # The hour still looks bad, but nothing fails any more.
+      - eval_time: 115m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts: []
+
+  # Half of the transfers are slow.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status="201"}'
+        values: '0+100x90'
+      - series: 'http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status="201",le="0.5"}'
+        values: '0+50x90'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts:
+          - exp_labels: {severity: critical, slo: transfer-latency}
+            exp_annotations: {summary: "transfer-latency: 50% bad requests; the error budget will be gone in days"}
+
+  # Two transfers in an hour, one failed: 50%, but nothing to wake anybody for. Then no traffic at all.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status="201"}'
+        values: '0x30 1x120'
+      - series: 'http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status="500"}'
+        values: '0x30 1x120'
+      - series: 'http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status="201",le="0.5"}'
+        values: '0x30 1x120'
+    alert_rule_test:
+      - {eval_time: 40m, alertname: ErrorBudgetBurnFast, exp_alerts: []}
+      - {eval_time: 40m, alertname: ErrorBudgetBurnSlow, exp_alerts: []}
+      - {eval_time: 140m, alertname: ErrorBudgetBurnFast, exp_alerts: []}
+
+  # 1 of 2,000 requests failed: half of the 0.1% is used. 1 of 200 was slow: half of the 1% is used.
+  - name: remaining error budget
+    interval: 1m
+    input_series:
+      - series: http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status="201"}
+        values: 0+1999x60
+      - series: http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status="201",le="0.5"}
+        values: 0+1989.005x60
+      - series: http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status="503"}
+        values: 0+1x60
+    promql_expr_test:
+      - expr: round(slo:error_budget_remaining:ratio30d, 0.001)
+        eval_time: 1h
+        exp_samples:
+          - labels: '{slo="transfer-availability"}'
+            value: 0.5
+          - labels: '{slo="transfer-latency"}'
+            value: 0.5

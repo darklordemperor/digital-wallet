@@ -1,505 +1,317 @@
-# Digital Wallet (Full Stack Monorepo)
+# Digital Wallet
 
-[P0 observability setup, log queries and trace verification](docs/observability/p0.md)
+A simulated THB wallet built with Angular, Spring Boot, PostgreSQL, Kafka and Redis.
 
-[P1 trace links and dependency monitoring](docs/observability/p1.md)
+โปรเจกต์จำลองกระเป๋าเงินบาทสำหรับศึกษาการโอนเงินและการทำงานของระบบเมื่อมีหลายคำขอพร้อมกัน
 
-Portfolio full-stack project with simulated THB money, built to demonstrate **money correctness under concurrency**, Clean Architecture with ArchUnit enforcement, hand-written SQL via Spring `JdbcClient`, PostgreSQL 18, Transactional Outbox + Apache Kafka (KRaft), and an Angular 22 Signals UI styled with Tailwind CSS v4.
-
-[Quick start](#quick-start-local-development-with-demo-data) · [Architecture](#architecture) · [Money correctness](#concurrency--money-correctness-guarantees) · [API](#rest--sse-api-summary) · [Tests](#verification--testing)
-
----
-
-## Tech Stack
-- **Backend (`backend/`)**: Java 21, Maven Wrapper (`mvnw`), Spring Boot `4.2.0`, Spring `JdbcClient` (no JPA), PostgreSQL 18 (`uuidv7()`, `TIMESTAMPTZ`, `NUMERIC(19,2)`, `JSONB`), Flyway (`V1`–`V18` migrations), Spring Security (stateless JWT + rotated SHA-256 hashed refresh tokens with reuse detection, `USER`/`ADMIN` role isolation, in-memory or Redis rate limiting), Jakarta Validation, Spring for Apache Kafka, Micrometer + Prometheus, springdoc-openapi Swagger UI (`dev` profile only).
-- **Frontend (`frontend/`)**: Angular `22.3` (standalone components + Signals + NgRx Store, Effects and Entity), Tailwind CSS v4 (Light Fintech Sapphire -> Ocean Teal theme), responsive layout (desktop sidebar + mobile bottom navigation), `proxy.conf.json`, Vitest, Playwright E2E, `angular-eslint`, Prettier.
-- **Infrastructure & Quality**: Docker Compose (`postgres:18-alpine` + `apache/kafka:3.9.0` KRaft mode, optional `app` profile with backend + nginx frontend images), Testcontainers, ArchUnit, Spotless (`palantirJavaFormat`), Checkstyle, JaCoCo, PIT mutation testing, OpenAPI contract snapshot (`docs/openapi.json`) + generated TypeScript types, axe-core accessibility gate, Prometheus alert rules, k6 load test, GitHub Actions CI (path-filtered `backend/`, `frontend/`, SonarQube Cloud), Dependabot.
-
----
-
-## Repository Layout
-```text
-digital-wallet/
-├── backend/src/main/java/com/example/wallet/
-│   ├── shared/          # module: outbox, events, metrics and common types
-│   ├── audit/           # module: audit log and hash chain
-│   ├── notification/    # module: inbox, live SSE and mock email
-│   │                    # not split into modules yet:
-│   ├── domain/          # model, exception (plain Java, no Spring)
-│   ├── application/     # usecase, port/out, observability
-│   ├── adapter/         # in/web, in/kafka, in/scheduling, in/batch, out/persistence
-│   └── config/          # security, JWT, rate limiting, Kafka, OpenAPI, DevDataSeeder
-├── frontend/src/app/
-│   ├── core/            # API clients, session, guards, interceptors, wallet state
-│   ├── domain/          # entities, repository contracts, use cases, shared types
-│   ├── data/            # repository implementations and DTO mappers
-│   ├── layout/          # application shell
-│   ├── shared/          # reusable UI and helpers
-│   ├── features/        # account, admin, auth, dashboard, history, mailbox, receipt, transfer
-│   └── injection*.ts    # domain providers for the app and lazy admin area
-├── frontend/e2e/        # Playwright full-stack E2E + axe accessibility tests
-├── docs/openapi.json    # reviewed API contract snapshot (OpenApiContractSnapshotTest)
-├── infra/               # Prometheus config + alert rules, Grafana dashboard provisioning
-├── k6/                  # load & concurrency benchmark (+ RESULTS.md)
-├── scripts/verify-all.ps1  # runs every CI gate locally, no push needed
-├── .github/workflows/   # backend-ci.yml, frontend-ci.yml, e2e.yml, sonar.yml
-├── docker-compose.yml
-├── AGENTS.md / CLAUDE.md / GEMINI.md
-└── PROGRESS.md
-```
-
----
-
-## Architecture
-
-### System overview
-
-![Angular calls the Spring Boot monolith, which uses Redis for rate limits, PostgreSQL for transfers and Kafka for events. Grafana brings together metrics, logs and traces.](docs/architecture/system-overview.svg)
-
-**Follow a payment.** Angular submits a transfer over REST. Spring Boot checks the rate limit in Redis when configured, then commits the balance changes, ledger entries and outbox event together in PostgreSQL. The dashed arrows show what happens after commit. The publisher reads the outbox and sends the event to Kafka. Spring listeners update summaries, evaluate risk and deliver notifications to connected browsers over SSE.
-
-**Follow a request in Grafana.** Start with a latency spike in Prometheus, find the matching backend logs in Loki and open the linked Jaeger trace. The [Compose observability profile](docker-compose.yml) includes these services and Alloy for log collection. Set `TRACING_EXPORT_ENABLED=true` to export spans. The [monitoring overlay](docker-compose.monitoring.yml) adds PostgreSQL, Kafka and Redis exporters. See the [logging setup](docs/observability/p0.md) and [trace and exporter guide](docs/observability/p1.md).
-
-The Angular SPA and Spring Boot API are separate applications. The backend is a **modular monolith**. One [Maven module](backend/pom.xml) starts from [DigitalWalletBackendApplication](backend/src/main/java/com/example/wallet/DigitalWalletBackendApplication.java). HTTP handlers, Kafka listeners, scheduled tasks and batch jobs share that deployment. Packages separate responsibilities, and PostgreSQL provides the transaction boundary for money movement.
-
-| Question | Start here |
+| English | ภาษาไทย |
 | --- | --- |
-| How do the PostgreSQL tables relate? | [Database ER diagram](#database-er-diagram) |
-| Where does a page get its data? | [Angular project structure](#angular-project-structure) |
-| What runs inside the backend? | [Spring Boot modular monolith](#spring-boot-modular-monolith) |
-| How do the two applications implement Clean Architecture? | [Clean Architecture across a transfer](#clean-architecture-across-a-transfer) |
-| What happens after commit? | [Runtime dependencies](#runtime-dependencies) and [transfer sequence](#transfer-one-transaction-then-asynchronous-side-effects) |
+| [Project README](README.en.md) | [คู่มือโปรเจกต์](README.th.md) |
+| [Run locally with demo data](README.en.md#quick-start-local-development-with-demo-data) | [เริ่มใช้งานด้วยข้อมูลตัวอย่าง](README.th.md#quick-start-local-development-with-demo-data) |
+| [Architecture and diagrams](README.en.md#architecture) | [สถาปัตยกรรมและแผนภาพ](README.th.md#architecture) |
+| [Follow a 70 THB transfer](docs/en/concepts.md) | [ตามดูการโอนเงิน 70 บาท](docs/th/concepts.md) |
+| [Verification and testing](README.en.md#verification--testing) | [การตรวจสอบและการทดสอบ](README.th.md#verification--testing) |
 
-### Database ER diagram
+## 222 concept guides · คู่มือ 222 หัวข้อ
 
-[Open the full-size PostgreSQL diagram](docs/architecture/postgresql-erd.svg) to zoom in on individual keys. The diagram covers **32 tables and 37 foreign keys** created by [Flyway V1–V18](backend/src/main/resources/db/migration/) on PostgreSQL 18. It includes 26 application tables and six Spring Batch metadata tables. Flyway manages its own migration history separately.
+Mali sends 70 THB, the screen freezes and she tries again. [What prevents a second debit?](docs/en/concepts/idempotency.md)
 
-[![PostgreSQL ER diagram showing user and wallet ownership, transfers, reversals, top-ups, ledger entries, event storage and Spring Batch metadata](docs/architecture/postgresql-erd.svg)](docs/architecture/postgresql-erd.svg)
+มะลิโอน 70 บาท หน้าจอค้างจึงกดซ้ำ [ระบบป้องกันการตัดเงินสองครั้งอย่างไร?](docs/th/concepts/idempotency.md)
 
-Read each arrow from the referenced parent to the child. The label names the child's foreign key. `0..1` means the parent can have at most one matching child, while `0..*` allows many. A trailing `?` means the child can omit that reference. The diagram focuses on keys. Open the SVG directly and hover over a table for its complete column list.
+Each guide includes a diagram, two linked source excerpts and a practical check. Switch languages at the top of any guide.
 
-| Follow this relationship | What PostgreSQL enforces |
-| --- | --- |
-| `users → wallets` | Each wallet belongs to one user. A unique constraint on `wallets.user_id` limits each user to one wallet. |
-| `wallets → transfers` | Both `from_wallet_id` and `to_wallet_id` reference wallets. The two arrows distinguish the sender and recipient. |
-| `transfers → transfer_reversals` | A transfer can have at most one reversal. A separate FK identifies the administrator who issued it. |
-| `wallets → ledger_entries` | Every entry has an owning wallet. The counterparty is optional. The application interprets `reference_type` and `reference_id` to locate the originating transaction. |
-| `topups → card_topup_intents → webhook_deliveries` | An intent may exist before a top-up succeeds. Each webhook delivery must reference an intent. |
-| `batch_job_instance → batch_job_execution → batch_step_execution` | Job and step executions have separate context tables. The application records `monthly_statements.job_execution_id` without a database FK. |
-
-**Event storage.** The publisher sends an outbox event ID through Kafka. Consumers deduplicate with the composite primary key `processed_events(consumer_group, event_id)`. PostgreSQL does not require a matching `outbox_events` row, so the diagram shows these tables separately.
-
-### Angular project structure
-
-![Angular source map showing screens, state, domain contracts, provider bindings and HTTP adapters](docs/architecture/angular.svg)
-
-Start at [app.config.ts](frontend/src/app/app.config.ts) for global providers and [app.routes.ts](frontend/src/app/app.routes.ts) for navigation. The [admin route](frontend/src/app/admin.routes.ts) loads [admin providers](frontend/src/app/injection.admin.ts) with the backoffice. The other domain providers live in [injection.ts](frontend/src/app/injection.ts).
-
-| Responsibility | Where to look | Example |
-| --- | --- | --- |
-| Screen state | [transfer](frontend/src/app/features/transfer/) | The container keeps form input, the retry key and the uncertain-outcome flag in Signals. Children in `ui/` receive values and emit actions. |
-| Screen rules | [transfer/domain](frontend/src/app/features/transfer/domain/) | Pure functions handle screen-specific decisions. The top-level [domain](frontend/src/app/domain/) holds reusable business types and contracts. |
-| Shared state | [wallet state](frontend/src/app/core/state/wallet/) and [history data access](frontend/src/app/features/history/data-access/) | NgRx effects handle loading. The history reducer uses NgRx Entity to manage records. A transfer submission goes directly through its facade. |
-| Transport | [core/api](frontend/src/app/core/api/) and [interceptors](frontend/src/app/core/interceptors/) | HTTP services work with DTOs. The app registers error, authentication and resilience interceptors. |
-| Mapping | [data/repositories](frontend/src/app/data/repositories/) | Repository implementations convert DTOs into entities and expose failures through `Either`. |
-
-The [ESLint boundaries rule](frontend/eslint/architecture-boundaries.js) checks imports. Keep feature code independent of other features and keep Angular imports out of the domain. For the auth exception, test providers and a worked example, see the [frontend architecture guide](docs/frontend-architecture.md).
-
-### Spring Boot modular monolith
-
-![Spring Boot package map showing inbound and outbound adapters, use cases, ports, configuration and plain Java domain types](docs/architecture/spring-boot.svg)
-
-| Package | Responsibility | Source example |
-| --- | --- | --- |
-| `adapter.in.web` | Validate the HTTP request and pass the authenticated identity to the use case. | [TransferController](backend/src/main/java/com/example/wallet/adapter/in/web/TransferController.java) |
-| `application.usecase` | Coordinate business rules and transaction boundaries. Controllers call concrete use cases directly. | [TransferUseCase](backend/src/main/java/com/example/wallet/application/usecase/TransferUseCase.java) |
-| `domain` | Represent business data and errors in plain Java. | [Models](backend/src/main/java/com/example/wallet/domain/model/) and [exceptions](backend/src/main/java/com/example/wallet/domain/exception/) |
-| `application.port.out` | Define operations that the application needs from infrastructure. | [WalletRepository](backend/src/main/java/com/example/wallet/application/port/out/WalletRepository.java) |
-| `adapter.out.persistence` | Implement ports using handwritten SQL and Spring `JdbcClient`. | [JdbcWalletRepository](backend/src/main/java/com/example/wallet/adapter/out/persistence/JdbcWalletRepository.java) |
-| `adapter.out.messaging` | Publish committed outbox events and clean up published rows. | [OutboxEventPublisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) |
-| `adapter.in.kafka` | Process notifications, daily summaries and risk alerts in separate consumer groups. | [Kafka listeners](backend/src/main/java/com/example/wallet/adapter/in/kafka/) |
-| `adapter.in.scheduling` and `adapter.in.batch` | Run periodic work and generate monthly statements. | [Scheduled jobs](backend/src/main/java/com/example/wallet/adapter/in/scheduling/) and [MonthlyStatementJobConfig](backend/src/main/java/com/example/wallet/adapter/in/batch/MonthlyStatementJobConfig.java) |
-
-[ArchitectureTest](backend/src/test/java/com/example/wallet/ArchitectureTest.java) checks that the domain stays independent of Spring and the outer layers, that the application avoids adapter and configuration dependencies, and that domain exceptions are unchecked. [Flyway migrations](backend/src/main/resources/db/migration/) record schema evolution, including the audit hash chain in V16, outbox trace context in V17 and batch metadata and monthly statements in V18.
-
-### Clean Architecture across a transfer
-
-![Runtime path from TransferComponent through the Angular repository to HTTP, then through TransferController and Spring ports to PostgreSQL](docs/architecture/clean-architecture.svg)
-
-The arrows show **runtime calls**. To see **source dependencies**, start at the repository contracts. Each use case knows the operations it needs. The implementation imports the contract, so the use case can run without knowing how HTTP or SQL works.
-
-1. [TransferComponent](frontend/src/app/features/transfer/transfer.component.ts) passes the recipient, amount, note and retry key to [TransferFacade](frontend/src/app/features/transfer/data-access/transfer.facade.ts). The facade invokes [SendTransferUseCase](frontend/src/app/domain/usecases/transfer/send-transfer.use-case.ts).
-2. Angular resolves the abstract [TransferRepository](frontend/src/app/domain/repositories/transfer.repository.ts) to [TransferRepositoryImpl](frontend/src/app/data/repositories/transfer.repository.impl.ts). It calls [WalletApiService](frontend/src/app/core/api/wallet-api.service.ts). On the way back, the [mapper](frontend/src/app/data/repositories/transfer.repository.mapper.ts) converts the response, and `foldOrThrow()` exposes failures to the component.
-3. Spring receives `POST /api/v1/transfers`. The controller takes the sender from the authenticated principal. The use case locks both wallets in ascending UUID order before checking the sender wallet and idempotency key.
-4. For a new transfer, the use case checks status, funds, daily limit and applicable OTP policy. It writes both balances, the transfer, two ledger entries, audit data and the outbox event in the same transaction. The publisher can see the event only after commit.
-
-**Example — a timeout after commit.** Alice starts with 1,000.00 THB and Bob with 200.00 THB. Alice sends 125.00 THB. The database commits, but the browser loses the response.
-
-| Next request | Alice (THB) | Bob (THB) | Result |
-| --- | ---: | ---: | --- |
-| Original transfer commits | 875.00 | 325.00 | One transfer with a matching debit and credit |
-| Retry with the same key and normalized payload | 875.00 | 325.00 | Original transfer returned without consuming another OTP |
-| Retry with the same key and 150.00 THB | 875.00 | 325.00 | `409 Conflict` because the request hash changed |
-
-A fresh key represents a new payment. Preserve the key while the outcome is unknown. A wrong email code is a separate case. [TransferOtpService](backend/src/main/java/com/example/wallet/application/usecase/TransferOtpService.java) records the failed attempt before money moves, and `TransferUseCase` allows that attempt to commit on `TransferOtpException`. See [transfer tests](backend/src/test/java/com/example/wallet/TransferIntegrationTest.java) and [OTP tests](backend/src/test/java/com/example/wallet/TransferOtpIntegrationTest.java).
-
-### Runtime dependencies
-
-```mermaid
-flowchart LR
-    subgraph Client
-        UI["Angular 22 SPA<br/>(Signals, Tailwind)"]
-    end
-    subgraph Backend["Spring Boot 4 backend (single module)"]
-        direction TB
-        WEB["adapter.in.web<br/>REST controllers + SSE"]
-        KIN["adapter.in.kafka<br/>consumers"]
-        SCH["adapter.in.scheduling<br/>jobs"]
-        UC["application.usecase<br/>(@Transactional)"]
-        PORT["application.port.out<br/>interfaces"]
-        DOM["domain<br/>(plain Java)"]
-        JDBC["adapter.out.persistence<br/>JdbcClient + SQL"]
-        PUB["adapter.out.messaging<br/>OutboxEventPublisher"]
-        WEB --> UC
-        KIN --> UC
-        SCH --> UC
-        UC --> PORT
-        UC --> DOM
-        JDBC -. implements .-> PORT
-    end
-    PG[("PostgreSQL 18<br/>wallets, ledger_entries,<br/>outbox_events, ...")]
-    K[["Kafka (KRaft)<br/>wallet.transfer.completed<br/>wallet.transfer.reversed<br/>+ .DLT"]]
-    R[("Redis<br/>rate-limit buckets")]
-    PROM["Prometheus + Grafana<br/>alerts.yml"]
-    UI -- "JWT / REST / SSE" --> WEB
-    JDBC --> PG
-    PUB -- "poll SKIP LOCKED" --> PG
-    PUB -- "publish, then mark published_at" --> K
-    K --> KIN
-    WEB -. optional .-> R
-    PROM -- "/actuator/prometheus" --> Backend
-```
-
-A publisher crash after Kafka acknowledges a message but before PostgreSQL records publication can cause redelivery. Each consumer group records the event ID so that replaying an event does not repeat its database work.
-
-### Transfer: one transaction, then asynchronous side effects
-
-[![Money transfer sequence showing the sender's Angular receipt, Spring Boot transaction, PostgreSQL outbox, Kafka delivery and recipient's live notification](docs/architecture/transfer-sequence.svg)](docs/architecture/transfer-sequence.svg)
-
-[Open the full-size sequence diagram](docs/architecture/transfer-sequence.svg). The two Angular lanes represent different users. The Spring Boot lanes run in the same application. The diagram shows one possible delivery order after commit.
-
-1. **Confirm the payment.** [TransferComponent](frontend/src/app/features/transfer/transfer.component.ts) requests the verification method at `POST /api/v1/transfers/otp`. It submits the confirmed payment to `POST /api/v1/transfers` with the bearer token, `Idempotency-Key` and any required verification data.
-2. **Return the sender's receipt.** Once PostgreSQL commits the transfer and outbox row, the API can return `201 Created`. Angular navigates to `/transfer/receipt/:id` using the returned transfer ID. The sender does not wait for Kafka or the recipient's browser.
-3. **Publish and consume.** The [outbox publisher](backend/src/main/java/com/example/wallet/shared/adapter/out/messaging/OutboxEventPublisher.java) waits for broker acknowledgement before marking the event published. The [notification listener](backend/src/main/java/com/example/wallet/notification/adapter/in/kafka/TransferNotificationConsumer.java) checks the event ID for its consumer group, skips duplicates and inserts the recipient's notification. It attempts the SSE push inside the listener transaction when the insert produces a new notification.
-4. **Notify the recipient.** [NotificationStreamService](frontend/src/app/core/notifications/notification-stream.service.ts) listens for `transfer-received` on the authenticated `GET /api/v1/notifications/stream` connection. The [app shell](frontend/src/app/layout/app-shell.component.ts) shows a toast, the [bell](frontend/src/app/shared/notifications/notification-bell.component.ts) refreshes and an open [dashboard](frontend/src/app/features/dashboard/dashboard.component.ts) reloads wallet data. If the recipient is offline, the saved notification is available in the inbox after the listener transaction commits.
+ทุกหน้ามีแผนภาพ โค้ดจริงสองช่วงพร้อมลิงก์ไปยังต้นฉบับ และวิธีตรวจสอบ เลือกเปลี่ยนภาษาที่ด้านบนของหน้าเพื่ออ่านหัวข้อเดิมได้ทันที
 
 <details>
-<summary>Backend sequence with SQL locks and additional Kafka consumers</summary>
+<summary>1–31 · Architecture, UI and payments · สถาปัตยกรรม หน้าจอ และการโอนเงิน</summary>
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Client
-    participant T as TransferController
-    participant U as TransferUseCase
-    participant DB as PostgreSQL
-    participant P as OutboxEventPublisher
-    participant K as Kafka
-    participant N as Notification / DailySummary / RiskAlert consumers
-
-    C->>T: POST /api/v1/transfers (Idempotency-Key)
-    T->>U: execute(sender from JWT, recipient, amount)
-    rect rgb(235, 245, 255)
-    note over U,DB: single DB transaction
-    U->>DB: SELECT ... WHERE id IN (a, b) ORDER BY id FOR UPDATE
-    U->>DB: idempotency check (from_wallet_id, key, request_hash)
-    U->>DB: status, balance, daily limit, transfer OTP checks
-    U->>DB: UPDATE wallets x2, INSERT transfers
-    U->>DB: INSERT ledger_entries (TRANSFER_OUT debit + TRANSFER_IN credit)
-    U->>DB: INSERT audit_logs, INSERT outbox_events
-    end
-    U-->>C: 201 Created (replay: same body, no new rows)
-    loop Poll unpublished events
-        P->>DB: SELECT unpublished FOR UPDATE SKIP LOCKED
-        P->>K: send (X-Event-Id header)
-        P->>DB: UPDATE published_at after broker ack
-    end
-    K->>N: at-least-once delivery
-    N->>DB: INSERT processed_events (group, event_id) -- duplicate? skip
-    N->>DB: Store notification / update daily summary / apply risk rules
-    Note over N: Notification listener attempts SSE delivery to recipient
-```
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 1 | [Clean Architecture](docs/en/concepts/clean-architecture.md) | [Clean Architecture กับการโอนเงิน](docs/th/concepts/clean-architecture.md) |
+| 2 | [Dependency injection](docs/en/concepts/dependency-injection.md) | [Dependency Injection ใน Angular](docs/th/concepts/dependency-injection.md) |
+| 3 | [Modular monolith](docs/en/concepts/modular-monolith.md) | [การแบ่งโมดูลใน Modular Monolith](docs/th/concepts/modular-monolith.md) |
+| 4 | [Angular Signals](docs/en/concepts/signals.md) | [การจัดการสถานะด้วย Angular Signals](docs/th/concepts/signals.md) |
+| 5 | [Computed Signals](docs/en/concepts/computed.md) | [การคำนวณค่าจาก Signals ด้วย computed](docs/th/concepts/computed.md) |
+| 6 | [NgRx Store and reducers](docs/en/concepts/ngrx-store.md) | [NgRx Store และ Reducer](docs/th/concepts/ngrx-store.md) |
+| 7 | [NgRx Effects and RxJS](docs/en/concepts/ngrx-effects.md) | [งานเบื้องหลังด้วย NgRx Effects และ RxJS](docs/th/concepts/ngrx-effects.md) |
+| 8 | [NgRx Entity](docs/en/concepts/ngrx-entity.md) | [การจัดเก็บข้อมูลด้วย NgRx Entity](docs/th/concepts/ngrx-entity.md) |
+| 9 | [OnPush rendering](docs/en/concepts/onpush.md) | [การเรนเดอร์แบบ OnPush](docs/th/concepts/onpush.md) |
+| 10 | [List rendering and stable IDs](docs/en/concepts/list-tracking.md) | [การใช้ ID เพื่อติดตามแถวในรายการ](docs/th/concepts/list-tracking.md) |
+| 11 | [Decimal money and PostgreSQL constraints](docs/en/concepts/money.md) | [จำนวนเงินทศนิยมและข้อกำหนดของ PostgreSQL](docs/th/concepts/money.md) |
+| 12 | [Database transactions](docs/en/concepts/transactions.md) | [ธุรกรรมในฐานข้อมูล](docs/th/concepts/transactions.md) |
+| 13 | [Paired ledger entries](docs/en/concepts/double-entry.md) | [การบันทึกบัญชีเดบิตและเครดิตคู่กัน](docs/th/concepts/double-entry.md) |
+| 14 | [Concurrency and race conditions](docs/en/concepts/concurrency.md) | [คำขอพร้อมกันและ Race Condition](docs/th/concepts/concurrency.md) |
+| 15 | [Pessimistic row locking](docs/en/concepts/row-locks.md) | [การล็อกแถวก่อนแก้ไขข้อมูล](docs/th/concepts/row-locks.md) |
+| 16 | [Deadlock prevention](docs/en/concepts/deadlocks.md) | [การป้องกัน Deadlock](docs/th/concepts/deadlocks.md) |
+| 17 | [Idempotency and safe retries](docs/en/concepts/idempotency.md) | [Idempotency กับการส่งคำขอซ้ำอย่างปลอดภัย](docs/th/concepts/idempotency.md) |
+| 18 | [N+1 queries and batch loading](docs/en/concepts/n-plus-one.md) | [ปัญหา N+1 และการโหลดข้อมูลเป็นชุด](docs/th/concepts/n-plus-one.md) |
+| 19 | [Cursor pagination](docs/en/concepts/cursor-pagination.md) | [การแบ่งหน้าด้วย Cursor](docs/th/concepts/cursor-pagination.md) |
+| 20 | [Docker Compose networking](docs/en/concepts/docker-compose.md) | [เครือข่ายของ Docker Compose](docs/th/concepts/docker-compose.md) |
+| 21 | [Transactional outbox](docs/en/concepts/outbox.md) | [การบันทึกเหตุการณ์ด้วย Transactional Outbox](docs/th/concepts/outbox.md) |
+| 22 | [Kafka events and consumer groups](docs/en/concepts/kafka.md) | [เหตุการณ์และกลุ่มผู้บริโภคใน Kafka](docs/th/concepts/kafka.md) |
+| 23 | [Consumer deduplication](docs/en/concepts/deduplication.md) | [การป้องกัน Consumer ประมวลผลซ้ำ](docs/th/concepts/deduplication.md) |
+| 24 | [Redis Pub/Sub](docs/en/concepts/redis.md) | [การกระจายข้อความด้วย Redis Pub/Sub](docs/th/concepts/redis.md) |
+| 25 | [Server-Sent Events](docs/en/concepts/sse.md) | [การส่งข้อมูลสดด้วย Server-Sent Events](docs/th/concepts/sse.md) |
+| 26 | [Prometheus metrics](docs/en/concepts/prometheus.md) | [การเก็บตัวชี้วัดด้วย Prometheus](docs/th/concepts/prometheus.md) |
+| 27 | [Grafana Alloy log collection](docs/en/concepts/alloy.md) | [การรวบรวม Log ด้วย Grafana Alloy](docs/th/concepts/alloy.md) |
+| 28 | [Loki and request logs](docs/en/concepts/loki.md) | [การค้นหา Log ของคำขอด้วย Loki](docs/th/concepts/loki.md) |
+| 29 | [Jaeger and distributed tracing](docs/en/concepts/jaeger.md) | [การติดตามคำขอข้ามบริการด้วย Jaeger](docs/th/concepts/jaeger.md) |
+| 30 | [Grafana dashboards and Explore](docs/en/concepts/grafana.md) | [แดชบอร์ดและหน้า Explore ของ Grafana](docs/th/concepts/grafana.md) |
+| 31 | [Alert rules and Alertmanager](docs/en/concepts/alertmanager.md) | [กฎการแจ้งเตือนและ Alertmanager](docs/th/concepts/alertmanager.md) |
 
 </details>
 
-### Admin reversal: compensate, never rewrite
+<details>
+<summary>32–59 · Identity, security and business rules · ตัวตน ความปลอดภัย และกฎทางธุรกิจ</summary>
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant A as Admin
-    participant R as ReverseTransferUseCase
-    participant DB as PostgreSQL
-    participant K as Kafka (via outbox)
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 32 | [Password hashing with BCrypt](docs/en/concepts/passwords.md) | [การแฮชรหัสผ่านด้วย BCrypt](docs/th/concepts/passwords.md) |
+| 33 | [Account lockout](docs/en/concepts/account-lockout.md) | [การล็อกบัญชีชั่วคราว](docs/th/concepts/account-lockout.md) |
+| 34 | [Multi-factor login](docs/en/concepts/mfa.md) | [การเข้าสู่ระบบด้วยการยืนยันตัวตนหลายปัจจัย](docs/th/concepts/mfa.md) |
+| 35 | [TOTP and recovery codes](docs/en/concepts/totp.md) | [รหัส TOTP และรหัสกู้คืนบัญชี](docs/th/concepts/totp.md) |
+| 36 | [JWT access tokens](docs/en/concepts/jwt.md) | [การใช้ JWT เป็น Access Token](docs/th/concepts/jwt.md) |
+| 37 | [JWKS and signing key rotation](docs/en/concepts/jwks.md) | [JWKS และการหมุนเวียนกุญแจลงนาม](docs/th/concepts/jwks.md) |
+| 38 | [Role-based access control](docs/en/concepts/rbac.md) | [การกำหนดสิทธิ์ตามบทบาท](docs/th/concepts/rbac.md) |
+| 39 | [Transfer OTP and payment approval](docs/en/concepts/transfer-otp.md) | [OTP สำหรับอนุมัติการโอนเงิน](docs/th/concepts/transfer-otp.md) |
+| 40 | [Refresh token rotation](docs/en/concepts/refresh-tokens.md) | [การหมุนเวียน Refresh Token](docs/th/concepts/refresh-tokens.md) |
+| 41 | [Refresh token reuse detection](docs/en/concepts/refresh-reuse.md) | [การตรวจพบ Refresh Token ที่ถูกใช้ซ้ำ](docs/th/concepts/refresh-reuse.md) |
+| 42 | [HttpOnly cookies and CSRF](docs/en/concepts/csrf.md) | [คุกกี้ HttpOnly และการป้องกัน CSRF](docs/th/concepts/csrf.md) |
+| 43 | [Angular authentication interceptor](docs/en/concepts/auth-interceptor.md) | [Interceptor สำหรับการยืนยันตัวตนใน Angular](docs/th/concepts/auth-interceptor.md) |
+| 44 | [Sharing refresh requests across tabs](docs/en/concepts/refresh-coordination.md) | [การประสานคำขอ Refresh ระหว่างแท็บ](docs/th/concepts/refresh-coordination.md) |
+| 45 | [Rate limiting and HTTP 429](docs/en/concepts/rate-limiting.md) | [การจำกัดคำขอและ HTTP 429](docs/th/concepts/rate-limiting.md) |
+| 46 | [Token bucket and distributed limits](docs/en/concepts/token-bucket.md) | [Token Bucket และการใช้โควตาร่วมกัน](docs/th/concepts/token-bucket.md) |
+| 47 | [Redis circuit breaker and fallback](docs/en/concepts/circuit-breaker.md) | [Circuit Breaker และระบบสำรองเมื่อ Redis ล่ม](docs/th/concepts/circuit-breaker.md) |
+| 48 | [HTTP timeouts and retry backoff](docs/en/concepts/http-retries.md) | [Timeout และการเว้นช่วงก่อนส่ง HTTP ซ้ำ](docs/th/concepts/http-retries.md) |
+| 49 | [Problem Details and request IDs](docs/en/concepts/problem-details.md) | [Problem Details และรหัสคำขอ](docs/th/concepts/problem-details.md) |
+| 50 | [Kafka retries and dead-letter topics](docs/en/concepts/dead-letter.md) | [การลองใหม่และ Dead Letter Topic ใน Kafka](docs/th/concepts/dead-letter.md) |
+| 51 | [Caching closed-month summaries](docs/en/concepts/caching.md) | [การแคชรายงานของเดือนที่สิ้นสุดแล้ว](docs/th/concepts/caching.md) |
+| 52 | [Cache refresh, eviction and expiry](docs/en/concepts/cache-invalidation.md) | [การคำนวณใหม่ การล้างแคช และการหมดอายุ](docs/th/concepts/cache-invalidation.md) |
+| 53 | [Cache failures and database fallback](docs/en/concepts/cache-fallback.md) | [การอ่านฐานข้อมูลเมื่อแคชขัดข้อง](docs/th/concepts/cache-fallback.md) |
+| 54 | [Encrypted personal data and lookup indexes](docs/en/concepts/personal-data.md) | [การเข้ารหัสข้อมูลส่วนบุคคลและดัชนีค้นหา](docs/th/concepts/personal-data.md) |
+| 55 | [Audit trail verification](docs/en/concepts/audit-chain.md) | [การตรวจสอบความถูกต้องของบันทึก Audit](docs/th/concepts/audit-chain.md) |
+| 56 | [Ledger reconciliation and snapshots](docs/en/concepts/reconciliation.md) | [การกระทบยอดบัญชีและ Snapshot](docs/th/concepts/reconciliation.md) |
+| 57 | [Daily transfer limits](docs/en/concepts/daily-limits.md) | [วงเงินโอนรายวัน](docs/th/concepts/daily-limits.md) |
+| 58 | [Post-transfer risk alerts](docs/en/concepts/risk-alerts.md) | [การแจ้งเตือนความเสี่ยงหลังโอนเงิน](docs/th/concepts/risk-alerts.md) |
+| 59 | [Scheduled payments and worker coordination](docs/en/concepts/scheduled-transfers.md) | [การตั้งเวลาโอนเงินและการประสานงานระหว่าง Worker](docs/th/concepts/scheduled-transfers.md) |
 
-    A->>R: POST /admin/transfers/{id}/reversal (Idempotency-Key, reason)
-    rect rgb(255, 243, 235)
-    note over R,DB: single DB transaction
-    R->>DB: lock transfer + both wallets (ascending id)
-    R->>DB: unique transfer_reversals row (409 if already reversed)
-    R->>DB: REVERSAL_OUT debit on original recipient, REVERSAL_IN credit on original sender
-    R->>DB: transfers.status = REVERSED, audit log, notifications, outbox wallet.transfer.reversed
-    end
-    R-->>A: 201 Created
-    K-->>DB: DailySummaryConsumer subtracts the reversed amount (idempotent)
-```
+</details>
 
-Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `REPEATABLE READ` snapshot: each wallet balance equals its ledger net, every transfer and reversal has exactly one balanced debit/credit pair, every top-up has exactly one credit, and the sum of all balances equals the sum of all top-ups.
+<details>
+<summary>60–90 · Testing and CI · การทดสอบและ CI</summary>
 
----
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 60 | [JUnit and boundary tests](docs/en/concepts/junit.md) | [JUnit และการทดสอบค่าขอบเขต](docs/th/concepts/junit.md) |
+| 61 | [Mockito and repository doubles](docs/en/concepts/mockito.md) | [การจำลอง Repository ด้วย Mockito](docs/th/concepts/mockito.md) |
+| 62 | [Testcontainers and Spring service connections](docs/en/concepts/testcontainers.md) | [Testcontainers และการเชื่อมบริการเข้ากับ Spring](docs/th/concepts/testcontainers.md) |
+| 63 | [Spring Boot and MockMvc integration tests](docs/en/concepts/mockmvc.md) | [การทดสอบ Spring Boot ด้วย MockMvc](docs/th/concepts/mockmvc.md) |
+| 64 | [Coordinated concurrency tests](docs/en/concepts/concurrency-tests.md) | [การทดสอบคำขอที่เกิดพร้อมกัน](docs/th/concepts/concurrency-tests.md) |
+| 65 | [Failure injection and recovery](docs/en/concepts/chaos-testing.md) | [การจำลองความขัดข้องและทดสอบการฟื้นตัว](docs/th/concepts/chaos-testing.md) |
+| 66 | [Backup and restore drills](docs/en/concepts/restore-tests.md) | [การซ้อมสำรองและกู้คืนข้อมูล](docs/th/concepts/restore-tests.md) |
+| 67 | [ArchUnit dependency rules](docs/en/concepts/archunit.md) | [การตรวจสอบกฎสถาปัตยกรรมด้วย ArchUnit](docs/th/concepts/archunit.md) |
+| 68 | [SQL table ownership tests](docs/en/concepts/table-ownership.md) | [การทดสอบขอบเขตความเป็นเจ้าของตาราง](docs/th/concepts/table-ownership.md) |
+| 69 | [Angular architecture lint rules](docs/en/concepts/eslint-boundaries.md) | [กฎ ESLint สำหรับสถาปัตยกรรม Angular](docs/th/concepts/eslint-boundaries.md) |
+| 70 | [OpenAPI snapshots and TypeScript contracts](docs/en/concepts/openapi-tests.md) | [การตรวจสอบ OpenAPI Snapshot และสัญญา TypeScript](docs/th/concepts/openapi-tests.md) |
+| 71 | [Kafka event contract tests](docs/en/concepts/event-contracts.md) | [การทดสอบสัญญาเหตุการณ์ Kafka](docs/th/concepts/event-contracts.md) |
+| 72 | [Angular TestBed and Vitest](docs/en/concepts/vitest.md) | [การทดสอบด้วย Angular TestBed และ Vitest](docs/th/concepts/vitest.md) |
+| 73 | [Playwright browser tests](docs/en/concepts/playwright.md) | [การทดสอบบนเบราว์เซอร์ด้วย Playwright](docs/th/concepts/playwright.md) |
+| 74 | [Automated accessibility checks with axe](docs/en/concepts/accessibility-tests.md) | [การตรวจการเข้าถึงอัตโนมัติด้วย axe](docs/th/concepts/accessibility-tests.md) |
+| 75 | [k6 load testing](docs/en/concepts/k6.md) | [การทดสอบโหลดด้วย k6](docs/th/concepts/k6.md) |
+| 76 | [Formatting and static checks](docs/en/concepts/style-checks.md) | [การจัดรูปแบบและตรวจโค้ดแบบสถิต](docs/th/concepts/style-checks.md) |
+| 77 | [JaCoCo and LCOV coverage](docs/en/concepts/coverage.md) | [การวัดความครอบคลุมด้วย JaCoCo และ LCOV](docs/th/concepts/coverage.md) |
+| 78 | [PIT mutation testing](docs/en/concepts/mutation-testing.md) | [การทดสอบคุณภาพชุดทดสอบด้วย PIT](docs/th/concepts/mutation-testing.md) |
+| 79 | [SonarQube Cloud and quality gates](docs/en/concepts/sonarqube.md) | [SonarQube Cloud และเกณฑ์คุณภาพ](docs/th/concepts/sonarqube.md) |
+| 80 | [Angular production build budgets](docs/en/concepts/bundle-budgets.md) | [ขีดจำกัดขนาดไฟล์ของ Angular Production Build](docs/th/concepts/bundle-budgets.md) |
+| 81 | [GitHub Actions and path filters](docs/en/concepts/github-actions.md) | [GitHub Actions และการกรองตามเส้นทางไฟล์](docs/th/concepts/github-actions.md) |
+| 82 | [Build jobs and dependency caches](docs/en/concepts/ci-builds.md) | [งาน Build และแคช Dependency ใน CI](docs/th/concepts/ci-builds.md) |
+| 83 | [CI reports and failure artifacts](docs/en/concepts/ci-artifacts.md) | [รายงาน CI และไฟล์สำหรับตรวจสอบข้อผิดพลาด](docs/th/concepts/ci-artifacts.md) |
+| 84 | [Temporary environments and delivery scope](docs/en/concepts/ci-delivery.md) | [สภาพแวดล้อมชั่วคราวและขอบเขตการส่งมอบ](docs/th/concepts/ci-delivery.md) |
+| 85 | [Local verification with PowerShell](docs/en/concepts/local-verification.md) | [การตรวจสอบบนเครื่องด้วย PowerShell](docs/th/concepts/local-verification.md) |
+| 86 | [Testing workflows and alert rules](docs/en/concepts/monitoring-tests.md) | [การทดสอบ Workflow และกฎแจ้งเตือน](docs/th/concepts/monitoring-tests.md) |
+| 87 | [Dependabot and npm audit](docs/en/concepts/dependency-updates.md) | [Dependabot และ npm audit](docs/th/concepts/dependency-updates.md) |
+| 88 | [Trivy repository and image scanning](docs/en/concepts/trivy.md) | [การสแกน Repository และ Image ด้วย Trivy](docs/th/concepts/trivy.md) |
+| 89 | [OWASP Dependency-Check](docs/en/concepts/dependency-check.md) | [การตรวจ Dependency ด้วย OWASP Dependency-Check](docs/th/concepts/dependency-check.md) |
+| 90 | [OWASP ZAP baseline and runtime checks](docs/en/concepts/zap-baseline.md) | [การตรวจระบบขณะทำงานด้วย OWASP ZAP](docs/th/concepts/zap-baseline.md) |
 
-## Concurrency & Money Correctness Guarantees
-1. **Clean Architecture**: `adapter -> application -> domain`, enforced automatically by `ArchitectureTest` (ArchUnit). The code is moving into modules (`shared`, `audit` and `notification` so far), whose boundaries `ModuleArchitectureTest` enforces.
-2. **Ordered Wallet Locking**: Every transfer locks both wallets inside a single DB transaction using PostgreSQL ascending UUID order (`WHERE id IN (:firstId, :secondId) ORDER BY id ASC FOR UPDATE`).
-3. **Strict Idempotency**: `POST /api/v1/topups` and `POST /api/v1/transfers` require an `Idempotency-Key` header. Replaying the same key with the same normalized payload returns the original response; reusing the key with a different payload returns `409 Conflict` (`ProblemDetail`).
-4. **Transactional Outbox (No Dual Writes)**: Transfers never call `KafkaTemplate.send()` directly. They insert into `outbox_events` inside the same DB transaction; `OutboxEventPublisher` polls with `FOR UPDATE SKIP LOCKED` and marks `published_at` only after broker acknowledgement.
-5. **At-Least-Once Consumer Deduplication & DLT**: Kafka consumers deduplicate by `(consumer_group, event_id)` in `processed_events`. Poison messages retry via `FixedBackOff` and route to `wallet.transfer.completed.DLT`.
-6. **Scheduled Transfers Run Exactly Once per Occurrence**: each due schedule is locked with `FOR UPDATE SKIP LOCKED` and executed through the normal transfer path with the idempotency key `sched-<id>-<occurrence epoch>`, in the same transaction that advances `next_run_at`. Parallel workers or a retry after a crash cannot debit twice.
-7. **Freeze Serializes with Money Movement**: admin freeze/unfreeze locks the wallet row, so it cannot interleave with an in-flight top-up or transfer.
-8. **Refresh Token Reuse Detection**: presenting an already-rotated refresh token revokes every session of that user.
-9. **Daily Limit Under the Wallet Lock**: the sum of today's outgoing transfers is checked while the sender wallet is locked, so concurrent transfers cannot both pass against the same remaining budget. Reversed transfers stop counting.
-10. **Reversals Never Rewrite History**: an admin reversal adds `REVERSAL_OUT` / `REVERSAL_IN` ledger rows (same ascending lock order as transfers), is unique per transfer, and is idempotent per key. `LedgerReconciliationJob` checks every 15 minutes that each wallet balance equals the net of its ledger and that the system-wide double-entry invariants hold (`wallet_ledger_invariant_violations`, alert `LedgerInvariantViolation`).
-11. **Paying by Alias Hides Emails**: transfers to a bank account or PromptPay phone (mock aliases a user links to their wallet) show the sender a masked name and number; history and notifications never reveal the other side's email.
-12. **2FA Codes Are Single-Use**: TOTP secrets are stored AES-GCM encrypted; each time step and each recovery code is accepted once. The code for a user-initiated transfer is checked inside the transfer transaction, after the idempotency replay check.
-13. **Risk Rules Off the Hot Path**: fraud / velocity rules run in `RiskAlertConsumer` on `wallet.transfer.completed` (deduplicated by event id), so they can never slow down or roll back a transfer. The velocity window is anchored on the transfer time, so consumer lag or a replay gives the same result.
-14. **Short-Lived Secrets Expire from the Database**: `ExpiredDataCleanupJob` purges expired transfer OTP / login MFA challenges (after a 24 h grace) and mock emails older than 30 days, in batches with `FOR UPDATE SKIP LOCKED`.
+</details>
 
----
+<details>
+<summary>91–123 · Database and infrastructure · ฐานข้อมูลและโครงสร้างพื้นฐาน</summary>
 
-## REST & SSE API Summary
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 91 | [Flyway versioned migrations](docs/en/concepts/flyway.md) | [การจัดเวอร์ชัน Migration ด้วย Flyway](docs/th/concepts/flyway.md) |
+| 92 | [Java data migrations](docs/en/concepts/java-migrations.md) | [การย้ายข้อมูลด้วย Java](docs/th/concepts/java-migrations.md) |
+| 93 | [PostgreSQL schemas by module](docs/en/concepts/schema-ownership.md) | [การแยก PostgreSQL Schema ตามโมดูล](docs/th/concepts/schema-ownership.md) |
+| 94 | [Separate notification database](docs/en/concepts/database-per-service.md) | [ฐานข้อมูลแยกสำหรับบริการแจ้งเตือน](docs/th/concepts/database-per-service.md) |
+| 95 | [Schema compatibility during upgrades](docs/en/concepts/migration-compatibility.md) | [ความเข้ากันได้ของ Schema ระหว่างอัปเกรด](docs/th/concepts/migration-compatibility.md) |
+| 96 | [Primary keys, foreign keys and constraints](docs/en/concepts/relational-constraints.md) | [คีย์หลัก คีย์นอก และข้อกำหนดของตาราง](docs/th/concepts/relational-constraints.md) |
+| 97 | [Composite indexes for transaction history](docs/en/concepts/indexing.md) | [ดัชนีหลายคอลัมน์สำหรับประวัติธุรกรรม](docs/th/concepts/indexing.md) |
+| 98 | [Partial indexes and pending work](docs/en/concepts/partial-indexes.md) | [ดัชนีเฉพาะส่วนสำหรับงานที่รอดำเนินการ](docs/th/concepts/partial-indexes.md) |
+| 99 | [JdbcClient and bound SQL parameters](docs/en/concepts/jdbc.md) | [JdbcClient และการผูกพารามิเตอร์ SQL](docs/th/concepts/jdbc.md) |
+| 100 | [JSONB and relational event metadata](docs/en/concepts/jsonb.md) | [JSONB และข้อมูลกำกับเหตุการณ์](docs/th/concepts/jsonb.md) |
+| 101 | [PostgreSQL upserts for daily summaries](docs/en/concepts/upserts.md) | [การใช้ UPSERT กับยอดสรุปรายวัน](docs/th/concepts/upserts.md) |
+| 102 | [HikariCP connection pooling](docs/en/concepts/connection-pooling.md) | [การใช้ Connection Pool ของ HikariCP](docs/th/concepts/connection-pooling.md) |
+| 103 | [Database timeouts and retryable failures](docs/en/concepts/database-timeouts.md) | [Timeout ของฐานข้อมูลและข้อผิดพลาดที่ลองใหม่ได้](docs/th/concepts/database-timeouts.md) |
+| 104 | [Docker multi-stage builds](docs/en/concepts/docker-images.md) | [การสร้าง Docker Image แบบหลายขั้น](docs/th/concepts/docker-images.md) |
+| 105 | [Compose profiles and overlays](docs/en/concepts/compose-profiles.md) | [โปรไฟล์และไฟล์เสริมของ Docker Compose](docs/th/concepts/compose-profiles.md) |
+| 106 | [Docker volumes and database isolation](docs/en/concepts/docker-volumes.md) | [Docker Volume และการแยกข้อมูลฐานข้อมูล](docs/th/concepts/docker-volumes.md) |
+| 107 | [Startup, readiness and liveness](docs/en/concepts/health-checks.md) | [การตรวจ Startup, Readiness และ Liveness](docs/th/concepts/health-checks.md) |
+| 108 | [Rolling updates and graceful shutdown](docs/en/concepts/rolling-updates.md) | [การอัปเดตทีละชุดและการหยุดระบบอย่างปลอดภัย](docs/th/concepts/rolling-updates.md) |
+| 109 | [nginx reverse proxy](docs/en/concepts/nginx-proxy.md) | [การใช้ nginx เป็น Reverse Proxy](docs/th/concepts/nginx-proxy.md) |
+| 110 | [Service discovery and load balancing](docs/en/concepts/nginx-balancing.md) | [การค้นหาบริการและกระจายโหลด](docs/th/concepts/nginx-balancing.md) |
+| 111 | [Proxying Server-Sent Events](docs/en/concepts/nginx-streaming.md) | [การส่ง SSE ผ่าน nginx](docs/th/concepts/nginx-streaming.md) |
+| 112 | [SPA fallback and browser caching](docs/en/concepts/spa-routing.md) | [การเปิดเส้นทาง SPA และแคชในเบราว์เซอร์](docs/th/concepts/spa-routing.md) |
+| 113 | [Kafka brokers and KRaft controllers](docs/en/concepts/kafka-kraft.md) | [Kafka Broker และ KRaft Controller](docs/th/concepts/kafka-kraft.md) |
+| 114 | [Kafka partitions, keys and ordering](docs/en/concepts/kafka-partitions.md) | [พาร์ทิชัน คีย์ และลำดับข้อความใน Kafka](docs/th/concepts/kafka-partitions.md) |
+| 115 | [Kafka replication and in-sync replicas](docs/en/concepts/kafka-replication.md) | [การทำสำเนา Kafka และ In-Sync Replicas](docs/th/concepts/kafka-replication.md) |
+| 116 | [Consumer offsets and reassignment](docs/en/concepts/kafka-offsets.md) | [Offset และการจัดสรรพาร์ทิชันใหม่](docs/th/concepts/kafka-offsets.md) |
+| 117 | [Outbox publisher coordination](docs/en/concepts/publisher-coordination.md) | [การประสานงานระหว่าง Outbox Publisher](docs/th/concepts/publisher-coordination.md) |
+| 118 | [Event retention and bounded cleanup](docs/en/concepts/event-retention.md) | [ระยะเวลาเก็บเหตุการณ์และการลบเป็นชุด](docs/th/concepts/event-retention.md) |
+| 119 | [Logical backups with pg_dump](docs/en/concepts/logical-backups.md) | [การสำรองข้อมูลแบบ Logical ด้วย pg_dump](docs/th/concepts/logical-backups.md) |
+| 120 | [Scratch restores and consistency checks](docs/en/concepts/restore-validation.md) | [การกู้คืนในพื้นที่ทดสอบและการตรวจความสอดคล้อง](docs/th/concepts/restore-validation.md) |
+| 121 | [Write-ahead logs and archiving](docs/en/concepts/wal-archiving.md) | [การจัดเก็บ Write-Ahead Log](docs/th/concepts/wal-archiving.md) |
+| 122 | [Physical base backups and retention](docs/en/concepts/base-backups.md) | [การสำรองข้อมูลแบบ Physical และอายุการเก็บ](docs/th/concepts/base-backups.md) |
+| 123 | [Point-in-time recovery](docs/en/concepts/pitr.md) | [การกู้คืนข้อมูลตามจุดเวลา](docs/th/concepts/pitr.md) |
 
-All errors return RFC 9457 `ProblemDetail` (`application/problem+json`) with `code` and `requestId`.
+</details>
 
-### Error handling & resilience
-| Situation | Backend answer | Frontend behaviour |
-|---|---|---|
-| Business rule (balance, limit, frozen, state) | 4xx with a catalogued `code` | Inline message in the form (catalog text or server `detail`) |
-| Validation | 400 `VALIDATION_ERROR` + `errors{field: message}`; only explicit `InvalidInputException` text is echoed | Inline message naming the field |
-| Unknown path / wrong method / media type / missing param | 404 / 405 (+ `Allow`) / 415 / 400 | — |
-| Rate limited, account locked | 429 / 423 + `Retry-After` | Countdown banner / catalogued message |
-| DB down or pool exhausted | 503 `SERVICE_UNAVAILABLE` + `Retry-After: 5` | Toast; idempotent calls retried automatically when `Retry-After` ≤ 5 s |
-| Lock / statement timeout, deadlock | 503 `DATABASE_BUSY` + `Retry-After: 1` (nothing changed) | Retried automatically (reads and `Idempotency-Key` writes) |
-| Unexpected bug | 500 `INTERNAL_ERROR`, generic text, **stack trace logged with `requestId`** | Toast showing the `requestId` to quote |
-| Offline / timeout / gateway error | — | Offline banner; GET and `Idempotency-Key` POSTs retried 2× with back-off; a transfer or top-up whose result is unknown offers "Check status", which re-sends the **same** key (never charged twice) |
-| Unhandled frontend error / stale lazy chunk after deploy | — | `GlobalErrorHandler` toast; reloads once for a missing chunk |
+<details>
+<summary>124–157 · Angular · การพัฒนาหน้าจอด้วย Angular</summary>
 
-Every code is listed once in `ApiErrorCode` (a test scans the sources so the list cannot drift), published as the `ProblemDetail.code` enum in [docs/openapi.json](./docs/openapi.json) and generated into a TypeScript union the frontend message catalog is typed against.
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 124 | [Standalone components and bootstrap](docs/en/concepts/angular-bootstrap.md) | [Standalone Component และการเริ่ม Angular](docs/th/concepts/angular-bootstrap.md) |
+| 125 | [Nested routes and router outlets](docs/en/concepts/angular-routing.md) | [เส้นทางซ้อนและ Router Outlet](docs/th/concepts/angular-routing.md) |
+| 126 | [Lazy routes and dynamic imports](docs/en/concepts/lazy-loading.md) | [Lazy Loading และ Dynamic Import](docs/th/concepts/lazy-loading.md) |
+| 127 | [Functional route guards](docs/en/concepts/route-guards.md) | [การควบคุมเส้นทางด้วย Functional Guard](docs/th/concepts/route-guards.md) |
+| 128 | [Route parameters as component inputs](docs/en/concepts/route-inputs.md) | [การรับพารามิเตอร์จากเส้นทางเป็น Component Input](docs/th/concepts/route-inputs.md) |
+| 129 | [Route-scoped dependency injection](docs/en/concepts/route-providers.md) | [Dependency Injection ระดับเส้นทาง](docs/th/concepts/route-providers.md) |
+| 130 | [Component lifecycle and cleanup](docs/en/concepts/lifecycle.md) | [วงจรชีวิต Component และการคืนทรัพยากร](docs/th/concepts/lifecycle.md) |
+| 131 | [Reactive Forms and typed controls](docs/en/concepts/reactive-forms.md) | [Reactive Forms และการกำหนดชนิดข้อมูล](docs/th/concepts/reactive-forms.md) |
+| 132 | [Validation and submission state](docs/en/concepts/form-validation.md) | [การตรวจแบบฟอร์มและสถานะการส่ง](docs/th/concepts/form-validation.md) |
+| 133 | [Form changes and silent restoration](docs/en/concepts/form-events.md) | [การเปลี่ยนค่าและกู้คืนฟอร์มโดยไม่ส่ง Event](docs/th/concepts/form-events.md) |
+| 134 | [In-memory transfer drafts](docs/en/concepts/transfer-draft.md) | [การเก็บแบบร่างโอนเงินในหน่วยความจำ](docs/th/concepts/transfer-draft.md) |
+| 135 | [Signal inputs, outputs and two-way binding](docs/en/concepts/component-bindings.md) | [Signal Input, Output และการผูกข้อมูลสองทาง](docs/th/concepts/component-bindings.md) |
+| 136 | [Structural directives and effects](docs/en/concepts/role-directive.md) | [การควบคุมโครงสร้างหน้าจอด้วย Directive และ Effect](docs/th/concepts/role-directive.md) |
+| 137 | [HttpClient query parameters](docs/en/concepts/http-client.md) | [การส่งพารามิเตอร์ผ่าน HttpClient](docs/th/concepts/http-client.md) |
+| 138 | [Sharing HTTP results with shareReplay](docs/en/concepts/observable-sharing.md) | [การแชร์ผล HTTP ด้วย shareReplay](docs/th/concepts/observable-sharing.md) |
+| 139 | [HttpClient interceptor order](docs/en/concepts/http-interceptors.md) | [ลำดับการทำงานของ HTTP Interceptor](docs/th/concepts/http-interceptors.md) |
+| 140 | [HTTP error reporting and connectivity](docs/en/concepts/http-errors.md) | [การรายงานข้อผิดพลาด HTTP และปัญหาเครือข่าย](docs/th/concepts/http-errors.md) |
+| 141 | [Mapping HTTP failures with Either](docs/en/concepts/either.md) | [การแปลงข้อผิดพลาด HTTP ด้วย Either](docs/th/concepts/either.md) |
+| 142 | [Authenticated SSE in the browser](docs/en/concepts/angular-stream-client.md) | [การรับ SSE พร้อมยืนยันตัวตนในเบราว์เซอร์](docs/th/concepts/angular-stream-client.md) |
+| 143 | [Lazy chunk failures and global errors](docs/en/concepts/chunk-recovery.md) | [การรับมือเมื่อโหลดไฟล์หน้าเว็บไม่สำเร็จ](docs/th/concepts/chunk-recovery.md) |
+| 144 | [RxJS Observables and recipient search](docs/en/concepts/rxjs.md) | [RxJS Observable กับการค้นหาผู้รับเงิน](docs/th/concepts/rxjs.md) |
+| 145 | [Converting Observables to Signals](docs/en/concepts/rxjs-interop.md) | [การแปลง Observable เป็น Signal](docs/th/concepts/rxjs-interop.md) |
+| 146 | [Subscription cleanup with takeUntilDestroyed](docs/en/concepts/subscription-cleanup.md) | [การยกเลิก Subscription ด้วย takeUntilDestroyed](docs/th/concepts/subscription-cleanup.md) |
+| 147 | [Bounded polling with RxJS](docs/en/concepts/rxjs-polling.md) | [การตรวจสถานะซ้ำแบบมีขอบเขตด้วย RxJS](docs/th/concepts/rxjs-polling.md) |
+| 148 | [RxJS marble tests and virtual time](docs/en/concepts/marble-tests.md) | [การทดสอบ RxJS ด้วย Marble และเวลาจำลอง](docs/th/concepts/marble-tests.md) |
+| 149 | [NgRx DevTools and state masking](docs/en/concepts/ngrx-devtools.md) | [NgRx DevTools และการปกปิดข้อมูลใน State](docs/th/concepts/ngrx-devtools.md) |
+| 150 | [Angular i18n and localized builds](docs/en/concepts/angular-i18n.md) | [Angular i18n และการสร้างเว็บแยกภาษา](docs/th/concepts/angular-i18n.md) |
+| 151 | [Translation extraction and XLIFF checks](docs/en/concepts/translation-workflow.md) | [การดึงข้อความแปลและตรวจไฟล์ XLIFF](docs/th/concepts/translation-workflow.md) |
+| 152 | [Language selection and URL handling](docs/en/concepts/language-switching.md) | [การเลือกภาษาและรักษาเส้นทาง URL](docs/th/concepts/language-switching.md) |
+| 153 | [Custom pipes and THB formatting](docs/en/concepts/currency-pipe.md) | [การสร้าง Pipe สำหรับแสดงจำนวนเงินบาท](docs/th/concepts/currency-pipe.md) |
+| 154 | [Responsive navigation with Tailwind](docs/en/concepts/responsive-layout.md) | [เมนูที่ปรับตามหน้าจอด้วย Tailwind](docs/th/concepts/responsive-layout.md) |
+| 155 | [Responsive tables and transaction cards](docs/en/concepts/responsive-history.md) | [ตารางและการ์ดประวัติธุรกรรมตามขนาดหน้าจอ](docs/th/concepts/responsive-history.md) |
+| 156 | [Template control flow and loading states](docs/en/concepts/template-control-flow.md) | [เงื่อนไขในเทมเพลตและสถานะโหลดข้อมูล](docs/th/concepts/template-control-flow.md) |
+| 157 | [Accessible autocomplete and keyboard input](docs/en/concepts/combobox.md) | [การค้นหาอัตโนมัติที่รองรับคีย์บอร์ด](docs/th/concepts/combobox.md) |
 
-Redis is used only for rate-limit buckets (no cached business data, so nothing can go stale; idle buckets expire after 2 minutes). Commands time out after 500 ms; after 3 consecutive failures a circuit breaker stops calling Redis for 30 s and each instance limits with its own in-memory buckets (degraded, not open). Readiness/liveness probes exclude Redis, so a Redis outage never takes the API out of rotation; `/actuator/health/dependencies` still shows it.
+</details>
 
-| Method & Path | Auth | Notes |
-|---|---|---|
-| `POST /api/v1/auth/register` | Public | `201`, `409` — creates user + `THB` wallet + audit log |
-| `POST /api/v1/auth/login` | Public | `200`, `401`, `423` — JWT + refresh token, or `{ mfaRequired, challengeToken }` when 2FA is on; 5 wrong passwords lock the account 15 min |
-| `POST /api/v1/auth/login/mfa` | Public | `200`, `401`, `423` — second step: `{ challengeToken, code }` (TOTP or recovery code; 5 tries, 5 min) |
-| `POST /api/v1/auth/refresh` | Public | `200`, `401` — rotates refresh token with `FOR UPDATE` lock; reuse revokes all sessions |
-| `POST /api/v1/auth/logout` | Public | `204` — revokes the given refresh token (idempotent) |
-| `GET /api/v1/wallets/me` | Bearer | `200`, `401` — authenticated user's wallet balance & status |
-| `GET /api/v1/wallets/me/daily-limit` | Bearer | `200` — limit, used and remaining today (`Asia/Bangkok` day) |
-| `POST /api/v1/me/password` | Bearer | `204`, `422` — change password; revokes every refresh token |
-| `GET/POST /api/v1/me/aliases` · `DELETE /{id}` | Bearer | `201`, `409`, `422` — link a PromptPay phone or bank account to my wallet (mock, max 5) |
-| `GET /api/v1/me/2fa` · `POST /2fa/setup` · `/2fa/enable` · `/2fa/disable` | Bearer | TOTP set-up (QR `otpauth://` URI), 10 recovery codes, turn off with password + code |
-| `GET /api/v1/banks` | Bearer | `200` — supported Thai banks with account-number lengths |
-| `POST /api/v1/recipients/lookup` | Bearer | `200`, `404`, `422` — masked name of the owner of a phone / account |
-| `GET/POST /api/v1/recipients/saved` · `DELETE /{id}` | Bearer | saved recipients (max 50; saving again renames) |
-| `POST /api/v1/topups` | Bearer + `Idempotency-Key` | `201`, `400`, `409`, `422` — simulated THB top-up |
-| `POST /api/v1/transfers/otp` | Bearer | Request the verification method for the recipient and amount before submitting a transfer. |
-| `POST /api/v1/transfers` | Bearer + `Idempotency-Key` | `201`, `403`, `404`, `409`, `422` — `recipient: { type: BANK_ACCOUNT\|PROMPTPAY_PHONE, bankCode, value }` (or legacy `recipientEmail`); daily limit `422 DAILY_LIMIT_EXCEEDED`; include `otp` and, for email, `otpChallengeId` |
-| `GET /api/v1/transactions` | Bearer | `200` — `?from=&to=&type=&page=0&size=20` |
-| `GET /api/v1/transactions/export.csv` | Bearer | `200 text/csv` — same filters, all pages (max 50,000 rows), Excel-safe |
-| `GET /api/v1/transactions/statement.pdf` | Bearer | `200 application/pdf` — monthly statement PDF (`?month=YYYY-MM`, pure-Java PDF 1.4) |
-| `GET/DELETE /api/v1/cards` · `POST /api/v1/topups/card/intents` · `/3ds/verify` | Bearer (`USER`) | 3DS credit card top-up with saved cards + mock email OTP + HMAC webhook settlement |
-| `POST /api/v1/webhooks/payment-gateway` | HMAC-SHA256 | signed payment gateway callback (`X-Webhook-Timestamp`, `X-Webhook-Signature`) |
-| `POST /api/v1/scheduled-transfers` | Bearer | `201`, `400`, `404`, `422` — `ONCE`/`DAILY`/`WEEKLY`/`MONTHLY` from `startAt` |
-| `GET /api/v1/scheduled-transfers` | Bearer | `200` — my schedules |
-| `POST /api/v1/scheduled-transfers/{id}/pause` · `/resume` · `DELETE /{id}` | Bearer | `200`, `404`, `422` — idempotent state changes |
-| `GET /api/v1/admin/wallets` | `ADMIN` | `200`, `403` — `?email=&status=&page=&size=` |
-| `PATCH /api/v1/admin/wallets/{id}/status` | `ADMIN` | `200`, `400`, `403`, `404` — `{ "status": "FROZEN", "reason": "..." }` |
-| `GET /api/v1/admin/audit-logs` | `ADMIN` | `200`, `403` — `?action=&entityId=&from=&to=&page=&size=` |
-| `PUT /api/v1/admin/wallets/{id}/daily-limit` | `ADMIN` | `200` — `{ "dailyLimit": 20000.00 \| null, "reason": "..." }` |
-| `POST /api/v1/admin/transfers/{id}/reversal` | `ADMIN` + `Idempotency-Key` | `201`, `409`, `422` — compensating ledger entries; once per transfer |
-| `POST /api/v1/admin/reconciliation` | `ADMIN` | `200` — wallet balances vs ledger + double-entry invariants (`invariants[]`, `totalWalletBalance`, `totalTopups`) |
-| `GET /api/v1/admin/transactions` | `ADMIN` | `200` — platform-wide customer transaction monitor (`?email=&type=&page=&size=`) |
-| `GET /api/v1/admin/webhooks` · `POST /{id}/retry` | `ADMIN` | `200` — inspect payment webhook deliveries & idempotently replay |
-| `GET /api/v1/admin/risk-alerts` · `POST /{id}/dismiss` · `/{id}/freeze` | `ADMIN` | `200` — review fraud/velocity alerts and dismiss or freeze flagged wallet |
-| `GET /api/v1/summaries/daily` | Bearer | `200` — `?days=7` daily transfer In/Out totals (Kafka-backed) |
-| `GET /api/v1/notifications/stream` | Bearer | `text/event-stream` — live `transfer-received` SSE notifications |
-| `GET /api/v1/notifications` · `/unread-count` · `POST /{id}/read` · `/read-all` | Bearer | persistent inbox (money received, reversals) |
+<details>
+<summary>158–175 · Spring Boot · การทำงานของ Backend</summary>
 
-Rate limits (per minute): login/register/2FA login 10 per IP, refresh/logout 30 per IP, transfers, top-ups and recipient lookups 30 per user, password/2FA changes 10 per user. Buckets live in memory or, with `RATE_LIMIT_STORE=redis`, in Redis (shared by all instances; degrades to per-instance buckets behind a circuit breaker if Redis is down). Over the limit: `429 RATE_LIMITED` with `Retry-After`.
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 158 | [Spring Boot startup and component scanning](docs/en/concepts/spring-boot.md) | [การเริ่ม Spring Boot และค้นหา Component](docs/th/concepts/spring-boot.md) |
+| 159 | [Spring constructor injection](docs/en/concepts/spring-dependency-injection.md) | [การฉีด Dependency ผ่าน Constructor ใน Spring](docs/th/concepts/spring-dependency-injection.md) |
+| 160 | [Bean factories and configuration](docs/en/concepts/spring-beans.md) | [การสร้างและกำหนดค่า Spring Bean](docs/th/concepts/spring-beans.md) |
+| 161 | [Bean lifecycle and shutdown](docs/en/concepts/bean-lifecycle.md) | [วงจรชีวิต Bean และการหยุดระบบ](docs/th/concepts/bean-lifecycle.md) |
+| 162 | [Typed configuration properties](docs/en/concepts/spring-properties.md) | [การผูกค่ากำหนดกับชนิดข้อมูล](docs/th/concepts/spring-properties.md) |
+| 163 | [Conditional beans](docs/en/concepts/conditional-beans.md) | [การเลือก Bean ตามเงื่อนไข](docs/th/concepts/conditional-beans.md) |
+| 164 | [Profiles and startup runners](docs/en/concepts/spring-profiles.md) | [Spring Profile และงานเมื่อเริ่มระบบ](docs/th/concepts/spring-profiles.md) |
+| 165 | [Servlet filters and request context](docs/en/concepts/servlet-filters.md) | [Servlet Filter และบริบทของคำขอ](docs/th/concepts/servlet-filters.md) |
+| 166 | [Security filter ordering](docs/en/concepts/security-filter-chain.md) | [ลำดับ Filter ใน Spring Security](docs/th/concepts/security-filter-chain.md) |
+| 167 | [Spring MVC request mapping](docs/en/concepts/spring-mvc.md) | [การจับคู่คำขอใน Spring MVC](docs/th/concepts/spring-mvc.md) |
+| 168 | [Jakarta Bean Validation](docs/en/concepts/bean-validation.md) | [การตรวจข้อมูลด้วย Jakarta Bean Validation](docs/th/concepts/bean-validation.md) |
+| 169 | [Controller advice and exception handling](docs/en/concepts/exception-handling.md) | [Controller Advice และการจัดการข้อยกเว้น](docs/th/concepts/exception-handling.md) |
+| 170 | [Aspect-oriented programming with Spring AOP](docs/en/concepts/spring-aop.md) | [การแยกงานส่วนกลางด้วย Spring AOP](docs/th/concepts/spring-aop.md) |
+| 171 | [Spring proxies and self-invocation](docs/en/concepts/spring-proxies.md) | [Spring Proxy และการเรียกเมธอดในคลาสเดียวกัน](docs/th/concepts/spring-proxies.md) |
+| 172 | [Transaction propagation](docs/en/concepts/transaction-propagation.md) | [การใช้ธุรกรรมร่วมกันด้วย Transaction Propagation](docs/th/concepts/transaction-propagation.md) |
+| 173 | [Rollback rules and failed logins](docs/en/concepts/transaction-rollback.md) | [กฎ Rollback เมื่อเข้าสู่ระบบไม่สำเร็จ](docs/th/concepts/transaction-rollback.md) |
+| 174 | [Transaction completion callbacks](docs/en/concepts/transaction-callbacks.md) | [Callback เมื่อธุรกรรมสิ้นสุด](docs/th/concepts/transaction-callbacks.md) |
+| 175 | [Scheduled polling and worker coordination](docs/en/concepts/spring-scheduling.md) | [การตรวจงานตามเวลาและการประสาน Worker](docs/th/concepts/spring-scheduling.md) |
 
-Swagger UI (`dev` profile only): `http://localhost:8080/swagger-ui.html`
+</details>
 
-Prometheus metrics: `GET /actuator/prometheus` (unauthenticated — keep the backend port private). Custom meters: `wallet_transfers_completed_total`, `wallet_topups_completed_total`, `wallet_outbox_pending`, `wallet_outbox_oldest_pending_age_seconds`, `wallet_kafka_dlt_records_total`, `wallet_ratelimit_rejected_total`, `wallet_ratelimit_store_errors_total`, `wallet_reconciliation_mismatch_count`, `wallet_ledger_invariant_violations`, `wallet_reconciliation_last_run_seconds`, `wallet_ratelimit_circuit_state`, `wallet_ratelimit_fallback_decisions_total`. Probes: `/actuator/health/readiness` (DB), `/actuator/health/liveness`, `/actuator/health/dependencies` (DB + Redis). Alert rules (ledger mismatch / invariant violation, stale reconciliation, outbox lag, DLT records, backend down, 5xx rate, p95 latency) live in [`infra/prometheus/alerts.yml`](./infra/prometheus/alerts.yml); firing alerts are listed on the Grafana dashboard.
+<details>
+<summary>176–192 · Observability · การติดตามและวิเคราะห์ปัญหา</summary>
 
----
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 176 | [Micrometer counters and summaries](docs/en/concepts/micrometer.md) | [Counter และ DistributionSummary ใน Micrometer](docs/th/concepts/micrometer.md) |
+| 177 | [Gauges and freshness](docs/en/concepts/metric-gauges.md) | [Gauge และความสดใหม่ของข้อมูล](docs/th/concepts/metric-gauges.md) |
+| 178 | [Prometheus target discovery](docs/en/concepts/prometheus-discovery.md) | [การค้นหาเป้าหมายของ Prometheus](docs/th/concepts/prometheus-discovery.md) |
+| 179 | [Infrastructure exporters](docs/en/concepts/prometheus-exporters.md) | [Exporter สำหรับระบบโครงสร้างพื้นฐาน](docs/th/concepts/prometheus-exporters.md) |
+| 180 | [HTTP histograms and p95 latency](docs/en/concepts/http-histograms.md) | [Histogram และเวลา HTTP ที่เปอร์เซ็นไทล์ 95](docs/th/concepts/http-histograms.md) |
+| 181 | [Structured logging with ECS](docs/en/concepts/structured-logging.md) | [การเขียน Log แบบมีโครงสร้างด้วย ECS](docs/th/concepts/structured-logging.md) |
+| 182 | [LogQL and label selection](docs/en/concepts/logql.md) | [LogQL และการเลือก Label](docs/th/concepts/logql.md) |
+| 183 | [Log filtering and retention](docs/en/concepts/log-retention.md) | [การกรองและกำหนดอายุ Log](docs/th/concepts/log-retention.md) |
+| 184 | [Request IDs and trace IDs](docs/en/concepts/trace-correlation.md) | [ความสัมพันธ์ระหว่าง Request ID กับ Trace ID](docs/th/concepts/trace-correlation.md) |
+| 185 | [Trace sampling and OTLP export](docs/en/concepts/trace-export.md) | [การสุ่มเก็บ Trace และส่งออกผ่าน OTLP](docs/th/concepts/trace-export.md) |
+| 186 | [Distributed tracing across the outbox and Kafka](docs/en/concepts/trace-propagation.md) | [การส่งต่อ Trace ผ่าน Outbox และ Kafka](docs/th/concepts/trace-propagation.md) |
+| 187 | [PromQL and recording rules](docs/en/concepts/prometheus-recording-rules.md) | [PromQL และ Recording Rules](docs/th/concepts/prometheus-recording-rules.md) |
+| 188 | [Transfer service level objectives](docs/en/concepts/transfer-slos.md) | [เป้าหมายระดับบริการของการโอนเงิน](docs/th/concepts/transfer-slos.md) |
+| 189 | [Error budgets and remaining allowance](docs/en/concepts/error-budgets.md) | [Error Budget และโควตาความผิดพลาดที่เหลือ](docs/th/concepts/error-budgets.md) |
+| 190 | [Multi-window burn rate alerts](docs/en/concepts/burn-rate.md) | [การแจ้งเตือนอัตราการใช้ Error Budget หลายช่วงเวลา](docs/th/concepts/burn-rate.md) |
+| 191 | [Alert inhibition and notification routing](docs/en/concepts/alert-inhibition.md) | [การระงับและจัดเส้นทางแจ้งเตือน](docs/th/concepts/alert-inhibition.md) |
+| 192 | [Alert runbooks and coverage checks](docs/en/concepts/alert-runbooks.md) | [คู่มือรับมือการแจ้งเตือนและการตรวจความครบถ้วน](docs/th/concepts/alert-runbooks.md) |
 
-## Quick Start (Local Development with Demo Data)
+</details>
 
-Three commands, each in its own terminal. Demo data is seeded automatically by the `dev` profile; no extra command and no `.env` file are needed.
+<details>
+<summary>193–208 · Kafka and events · Kafka และการส่งเหตุการณ์</summary>
 
-### 0. One-time setup
-- Start **Docker Desktop** and leave it running.
-- Install frontend dependencies:
-  ```powershell
-  cd frontend; npm.cmd install
-  ```
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 193 | [Event-driven architecture](docs/en/concepts/event-driven-architecture.md) | [สถาปัตยกรรมที่ขับเคลื่อนด้วยเหตุการณ์](docs/th/concepts/event-driven-architecture.md) |
+| 194 | [Kafka consumer groups](docs/en/concepts/kafka-consumer-groups.md) | [การแบ่งงานด้วย Kafka Consumer Group](docs/th/concepts/kafka-consumer-groups.md) |
+| 195 | [Record keys, event IDs and offsets](docs/en/concepts/kafka-event-identity.md) | [คีย์ของข้อความ รหัสเหตุการณ์ และ Offset](docs/th/concepts/kafka-event-identity.md) |
+| 196 | [Event schema evolution](docs/en/concepts/event-schema-evolution.md) | [การเปลี่ยน Schema ของเหตุการณ์](docs/th/concepts/event-schema-evolution.md) |
+| 197 | [Event ordering across topics](docs/en/concepts/event-ordering.md) | [ลำดับเหตุการณ์ข้าม Topic](docs/th/concepts/event-ordering.md) |
+| 198 | [At-least-once delivery and partial failures](docs/en/concepts/at-least-once.md) | [การส่งอย่างน้อยหนึ่งครั้งและความล้มเหลวบางส่วน](docs/th/concepts/at-least-once.md) |
+| 199 | [Eventual consistency and reporting](docs/en/concepts/eventual-consistency.md) | [ความสอดคล้องของรายงานเมื่อประมวลผลครบ](docs/th/concepts/eventual-consistency.md) |
+| 200 | [Change data capture with Debezium](docs/en/concepts/change-data-capture.md) | [การจับการเปลี่ยนแปลงข้อมูลด้วย Debezium](docs/th/concepts/change-data-capture.md) |
+| 201 | [Outbox publication filters](docs/en/concepts/outbox-routing.md) | [เงื่อนไขการเผยแพร่เหตุการณ์จาก Outbox](docs/th/concepts/outbox-routing.md) |
+| 202 | [Logical replication slots and WAL lag](docs/en/concepts/replication-slots.md) | [Logical Replication Slot และ WAL ที่ค้าง](docs/th/concepts/replication-slots.md) |
+| 203 | [Kafka Connect and source offsets](docs/en/concepts/kafka-connect.md) | [Kafka Connect และตำแหน่งการอ่านต้นทาง](docs/th/concepts/kafka-connect.md) |
+| 204 | [Debezium outbox event routing](docs/en/concepts/debezium-event-router.md) | [การจัดเส้นทางเหตุการณ์ด้วย Debezium](docs/th/concepts/debezium-event-router.md) |
+| 205 | [Listener retries and fixed backoff](docs/en/concepts/kafka-retries.md) | [การลองใหม่ของ Listener และการเว้นช่วงคงที่](docs/th/concepts/kafka-retries.md) |
+| 206 | [Dead-letter topics and isolation](docs/en/concepts/dead-letter-topics.md) | [การแยกข้อความที่ประมวลผลไม่ได้ด้วย Dead Letter Topic](docs/th/concepts/dead-letter-topics.md) |
+| 207 | [Dead-letter inspection and replay](docs/en/concepts/dead-letter-replay.md) | [การตรวจสอบและส่งข้อความจาก Dead Letter Topic ซ้ำ](docs/th/concepts/dead-letter-replay.md) |
+| 208 | [Kafka consumer lag](docs/en/concepts/consumer-lag.md) | [การติดตามงานค้างของ Kafka Consumer](docs/th/concepts/consumer-lag.md) |
 
-### 1. Terminal 1 — PostgreSQL 18, Kafka (KRaft) & Redis in Docker
-```powershell
-docker compose up -d --wait
-```
-`--wait` returns once every container is healthy; the containers keep running in the background.
-- PostgreSQL 18: `localhost:5439` (DB `wallet`, user `wallet`, password `wallet`)
-- Apache Kafka: `localhost:9092`
-- Redis: `localhost:6379`
+</details>
 
-### 2. Terminal 2 — Backend (`dev` profile seeds the demo data)
-```powershell
-cd backend; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
-```
-*(Linux/macOS: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`)*
+<details>
+<summary>209–222 · Redis and caching · Redis และการจัดการ cache</summary>
 
-Wait for `Started ...Application` on port `8080`. On startup Flyway creates the schema, then `DevDataSeeder` inserts the demo users and transactions (`wallet.seed.enabled: true`, `transfer-count: 450` in `application-dev.yml`). It seeds only once: if `alice@wallet.demo` already exists it is skipped, so restarts never duplicate data. The `dev` profile also supplies dev-only `JWT_SECRET`, `TOTP_ENCRYPTION_KEY` and `PAYMENT_WEBHOOK_SECRET` values. Swagger UI: `http://localhost:8080/swagger-ui.html`.
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 209 | [Redis in the two services](docs/en/concepts/redis-roles.md) | [บทบาทของ Redis ในสองบริการ](docs/th/concepts/redis-roles.md) |
+| 210 | [Redis keys and wallet isolation](docs/en/concepts/redis-keys.md) | [การออกแบบคีย์ Redis และแยกข้อมูลกระเป๋า](docs/th/concepts/redis-keys.md) |
+| 211 | [Cache-aside reads](docs/en/concepts/cache-aside.md) | [การอ่านข้อมูลแบบ Cache-Aside](docs/th/concepts/cache-aside.md) |
+| 212 | [Time to live and expiration](docs/en/concepts/cache-ttl.md) | [อายุของข้อมูลในแคชและ TTL](docs/th/concepts/cache-ttl.md) |
+| 213 | [Cache stampede risk](docs/en/concepts/cache-stampede.md) | [ความเสี่ยงจาก Cache Stampede](docs/th/concepts/cache-stampede.md) |
+| 214 | [Bulk eviction after a restore](docs/en/concepts/cache-eviction.md) | [การล้างแคชรายงานหลังการกู้คืนข้อมูล](docs/th/concepts/cache-eviction.md) |
+| 215 | [Cached object compatibility](docs/en/concepts/cache-serialization.md) | [ความเข้ากันได้ของออบเจ็กต์ในแคช](docs/th/concepts/cache-serialization.md) |
+| 216 | [Distributed request budgets](docs/en/concepts/distributed-rate-limiting.md) | [การใช้โควตาคำขอร่วมกันหลายอินสแตนซ์](docs/th/concepts/distributed-rate-limiting.md) |
+| 217 | [Atomic Lua scripts and bucket expiry](docs/en/concepts/redis-lua.md) | [การใช้ Lua แบบอะตอมมิกและอายุของ Bucket](docs/th/concepts/redis-lua.md) |
+| 218 | [Per-instance fallback during a Redis outage](docs/en/concepts/rate-limit-fallback.md) | [การจำกัดคำขอเฉพาะอินสแตนซ์เมื่อ Redis ล่ม](docs/th/concepts/rate-limit-fallback.md) |
+| 219 | [Notification request limits](docs/en/concepts/notification-limits.md) | [การจำกัดคำขอในบริการแจ้งเตือน](docs/th/concepts/notification-limits.md) |
+| 220 | [After-commit broadcasting and duplicate suppression](docs/en/concepts/pubsub-delivery.md) | [การกระจายข้อความหลัง Commit และการป้องกันข้อมูลซ้ำ](docs/th/concepts/pubsub-delivery.md) |
+| 221 | [Pub/Sub reconnects and missed updates](docs/en/concepts/pubsub-recovery.md) | [การเชื่อมต่อ Pub/Sub ใหม่และข้อความที่พลาด](docs/th/concepts/pubsub-recovery.md) |
+| 222 | [Redis memory pressure and eviction](docs/en/concepts/redis-monitoring.md) | [การเฝ้าระวังหน่วยความจำ Redis และการนำคีย์ออก](docs/th/concepts/redis-monitoring.md) |
 
-### 3. Terminal 3 — Frontend
-```powershell
-cd frontend; npm.cmd start
-```
-Open `http://localhost:4200` (proxies `/api/**` to `http://localhost:8080`) and sign in with a demo account, password **`DemoPass123!`**:
-
-| Email | Role |
-|---|---|
-| `alice@wallet.demo` | `USER` |
-| `bob@wallet.demo` | `USER` |
-| `charlie@wallet.demo` | `USER` |
-| `admin@wallet.demo` | `ADMIN` (opens `/admin`) |
-
-More about the seeded data: [Dev Mock Data](#dev-mock-data-auto-seeded-in-dev-profile).
-
-### Stop / reset
-- Stop: `Ctrl+C` in terminals 2 and 3, then `docker compose down` (database data stays in the `postgres_data` volume).
-- Fresh demo data: stop the backend, run `docker compose down -v` (**deletes all database data**), then start again from step 1.
-
-### Shortcut: one command (`scripts/start-dev.ps1`)
-Runs steps 0–3 above for you (Windows PowerShell):
-```powershell
-.\scripts\start-dev.ps1
-```
-What it does:
-1. Checks that Docker is running.
-2. Runs `npm install` in `frontend/` when `node_modules` is missing.
-3. Runs `docker compose up -d --wait`. If another stack already owns port `6379`, it publishes `digital-wallet-redis` on a free port (`6380`–`6399`), like `verify-all.ps1`.
-4. Opens two PowerShell windows: **backend** (`dev` profile, with `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds` to avoid Java's "Unable to establish loopback connection" on Windows) and **frontend** (`npm start`). A service whose port (`8080` / `4200`) is already in use is not started again.
-5. Waits for both ports, prints the URLs and demo logins, and opens `http://localhost:4200`.
-
-Options: `-NoBrowser` (do not open the browser), `-TimeoutSeconds 600` (wait longer; the first backend build can take a few minutes, default `300`).
-
-Stop the same way as above: `Ctrl+C` in the two windows, then `docker compose down`. The script never deletes data.
-
-> The containerized stack below (`--profile app`) does **not** use the `dev` profile, so it starts with an empty database and no demo accounts.
-
-### Alternative: whole stack in containers + Observability (Prometheus & Grafana)
-```bash
-cp .env.example .env   # then set JWT_SECRET, TOTP_ENCRYPTION_KEY, and PAYMENT_WEBHOOK_SECRET
-docker compose --profile app up -d --build
-docker compose --profile observability up -d   # Prometheus :9091, Grafana :3006 (admin/admin)
-```
-Open `http://localhost:8088` (served via hardened Nginx with CSP/security headers). Runs without the `dev` profile, so no demo data is seeded. The containerized backend uses Redis (`:6379`, override the host port with `REDIS_HOST_PORT` if another stack owns it) for rate limits.
-
-### Load & Concurrency Benchmark (k6)
-See [k6/README.md](./k6/README.md) to run opposite-direction concurrent transfers, idempotency replays, and automatic post-load ledger reconciliation. Latest local run ([k6/RESULTS.md](./k6/RESULTS.md)):
-
-| Metric | Result |
-|---|---|
-| Iterations / HTTP requests | 2,972 / 9,167 in ~54 s (10 VUs opposite-direction + 2 VUs replay) |
-| Deadlocks | **0** (threshold `count==0`) |
-| Transfer latency | p95 **122 ms** (threshold < 750 ms), HTTP p95 104.6 ms |
-| Idempotent replays with identical `transferId` | 245 / 245 |
-| Post-load reconciliation | 0 wallet mismatches, transfer / reversal pairs balanced |
-
-### Configuration
-| Env var | Default | Notes |
-|---|---|---|
-| `JWT_SECRET` | none (required) | >= 32 bytes; the `dev` profile supplies a dev-only value |
-| `TOTP_ENCRYPTION_KEY` | none (required) | base64 of 32 bytes; encrypts stored 2FA secrets. Keep it stable |
-| `PAYMENT_WEBHOOK_SECRET` | none (required) | >= 32 bytes; HMAC-SHA256 secret for payment gateway webhooks (`dev` supplies a dev-only value) |
-| `RATE_LIMIT_ENABLED` | `true` | |
-| `RATE_LIMIT_STORE` | `memory` | `redis` for several instances (`REDIS_HOST`, `REDIS_PORT`, `REDIS_HEALTH_ENABLED`) |
-| `TRANSFER_DAILY_LIMIT` | `50000.00` | per wallet per `Asia/Bangkok` day; admins can override per wallet |
-| `TRANSFER_OTP_REQUIRED` | `true` | User-initiated transfers require TOTP for enrolled users or a mock email challenge bound to recipient and amount. |
-| `MFA_STEP_UP_AMOUNT` | `10000.00` | When `TRANSFER_OTP_REQUIRED=false`, enrolled users still need a code at or above this amount. |
-| `LOGIN_MAX_FAILED_ATTEMPTS` / `LOGIN_LOCK_DURATION` | `5` / `PT15M` | account lockout |
-| `RECONCILIATION_ENABLED` | `true` | ledger vs balance check every 15 min |
-| `SCHEDULED_TRANSFERS_ENABLED` | `true` | poller every 30 s |
-| `OUTBOX_RETENTION_DAYS` | `7` | published outbox rows older than this are deleted nightly |
-| `EXPIRED_DATA_CLEANUP_ENABLED` | `true` | nightly purge of expired OTP / MFA challenges and old mock emails |
-| `CHALLENGE_CLEANUP_GRACE` / `MOCK_EMAIL_RETENTION` | `PT24H` / `P30D` | how long expired challenges / mock emails are kept |
-| `REDIS_HOST_PORT` | `6379` | host port of the compose Redis (change if another stack owns 6379) |
-| `DB_CONNECTION_TIMEOUT_MS` | `3000` | Hikari: fail fast (503) when no connection is available |
-| `DB_STATEMENT_TIMEOUT` / `DB_LOCK_TIMEOUT` | `30s` / `5s` | per-connection Postgres guards (503 `DATABASE_BUSY`) |
-| `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | login/register budget per IP (E2E stacks raise it) |
-| `RATE_LIMIT_REDIS_FAILURE_THRESHOLD` / `RATE_LIMIT_REDIS_OPEN_DURATION` | `3` / `PT30S` | Redis limiter circuit breaker |
-
----
-
-## Dev Mock Data (Auto-Seeded in `dev` Profile)
-On first boot with `dev` profile (`wallet.seed.enabled=true`), `DevDataSeeder` seeds deterministic, idempotent mock data: **20 users, 100 top-ups, 450 transfers across 30 days (1,000 ledger entries), 550 audit logs, and 353 daily summary rows**.
-
-- Primary demo accounts (password: **`DemoPass123!`**):
-  - `alice@wallet.demo` (~199 ledger rows / 20 pages)
-  - `bob@wallet.demo` (~214 ledger rows / 22 pages)
-  - `charlie@wallet.demo`
-  - `admin@wallet.demo` (role `ADMIN`)
-- To wipe the Docker volume and re-seed fresh:
-  ```bash
-  docker compose down -v
-  docker compose up -d --wait
-  ```
-
----
-
-## Verification & Testing
-
-### Everything at once (same gates as CI, no push needed)
-```powershell
-.\scripts\verify-all.ps1            # infra checks, backend verify + PIT, frontend checks, Docker E2E
-.\scripts\verify-all.ps1 -SkipE2E   # faster loop; see the script header for all switches
-```
-
-### Backend (Spotless, Checkstyle, ArchUnit, Testcontainers PG18 + Kafka, JaCoCo)
-```bash
-cd backend
-./mvnw spotless:check checkstyle:check verify
-./mvnw -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage   # PIT, report in target/pit-reports
-```
-`verify` includes `OpenApiContractSnapshotTest`: the generated OpenAPI document must equal [docs/openapi.json](./docs/openapi.json), and the failure message lists breaking vs additive changes. After an intended API change: `./mvnw test -Dtest=OpenApiContractSnapshotTest -Dopenapi.snapshot.update=true`, then `npm run api:generate` in `frontend/`.
-On Windows, if Kafka-backed tests fail with `Unable to establish loopback connection`, set `$env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'` (create the folder first). PIT additionally needs a short temp path (`-Djava.io.tmpdir=C:\tmp\pit` and `TEMP`/`TMP`); `verify-all.ps1` sets both.
-
-### Frontend (ESLint, Prettier, Vitest, Production Build, Playwright E2E)
-```bash
-cd frontend
-npm run lint
-npm run format:check
-npm run api:check   # generated OpenAPI types up to date + hand-written models compatible
-npm test -- --watch=false
-npm run build
-npm run e2e   # requires Docker + Backend (:8080) + Frontend (:4200) running; includes axe WCAG 2.1 AA checks
-```
-Set `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` (e.g. the dev seeder's `admin@wallet.demo`) to include the admin backoffice in the accessibility run.
-
----
-
-## Multi-Agent & Progress Tracking
-- Canonical agent rules: [AGENTS.md](./AGENTS.md) ([CLAUDE.md](./CLAUDE.md), [GEMINI.md](./GEMINI.md))
-- Detailed build progress & commit log: [PROGRESS.md](./PROGRESS.md)
+</details>

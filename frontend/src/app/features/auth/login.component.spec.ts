@@ -11,6 +11,7 @@ describe('LoginComponent', () => {
     login: ReturnType<typeof vi.fn>;
     loginMfa: ReturnType<typeof vi.fn>;
     isAdmin: ReturnType<typeof vi.fn>;
+    signOutNotice: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -18,6 +19,7 @@ describe('LoginComponent', () => {
       login: vi.fn(() => of({ mfaRequired: true, challengeToken: 'challenge-1', expiresIn: 300 })),
       loginMfa: vi.fn(() => of({})),
       isAdmin: vi.fn(() => false),
+      signOutNotice: vi.fn(() => null),
     };
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -54,6 +56,13 @@ describe('LoginComponent', () => {
 
     expect(auth.loginMfa).toHaveBeenCalledWith('challenge-1', '123456');
     expect(navigate).toHaveBeenCalledWith(['/dashboard']);
+  });
+
+  it('says why the user was signed out', () => {
+    auth.signOutNotice.mockReturnValue('idle');
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('no activity');
   });
 
   it('returns to the password step when the challenge expired', () => {

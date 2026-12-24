@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../auth/auth.service';
 import { NotificationStreamService } from './notification-stream.service';
@@ -20,19 +21,26 @@ function sseResponse(...chunks: string[]): Response {
 
 describe('NotificationStreamService', () => {
   const token = signal<string | null>('access-1');
+  const signedIn = signal(true);
+  const refresh = vi.fn(() => {
+    token.set('renewed');
+    return of({ accessToken: 'renewed' });
+  });
   let fetchMock: ReturnType<typeof vi.fn>;
   let stream: NotificationStreamService;
 
   beforeEach(() => {
     vi.useFakeTimers();
     token.set('access-1');
+    signedIn.set(true);
+    refresh.mockClear();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     TestBed.configureTestingModule({
       providers: [
         {
           provide: AuthService,
-          useValue: { accessToken: token, isAuthenticated: () => token() !== null },
+          useValue: { accessToken: token, isAuthenticated: signedIn, refresh },
         },
       ],
     });
@@ -98,6 +106,24 @@ describe('NotificationStreamService', () => {
     expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer access-2');
   });
 
+  it('gets a token first after a page reload', async () => {
+    token.set(null);
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+    stream.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer renewed');
+  });
+
+  it('renews an expired token before it reconnects', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
+      .mockReturnValue(new Promise(() => undefined));
+    stream.connect();
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer renewed');
+  });
+
   it('aborts the request and cancels the reconnect on disconnect', async () => {
     fetchMock.mockResolvedValueOnce(sseResponse());
     stream.connect();
@@ -111,7 +137,7 @@ describe('NotificationStreamService', () => {
   });
 
   it('does not open or retry a stream without a session', async () => {
-    token.set(null);
+    signedIn.set(false);
     stream.connect();
     await vi.advanceTimersByTimeAsync(RECONNECT_MS);
     expect(fetchMock).not.toHaveBeenCalled();

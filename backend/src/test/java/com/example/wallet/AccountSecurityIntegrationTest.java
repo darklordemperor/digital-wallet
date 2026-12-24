@@ -1,5 +1,7 @@
 package com.example.wallet;
 
+import static com.example.wallet.AuthTestCookies.refreshToken;
+import static com.example.wallet.AuthTestCookies.withRefreshToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -59,12 +61,12 @@ class AccountSecurityIntegrationTest {
 
         // Once the lock has expired the account works again and the counter is cleared.
         jdbcClient
-                .sql("UPDATE users SET locked_until = NOW() - INTERVAL '1 second' WHERE id = :id")
+                .sql("UPDATE identity.users SET locked_until = NOW() - INTERVAL '1 second' WHERE id = :id")
                 .param("id", userId)
                 .update();
         login(email, PASSWORD).andExpect(status().isOk());
         assertThat(jdbcClient
-                        .sql("SELECT failed_login_count FROM users WHERE id = :id")
+                        .sql("SELECT failed_login_count FROM identity.users WHERE id = :id")
                         .param("id", userId)
                         .query(Integer.class)
                         .single())
@@ -100,12 +102,12 @@ class AccountSecurityIntegrationTest {
         JsonNode session = register(email);
         UUID userId = userId(session);
         String accessToken = session.get("accessToken").asText();
-        String refreshToken = session.get("refreshToken").asText();
+        String refreshToken = refreshToken(login(email, PASSWORD).andReturn().getResponse());
         String newPassword = "AnotherStrongPass456!";
 
         changePassword(accessToken, PASSWORD, newPassword).andExpect(status().isNoContent());
 
-        mockMvc.perform(json(post("/api/v1/auth/refresh"), "{\"refreshToken\":\"" + refreshToken + "\"}"))
+        mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), refreshToken))
                 .andExpect(status().isUnauthorized());
         login(email, PASSWORD).andExpect(status().isUnauthorized());
         login(email, newPassword).andExpect(status().isOk());
@@ -163,7 +165,7 @@ class AccountSecurityIntegrationTest {
 
     private int countAudit(UUID userId, String action) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id AND action = :action")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id AND action = :action")
                 .param("id", userId)
                 .param("action", action)
                 .query(Integer.class)

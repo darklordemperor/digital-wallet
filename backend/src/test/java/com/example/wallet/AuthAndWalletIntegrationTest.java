@@ -1,5 +1,7 @@
 package com.example.wallet;
 
+import static com.example.wallet.AuthTestCookies.refreshToken;
+import static com.example.wallet.AuthTestCookies.withRefreshToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -51,7 +53,7 @@ class AuthAndWalletIntegrationTest {
                         .content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.user.email").value(email))
                 .andExpect(jsonPath("$.user.fullName").value("Alice Smith"))
@@ -63,7 +65,8 @@ class AuthAndWalletIntegrationTest {
         UUID userId = UUID.fromString(json.get("user").get("id").asText());
 
         Integer auditCount = jdbcClient
-                .sql("SELECT COUNT(*) FROM audit_logs WHERE actor_user_id = :userId AND action = 'USER_REGISTERED'")
+                .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE actor_user_id = :userId"
+                        + " AND action = 'USER_REGISTERED'")
                 .param("userId", userId)
                 .query(Integer.class)
                 .single();
@@ -138,42 +141,40 @@ class AuthAndWalletIntegrationTest {
                         .content(validLoginBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andReturn();
 
-        String firstRefreshToken = objectMapper
-                .readTree(loginResult.getResponse().getContentAsString())
-                .get("refreshToken")
-                .asText();
+        String firstRefreshToken = refreshToken(loginResult.getResponse());
 
         // Refresh rotates token -> 200
-        String refreshBody = """
-                {
-                  "refreshToken": "%s"
-                }
-                """.formatted(firstRefreshToken);
-
-        MvcResult refreshResult = mockMvc.perform(post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(refreshBody))
+        MvcResult refreshResult = mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstRefreshToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andReturn();
+        assertThat(refreshToken(refreshResult.getResponse())).isNotEqualTo(firstRefreshToken);
 
-        String rotatedRefreshToken = objectMapper
-                .readTree(refreshResult.getResponse().getContentAsString())
-                .get("refreshToken")
-                .asText();
-        assertThat(rotatedRefreshToken).isNotEqualTo(firstRefreshToken);
-
-        // Reusing revoked refresh token -> 401 ProblemDetail
-        mockMvc.perform(post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(refreshBody))
+        // Reusing a refresh token rotated a while ago -> 401 ProblemDetail
+        jdbcClient
+                .sql("UPDATE identity.refresh_tokens SET revoked_at = revoked_at - INTERVAL '1 minute'"
+                        + " WHERE revoked_at IS NOT NULL AND user_id ="
+                        + " (SELECT id FROM identity.users WHERE email = :email)")
+                .param("email", email)
+                .update();
+        mockMvc.perform(withRefreshToken(post("/api/v1/auth/refresh"), firstRefreshToken))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));
+    }
+
+    @Test
+    void otherServicesShouldGetThePublicKeyOnly() throws Exception {
+        mockMvc.perform(get("/.well-known/jwks.json"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keys.length()").value(1))
+                .andExpect(jsonPath("$.keys[0].kty").value("RSA"))
+                .andExpect(jsonPath("$.keys[0].n").isNotEmpty())
+                .andExpect(jsonPath("$.keys[0].d").doesNotExist());
     }
 
     @Test

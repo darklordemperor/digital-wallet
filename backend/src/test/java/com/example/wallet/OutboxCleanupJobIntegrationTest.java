@@ -42,7 +42,7 @@ class OutboxCleanupJobIntegrationTest {
     private UUID insertEvent(OffsetDateTime createdAt, OffsetDateTime publishedAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO outbox_events
+                        INSERT INTO shared.outbox_events
                             (aggregate_type, aggregate_id, event_type, payload, created_at, published_at)
                         VALUES ('Test', :aggregateId, 'test.outbox.cleanup', CAST('{}' AS jsonb),
                                 :createdAt, :publishedAt)
@@ -57,7 +57,7 @@ class OutboxCleanupJobIntegrationTest {
 
     private boolean exists(UUID id) {
         return jdbcClient
-                        .sql("SELECT COUNT(*) FROM outbox_events WHERE id = :id")
+                        .sql("SELECT COUNT(*) FROM shared.outbox_events WHERE id = :id")
                         .param("id", id)
                         .query(Long.class)
                         .single()

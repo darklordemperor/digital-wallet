@@ -1,6 +1,6 @@
 package com.example.wallet.config;
 
-import com.example.wallet.adapter.in.web.ApiErrorCode;
+import com.example.wallet.config.web.ApiErrorCode;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;

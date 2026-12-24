@@ -1,0 +1,6 @@
+# Only with docker-compose.replica.yml.
+scrape_configs:
+  - job_name: wallet-postgres-replica
+    static_configs:
+      - targets: ["postgres-replica-exporter:9187"]
+        labels: {server: wallet-replica}

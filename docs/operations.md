@@ -1,0 +1,137 @@
+# Operations: what to try, and what to learn from it
+
+Every part below is optional and has its own Compose file or script. The numbers come from one computer (12 CPUs, Docker
+Desktop) on 2026-12-24, with six clients sending transfers without a pause. "Lost" means: the client got `201`, and the
+transfer is not in the database afterwards.
+
+## Dead letters
+
+After three failed attempts a consumer moves an event to `<topic>.DLT` and goes on with the next one.
+
+```powershell
+.\scripts\dead-letters.ps1                                                     # what is waiting, and why
+.\scripts\dead-letters.ps1 -Action Replay -Topic wallet.notification.requested # after the cause is fixed
+.\scripts\dead-letters.ps1 -Action Skip                                        # never again
+```
+
+A replay sends an event to its topic once, even if several groups failed. The groups that had handled it recognise the
+event id. Contents are never shown, because they can be personal. Try it: rename the table
+`notification.notifications` for ten seconds and make a transfer.
+
+## Backups that are proven
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.backup.yml up -d --wait
+docker compose -f docker-compose.yml -f docker-compose.backup.yml logs backup
+```
+
+Every six hours both databases are saved, restored into a separate PostgreSQL inside the backup container, and checked:
+every balance must match its ledger. Only then does the file get its name. A backup of a database with one wrong balance
+was refused in the test. The alert `BackupTooOld` counts only proven backups, so it also notices a job that runs but
+saves nothing useful.
+
+A backup every six hours can lose six hours. `docker-compose.pitr.yml` brings that down to about a minute, the second
+server below to nothing.
+
+## A second PostgreSQL server
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.replica.yml --profile app up -d --build
+.\scripts\postgres-replica.ps1                    # who is the primary, how far is the follower behind
+.\scripts\postgres-replica.ps1 -Action Failover   # the follower takes over
+.\scripts\postgres-replica.ps1 -Action Rejoin     # the old primary becomes the follower
+```
+
+The follower replays the log of the primary. The backend knows both addresses and uses the one that accepts writes.
+
+| What happened | No transfer for | Lost |
+|---|---|---|
+| Planned: primary stopped, then failover | 2.5 s | 0 of 1,524 |
+| Primary killed, asynchronous | 5.5 s | 0 of 1,054 |
+| Primary killed, synchronous | 6.8 s | 0 of 1,276 |
+| Network to the follower gone for 2 s, then primary killed, asynchronous | 11.9 s | **158 of 1,110** |
+| The same, synchronous (`-Action Sync`) | 7.7 s and 9.3 s | 0 of 1,717 and 0 of 994 |
+
+The times include the seconds until somebody runs the script, here about one. The lesson is in the fourth line:
+asynchronous copies are almost always complete, but not when the network and the primary fail together. Synchronous ones
+are, and in return no payment is possible while the follower is away.
+
+- **Two primaries** are the real danger: both would accept different payments. So a server that finds the other one as
+  primary does not start, and `Failover` stops the old one first.
+- **Why no automatic failover?** With two servers, neither can tell a dead partner from a broken network. That needs a
+  third voter; Patroni and the Kubernetes operators bring one.
+- **Rejoin** uses `pg_rewind`, which copies only what differs. It needs the log since the last common checkpoint. If that
+  is gone, `-Copy` copies everything.
+
+## Monthly partitions
+
+`ledger_entries` and `audit_logs` only grow. Migration `V25` splits them by month (UTC). `PartitionJob` creates the
+next three months in advance; a row without a month goes to the default partition and raises `PartitionMissing`.
+
+```sql
+SELECT relid, pg_size_pretty(pg_total_relation_size(relid)) FROM pg_partition_tree('ledger.ledger_entries') WHERE isleaf;
+EXPLAIN SELECT sum(amount) FROM ledger.ledger_entries WHERE created_at >= '2026-12-01Z' AND created_at < '2027-01-01Z';
+```
+
+A query with a time range opens only its months. One without a time (all entries of a wallet) opens all of them, so do
+not partition a table that is mostly read that way. The price is the unique constraint: it has to contain `created_at`,
+so the database no longer refuses a second row with the same place in the audit chain. The verification of the chain
+counts the rows instead.
+
+`V25` copies both tables while they are locked. That is fine here. A large table is attached as one old partition
+instead.
+
+## Debezium instead of the outbox publisher
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.cdc.yml --profile app up -d --build
+```
+
+Debezium reads new outbox rows from PostgreSQL's log and sends the same messages to the same topics.
+
+| | Application (default) | Debezium |
+|---|---|---|
+| From writing an event to a consumer having handled it, median | 37 ms | 93 to 99 ms |
+| 95% within | 66 ms | 142 to 157 ms |
+| More to run | nothing | Kafka Connect: about 575 MB of memory |
+| While it is down | events wait in the table | events wait, and PostgreSQL keeps its log until the disk is full |
+
+Changing from Debezium to the application under load: 8,070 events, each sent exactly once. Killing Debezium for eight
+seconds: nothing lost, 684 of 16,049 events sent twice and handled once.
+
+So here the application is the better choice: it wakes its publisher at once, while Debezium waits for the log. Debezium
+is worth it when several applications have an outbox, when the application may not be changed, or when other systems
+need the changes of ordinary tables.
+
+## Kubernetes
+
+```powershell
+go install sigs.k8s.io/kind@v0.33.0
+.\scripts\k8s.ps1 -Set SPRING_PROFILES_ACTIVE=dev   # http://localhost:8098, about two minutes
+kubectl --context kind-wallet -n wallet get pods -o wide --watch
+.\scripts\k8s.ps1 -Action Down
+```
+
+The manifests in `infra/k8s` explain each setting. Under load:
+
+| What happened | Failed requests | Lost |
+|---|---|---|
+| New version of all three applications | 0 of 6,967 | 0 |
+| A backend pod killed | 0 of 1,472 | 0 |
+| A node drained, with Kafka and Redis on it | 0 of 6,433 | 0 |
+
+- **`preStop`.** Kubernetes takes a pod out of the Service and stops it at the same moment. Waiting five seconds lets
+  every node hear about it first. Docker Compose has nothing like that: one of about 5,000 requests hit an instance in
+  the millisecond in which it closed, and got a `502`.
+- **Pods restart a few times at the first start**, because the databases are not ready. Nobody has to define an order.
+- **The disks of kind belong to one node.** After the drain, Kafka waited for its node to return, and the events waited in
+  the outbox. All were delivered afterwards. Cloud disks move to another node.
+- **`KAFKA_PORT`.** Kubernetes sets such variables for every Service, and the Kafka image reads them as settings. That is
+  why `enableServiceLinks` is off.
+- **NetworkPolicy.** The frontend cannot reach the database, although both are in the same cluster.
+
+## Locks on wallets
+
+A transfer locks both wallets with `FOR NO KEY UPDATE`. Two transfers of the same wallet still wait for each other. A row
+that only refers to the wallet (a risk alert, a daily summary) does not: its foreign key needs to know only that the
+wallet will not disappear. `WalletLockIntegrationTest` shows both. Measurements: [k6/RESULTS.md](../k6/RESULTS.md).

@@ -1,0 +1,16 @@
+rule_files: [cdc.rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'pg_replication_slots_active{slot_name="wallet_outbox"}'
+        values: '1x5 0x10'
+      - series: 'pg_replication_slots_active{slot_name="postgres_replica"}'
+        values: '0x15'
+    alert_rule_test:
+      - {eval_time: 5m, alertname: OutboxSlotInactive, exp_alerts: []}
+      - eval_time: 8m
+        alertname: OutboxSlotInactive
+        exp_alerts:
+          - exp_labels: {severity: critical, slot_name: wallet_outbox}
+            exp_annotations: {summary: "Debezium does not read the log: events wait, and PostgreSQL keeps its log until the disk is full"}

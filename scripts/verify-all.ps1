@@ -45,6 +45,7 @@ $ErrorActionPreference = 'Continue'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $results = New-Object System.Collections.Generic.List[object]
 $prometheusImage = 'prom/prometheus:v3.2.1'
+$alertmanagerImage = 'prom/alertmanager:v0.28.1'
 $trivyImage = 'aquasec/trivy:0.77.0'
 $actionlintImage = 'rhysd/actionlint:1.7.12'
 $zapImage = 'zaproxy/zap-stable:2.17.1'
@@ -160,13 +161,35 @@ if ($dockerNeeded) {
 
 if (-not $SkipInfra) {
     Invoke-Gate 'Infra: compose config' {
-        Invoke-Native docker @('compose', '--profile', 'app', '--profile', 'observability', 'config', '--quiet')
+        $ok = Invoke-Native docker @('compose', '--profile', 'app', '--profile', 'observability', 'config', '--quiet')
+        foreach ($overlay in 'monitoring', 'pitr', 'kafka-cluster', 'backup', 'replica', 'cdc') {
+            $ok = (Invoke-Native docker @('compose', '-f', 'docker-compose.yml', '-f', "docker-compose.$overlay.yml",
+                    '--profile', 'app', '--profile', 'observability', 'config', '--quiet')) -and $ok
+        }
+        $ok
     }
+    Invoke-Gate 'Infra: Kubernetes manifests' { Invoke-Native kubectl @('kustomize', 'infra/k8s', '-o', (New-TemporaryFile)) }
     Invoke-Gate 'Infra: promtool rules' {
         $mount = (Join-Path $repoRoot 'infra/prometheus') + ':/etc/prometheus'
-        Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
+        $ok = Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
             'check', 'config', '/etc/prometheus/prometheus.yml')
+        foreach ($test in Get-ChildItem (Join-Path $repoRoot 'infra/prometheus/*/*.test.yml')) {
+            $ok = (Invoke-Native docker @('run', '--rm', '-v', $mount, '--entrypoint', 'promtool', $prometheusImage,
+                    'test', 'rules', "/etc/prometheus/$($test.Directory.Name)/$($test.Name)")) -and $ok
+        }
+        $ok
     }
+    Invoke-Gate 'Infra: alert routing' {
+        $mount = (Join-Path $repoRoot 'infra/alertmanager') + ':/etc/alertmanager:ro'
+        $amtool = @('run', '--rm', '-v', $mount, '--entrypoint', 'amtool', $alertmanagerImage)
+        $config = '/etc/alertmanager/alertmanager.yml'
+        (Invoke-Native docker ($amtool + @('check-config', $config))) -and
+        (Invoke-Native docker ($amtool + @('config', 'routes', 'test', "--config.file=$config",
+            '--verify.receivers=inbox-critical', 'severity=critical'))) -and
+        (Invoke-Native docker ($amtool + @('config', 'routes', 'test', "--config.file=$config",
+            '--verify.receivers=inbox', 'severity=warning')))
+    }
+    Invoke-Gate 'Infra: runbook covers every alert' { Invoke-Native node @('scripts/check-runbook.mjs') }
     Invoke-Gate 'Infra: postgres/kafka/redis healthy' {
         Invoke-Native docker @('compose', 'up', '-d', '--wait', '--wait-timeout', '180', 'postgres', 'kafka', 'redis')
     }
@@ -188,6 +211,13 @@ if (-not $SkipBackend) {
         }
         Invoke-Gate 'Backend: verify (tests + ArchUnit + JaCoCo)' {
             Invoke-Native '.\mvnw.cmd' @('verify') $backend
+        }
+        $notification = Join-Path $repoRoot 'notification-service'
+        if ($Fix) {
+            Invoke-Gate 'Notification: spotless:apply' { Invoke-Native '.\mvnw.cmd' @('-q', 'spotless:apply') $notification }
+        }
+        Invoke-Gate 'Notification: verify (style + tests + JaCoCo)' {
+            Invoke-Native '.\mvnw.cmd' @('spotless:check', 'checkstyle:check', 'verify') $notification
         }
         if (-not $SkipMutation) {
             # PIT minions talk over a Unix domain socket created in java.io.tmpdir; the default %TEMP% path
@@ -233,12 +263,18 @@ if (-not $SkipE2E) {
     $envFile = Join-Path $repoRoot '.env'
     $generated = @()
     if (-not (Test-Path $envFile)) {
-        if (-not $env:JWT_SECRET) { $env:JWT_SECRET = New-RandomBase64 48; $generated += 'JWT_SECRET' }
+        if (-not $env:JWT_PRIVATE_KEY) {
+            $env:JWT_PRIVATE_KEY = [Convert]::ToBase64String((New-Object Security.Cryptography.RSACng 2048).Key.Export([Security.Cryptography.CngKeyBlobFormat]::Pkcs8PrivateBlob))
+            $generated += 'JWT_PRIVATE_KEY'
+        }
         if (-not $env:TOTP_ENCRYPTION_KEY) { $env:TOTP_ENCRYPTION_KEY = New-RandomBase64 32; $generated += 'TOTP_ENCRYPTION_KEY' }
+        if (-not $env:MESSAGE_ENCRYPTION_KEY) { $env:MESSAGE_ENCRYPTION_KEY = New-RandomBase64 32; $generated += 'MESSAGE_ENCRYPTION_KEY' }
         if (-not $env:PAYMENT_WEBHOOK_SECRET) { $env:PAYMENT_WEBHOOK_SECRET = New-RandomBase64 48; $generated += 'PAYMENT_WEBHOOK_SECRET' }
     }
     # The suite registers many users from one IP; rate limiting itself is covered by RateLimitIntegrationTest.
+    if (-not $env:NOTIFICATION_REPLICAS) { $env:NOTIFICATION_REPLICAS = '2'; $generated += 'NOTIFICATION_REPLICAS' }
     if (-not $env:RATE_LIMIT_AUTH_PER_MINUTE) { $env:RATE_LIMIT_AUTH_PER_MINUTE = '200'; $generated += 'RATE_LIMIT_AUTH_PER_MINUTE' }
+    if (-not $env:RATE_LIMIT_REFRESH_PER_MINUTE) { $env:RATE_LIMIT_REFRESH_PER_MINUTE = '600'; $generated += 'RATE_LIMIT_REFRESH_PER_MINUTE' }
     if ($generated.Count -gt 0) {
         Write-Host "Using ephemeral secrets for this run: $($generated -join ', ')" -ForegroundColor DarkGray
     }
@@ -264,7 +300,7 @@ if (-not $SkipE2E) {
     }
     if (-not $KeepStack) {
         # Stop only the app containers; never `down -v`, which would delete the dev Postgres volume.
-        Invoke-Native docker @('compose', '--profile', 'app', 'stop', 'backend', 'frontend') | Out-Null
+        Invoke-Native docker @('compose', '--profile', 'app', 'stop', 'backend', 'notification', 'frontend') | Out-Null
     }
     foreach ($name in $generated) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 }
@@ -278,11 +314,11 @@ if ($Security) {
     Invoke-Gate 'Security: Trivy repo (deps + secrets)' {
         Invoke-Native docker (@('run', '--rm', '-v', 'digital-wallet-trivy-cache:/root/.cache', '-v', "${repoRoot}:/src:ro",
             $trivyImage, 'fs', '--offline-scan') + $trivyCommon + @('--scanners', 'vuln,secret',
-            '--skip-dirs', '/src/frontend/node_modules,/src/backend/target,/src/frontend/dist,/src/backups', '/src'))
+            '--skip-dirs', '/src/frontend/node_modules,/src/backend/target,/src/notification-service/target,/src/frontend/dist,/src/backups', '/src'))
     }
     Invoke-Gate 'Security: Trivy images' {
         $ok = $true
-        foreach ($image in @('digital-wallet-backend:latest', 'digital-wallet-frontend:latest')) {
+        foreach ($image in @('digital-wallet-backend:latest', 'digital-wallet-notification:latest', 'digital-wallet-frontend:latest')) {
             docker image inspect $image *> $null
             if ($LASTEXITCODE -ne 0) {
                 Write-Host "    $image not built (run without -SkipE2E first); skipping" -ForegroundColor Yellow
@@ -296,6 +332,9 @@ if ($Security) {
     if ($DependencyCheck) {
         Invoke-Gate 'Security: OWASP Dependency-Check' {
             Invoke-Native '.\mvnw.cmd' @('-B', '-Psecurity', 'verify', '-DskipTests', '-Djacoco.skip=true') (Join-Path $repoRoot 'backend')
+        }
+        Invoke-Gate 'Security: OWASP Dependency-Check (notification)' {
+            Invoke-Native '.\mvnw.cmd' @('-B', '-Psecurity', 'verify', '-DskipTests', '-Djacoco.skip=true') (Join-Path $repoRoot 'notification-service')
         }
     }
 }

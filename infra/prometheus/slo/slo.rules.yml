@@ -1,0 +1,194 @@
+# Service level objectives for sending money, over 30 days. Explained in docs/observability/slo.md.
+#   transfer-availability  99.9% of the requests are answered without a server error (5xx)
+#   transfer-latency       99% of those are answered within 500 ms
+#
+# "Burn rate 1" uses up the error budget in exactly 30 days, 14.4 uses 2% of it in one hour. Every alert looks at a long
+# window (enough to matter) and a short one (still going on), so it stops soon after the problem does.
+groups:
+  # One group: its rules run in this order, so the alerts see the values of the same moment.
+  - name: slo
+    rules:
+      - record: slo:error_budget:ratio
+        labels: {slo: transfer-availability}
+        expr: vector(0.001)
+      - record: slo:error_budget:ratio
+        labels: {slo: transfer-latency}
+        expr: vector(0.01)
+      - record: slo:bad_requests:rate5m
+        labels: {slo: transfer-availability}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[5m])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[5m]))
+      - record: slo:error_ratio:rate5m
+        labels: {slo: transfer-availability}
+        expr: |
+          slo:bad_requests:rate5m{slo="transfer-availability"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[5m]))
+      - record: slo:bad_requests:rate30m
+        labels: {slo: transfer-availability}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[30m])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[30m]))
+      - record: slo:error_ratio:rate30m
+        labels: {slo: transfer-availability}
+        expr: |
+          slo:bad_requests:rate30m{slo="transfer-availability"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[30m]))
+      - record: slo:bad_requests:rate1h
+        labels: {slo: transfer-availability}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[1h])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[1h]))
+      - record: slo:error_ratio:rate1h
+        labels: {slo: transfer-availability}
+        expr: |
+          slo:bad_requests:rate1h{slo="transfer-availability"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[1h]))
+      - record: slo:bad_requests:rate2h
+        labels: {slo: transfer-availability}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[2h])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[2h]))
+      - record: slo:error_ratio:rate2h
+        labels: {slo: transfer-availability}
+        expr: |
+          slo:bad_requests:rate2h{slo="transfer-availability"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[2h]))
+      - record: slo:bad_requests:rate6h
+        labels: {slo: transfer-availability}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[6h])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[6h]))
+      - record: slo:error_ratio:rate6h
+        labels: {slo: transfer-availability}
+        expr: |
+          slo:bad_requests:rate6h{slo="transfer-availability"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[6h]))
+      - record: slo:bad_requests:rate1d
+        labels: {slo: transfer-availability}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[1d])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[1d]))
+      - record: slo:error_ratio:rate1d
+        labels: {slo: transfer-availability}
+        expr: |
+          slo:bad_requests:rate1d{slo="transfer-availability"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[1d]))
+      - record: slo:bad_requests:rate3d
+        labels: {slo: transfer-availability}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[3d])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[3d]))
+      - record: slo:error_ratio:rate3d
+        labels: {slo: transfer-availability}
+        expr: |
+          slo:bad_requests:rate3d{slo="transfer-availability"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[3d]))
+      - record: slo:bad_requests:rate5m
+        labels: {slo: transfer-latency}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[5m])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[5m]))
+      - record: slo:error_ratio:rate5m
+        labels: {slo: transfer-latency}
+        expr: |
+          slo:bad_requests:rate5m{slo="transfer-latency"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[5m]))
+      - record: slo:bad_requests:rate30m
+        labels: {slo: transfer-latency}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[30m])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[30m]))
+      - record: slo:error_ratio:rate30m
+        labels: {slo: transfer-latency}
+        expr: |
+          slo:bad_requests:rate30m{slo="transfer-latency"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[30m]))
+      - record: slo:bad_requests:rate1h
+        labels: {slo: transfer-latency}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[1h])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[1h]))
+      - record: slo:error_ratio:rate1h
+        labels: {slo: transfer-latency}
+        expr: |
+          slo:bad_requests:rate1h{slo="transfer-latency"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[1h]))
+      - record: slo:bad_requests:rate2h
+        labels: {slo: transfer-latency}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[2h])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[2h]))
+      - record: slo:error_ratio:rate2h
+        labels: {slo: transfer-latency}
+        expr: |
+          slo:bad_requests:rate2h{slo="transfer-latency"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[2h]))
+      - record: slo:bad_requests:rate6h
+        labels: {slo: transfer-latency}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[6h])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[6h]))
+      - record: slo:error_ratio:rate6h
+        labels: {slo: transfer-latency}
+        expr: |
+          slo:bad_requests:rate6h{slo="transfer-latency"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[6h]))
+      - record: slo:bad_requests:rate1d
+        labels: {slo: transfer-latency}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[1d])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[1d]))
+      - record: slo:error_ratio:rate1d
+        labels: {slo: transfer-latency}
+        expr: |
+          slo:bad_requests:rate1d{slo="transfer-latency"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[1d]))
+      - record: slo:bad_requests:rate3d
+        labels: {slo: transfer-latency}
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[3d])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[3d]))
+      - record: slo:error_ratio:rate3d
+        labels: {slo: transfer-latency}
+        expr: |
+          slo:bad_requests:rate3d{slo="transfer-latency"}
+            / on () group_left () sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[3d]))
+
+      # At least five bad requests: with little traffic, one alone would already look like a high burn rate.
+      - alert: ErrorBudgetBurnFast
+        expr: |
+          (
+            slo:error_ratio:rate1h > on (slo) 14.4 * slo:error_budget:ratio
+            and on (slo) slo:error_ratio:rate5m > on (slo) 14.4 * slo:error_budget:ratio
+            and on (slo) slo:bad_requests:rate1h * 3600 >= 5
+          )
+          or
+          (
+            slo:error_ratio:rate6h > on (slo) 6 * slo:error_budget:ratio
+            and on (slo) slo:error_ratio:rate30m > on (slo) 6 * slo:error_budget:ratio
+            and on (slo) slo:bad_requests:rate6h * 21600 >= 5
+          )
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.slo }}: {{ $value | humanizePercentage }} bad requests; the error budget will be gone in days"
+      - alert: ErrorBudgetBurnSlow
+        expr: |
+          (
+            slo:error_ratio:rate1d > on (slo) 3 * slo:error_budget:ratio
+            and on (slo) slo:error_ratio:rate2h > on (slo) 3 * slo:error_budget:ratio
+            and on (slo) slo:bad_requests:rate1d * 86400 >= 5
+          )
+          or
+          (
+            slo:error_ratio:rate3d > on (slo) 1 * slo:error_budget:ratio
+            and on (slo) slo:error_ratio:rate6h > on (slo) 1 * slo:error_budget:ratio
+            and on (slo) slo:bad_requests:rate3d * 259200 >= 5
+          )
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.slo }}: {{ $value | humanizePercentage }} bad requests; the error budget will not last 30 days"
+
+  # A long range over many series, so not every time. Not rarer than 2m either: after 5m without a new value Prometheus
+  # shows none.
+  - name: slo-remaining
+    interval: 2m
+    rules:
+      - record: slo:error_budget_remaining:ratio30d
+        labels: {slo: transfer-availability}
+        expr: |
+          1 - (sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status=~"5.."}[30d])) or 0 * sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[30d])))
+            / sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST"}[30d]))
+            / 0.001
+      - record: slo:error_budget_remaining:ratio30d
+        labels: {slo: transfer-latency}
+        expr: |
+          1 - (sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[30d])) - sum(rate(http_server_requests_seconds_bucket{uri="/api/v1/transfers",method="POST",status!~"5..",le="0.5"}[30d])))
+            / sum(rate(http_server_requests_seconds_count{uri="/api/v1/transfers",method="POST",status!~"5.."}[30d]))
+            / 0.01

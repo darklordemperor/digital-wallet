@@ -2,16 +2,17 @@ package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.adapter.in.kafka.DailySummaryConsumer;
-import com.example.wallet.application.port.out.UserRepository;
-import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.ReverseTransferUseCase;
-import com.example.wallet.application.usecase.TopupUseCase;
-import com.example.wallet.application.usecase.TransferResult;
-import com.example.wallet.application.usecase.TransferUseCase;
-import com.example.wallet.domain.model.TransferReversal;
-import com.example.wallet.domain.model.User;
+import com.example.wallet.identity.application.port.out.UserRepository;
+import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.notification.api.EmailSender;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
+import com.example.wallet.reporting.adapter.in.kafka.DailySummaryConsumer;
 import com.example.wallet.shared.adapter.in.kafka.TransferCompletedEvent;
+import com.example.wallet.transfer.api.TransferResult;
+import com.example.wallet.transfer.api.TransferReversal;
+import com.example.wallet.transfer.application.usecase.ReverseTransferUseCase;
+import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -64,6 +65,9 @@ class KafkaEventContractTest {
     private WalletRepository walletRepository;
 
     @Autowired
+    private EmailSender emailSender;
+
+    @Autowired
     private JdbcClient jdbcClient;
 
     @Autowired
@@ -82,11 +86,22 @@ class KafkaEventContractTest {
                 new BigDecimal("120.50"),
                 "Note \"quoted\"",
                 "req");
-        TransferReversal reversal = reverseTransferUseCase.execute(
+        TransferReversal reversal = reverseTransferUseCase.reverse(
                 sender.id(), transfer.transferId(), "contract test", "contract-" + UUID.randomUUID(), "req");
 
         assertValid("wallet.transfer.completed", outboxPayload("wallet.transfer.completed", transfer.transferId()));
         assertValid("wallet.transfer.reversed", outboxPayload("wallet.transfer.reversed", reversal.id()));
+        assertValid("wallet.notification.requested", outboxPayload("wallet.notification.requested", recipient.id()));
+        emailSender.send(recipient.id(), recipient.email(), "Subject \"quoted\"", "Line 1\nLine 2");
+        String email = outboxPayload("wallet.email.requested", recipient.id());
+        assertValid("wallet.email.requested", email);
+        assertThat(email).doesNotContain("Subject", "Line 1", recipient.email());
+        assertThat(OutboxEmails.decrypt(email).get("body").asString()).isEqualTo("Line 1\nLine 2");
+        // The example the notification service is tested with uses the same format.
+        assertThat(OutboxEmails.decrypt(readExample("wallet.email.requested").toString())
+                        .get("subject")
+                        .asString())
+                .isEqualTo("Your transfer code (ref ABCD)");
     }
 
     @Test
@@ -147,7 +162,7 @@ class KafkaEventContractTest {
 
     private String outboxPayload(String eventType, UUID aggregateId) {
         return jdbcClient
-                .sql("SELECT payload::text FROM outbox_events WHERE event_type = :type AND aggregate_id = :id")
+                .sql("SELECT payload::text FROM shared.outbox_events WHERE event_type = :type AND aggregate_id = :id")
                 .param("type", eventType)
                 .param("id", aggregateId)
                 .query(String.class)

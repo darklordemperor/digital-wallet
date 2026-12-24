@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.adapter.in.kafka.RiskAlertConsumer;
-import com.example.wallet.domain.model.WebhookSignature;
+import com.example.wallet.payment.domain.model.WebhookSignature;
+import com.example.wallet.risk.adapter.in.kafka.RiskAlertConsumer;
 import com.example.wallet.shared.adapter.out.messaging.OutboxEventPublisher;
 import com.example.wallet.shared.config.KafkaConfig;
 import java.nio.charset.StandardCharsets;
@@ -90,7 +90,7 @@ class RiskWebhookAndStatementIntegrationTest {
         // Redelivery of the same outbox event (at-least-once Kafka) must not add a second alert.
         UUID transferUuid = UUID.fromString(transferId);
         var outbox = jdbcClient
-                .sql("SELECT id, payload::text AS payload FROM outbox_events WHERE aggregate_id = :id")
+                .sql("SELECT id, payload::text AS payload FROM shared.outbox_events WHERE aggregate_id = :id")
                 .param("id", transferUuid)
                 .query((rs, n) -> new String[] {rs.getString("id"), rs.getString("payload")})
                 .single();
@@ -187,7 +187,7 @@ class RiskWebhookAndStatementIntegrationTest {
     private String registerAdmin(String email) throws Exception {
         register(email);
         jdbcClient
-                .sql("UPDATE users SET role = 'ADMIN' WHERE email = :email")
+                .sql("UPDATE identity.users SET role = 'ADMIN' WHERE email = :email")
                 .param("email", email)
                 .update();
         String login = mockMvc.perform(post("/api/v1/auth/login")
@@ -222,7 +222,7 @@ class RiskWebhookAndStatementIntegrationTest {
 
     private long countAlerts(UUID transferId) {
         return jdbcClient
-                .sql("SELECT COUNT(*) FROM risk_alerts WHERE transfer_id = :id")
+                .sql("SELECT COUNT(*) FROM risk.risk_alerts WHERE transfer_id = :id")
                 .param("id", transferId)
                 .query(Long.class)
                 .single();

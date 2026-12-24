@@ -1,5 +1,10 @@
 package com.example.wallet.config;
 
+import com.example.wallet.identity.adapter.in.security.JwtAuthenticationFilter;
+import com.example.wallet.identity.adapter.out.security.JwtProperties;
+import com.example.wallet.payment.config.PaymentGatewayProperties;
+import com.example.wallet.recipient.adapter.out.catalog.BankCatalogProperties;
+import com.example.wallet.shared.config.RequestIdFilter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -7,14 +12,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,6 +28,12 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 @Configuration
 @EnableConfigurationProperties({
@@ -39,11 +51,22 @@ public class SecurityConfig {
             JwtAuthenticationFilter jwtAuthenticationFilter,
             RateLimiter rateLimiter,
             RateLimitProperties rateLimitProperties,
-            MeterRegistry meterRegistry)
+            MeterRegistry meterRegistry,
+            CsrfTokenRepository csrfTokenRepository)
             throws Exception {
         boolean isDevProfile = Arrays.asList(environment.getActiveProfiles()).contains("dev");
 
-        http.csrf(AbstractHttpConfigurer::disable)
+        // Only these two act on a cookie the browser sends by itself. Every other call needs the bearer token, which
+        // another site cannot make the browser send.
+        http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        // The default deletes the CSRF cookie on every call that has a bearer token.
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
+                        .requireCsrfProtectionMatcher(new OrRequestMatcher(
+                                PathPatternRequestMatcher.withDefaults()
+                                        .matcher(HttpMethod.POST, "/api/v1/auth/refresh"),
+                                PathPatternRequestMatcher.withDefaults()
+                                        .matcher(HttpMethod.POST, "/api/v1/auth/logout"))))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(problemDetailEntryPoint())
                         .accessDeniedHandler(problemDetailAccessDeniedHandler()))
@@ -53,6 +76,7 @@ public class SecurityConfig {
                     auth.requestMatchers(
                                     "/api/v1/auth/**",
                                     "/api/v1/webhooks/payment-gateway",
+                                    "/.well-known/jwks.json",
                                     "/actuator/health",
                                     "/actuator/health/**",
                                     "/actuator/info",
@@ -70,8 +94,6 @@ public class SecurityConfig {
                                     "/api/v1/cards/**",
                                     "/api/v1/summaries/**",
                                     "/api/v1/recipients/**",
-                                    "/api/v1/mailbox/**",
-                                    "/api/v1/notifications/**",
                                     "/api/v1/me/aliases/**")
                             .hasRole("USER");
                     if (isDevProfile) {
@@ -87,6 +109,22 @@ public class SecurityConfig {
                         JwtAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /** The page reads this cookie and sends its value back as X-XSRF-TOKEN; Angular's HttpClient does so by default. */
+    @Bean
+    CsrfTokenRepository csrfTokenRepository(
+            JwtProperties jwtProperties, @Value("${wallet.security.secure-cookies:true}") boolean secure) {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookiePath("/");
+        repository.setCookieCustomizer(cookie -> {
+            cookie.secure(secure).sameSite("Strict");
+            // Lives as long as the refresh token cookie. Zero is the repository deleting it.
+            if (!cookie.build().getMaxAge().isZero()) {
+                cookie.maxAge(jwtProperties.refreshTokenTtlSeconds());
+            }
+        });
+        return repository;
     }
 
     @Bean

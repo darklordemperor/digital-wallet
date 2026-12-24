@@ -6,11 +6,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.TopupUseCase;
-import com.example.wallet.application.usecase.TransferResult;
-import com.example.wallet.application.usecase.TransferUseCase;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.shared.adapter.out.messaging.OutboxEventPublisher;
 import com.example.wallet.shared.config.KafkaConfig;
+import com.example.wallet.transfer.api.TransferResult;
+import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -85,7 +85,7 @@ class KafkaOutboxAndConsumersIntegrationTest {
         // Wait until outbox row is marked published
         waitUntil(
                 () -> jdbcClient
-                                .sql("SELECT COUNT(*) FROM outbox_events "
+                                .sql("SELECT COUNT(*) FROM shared.outbox_events "
                                         + "WHERE aggregate_id = :id AND published_at IS NOT NULL")
                                 .param("id", transfer.transferId())
                                 .query(Integer.class)
@@ -96,7 +96,7 @@ class KafkaOutboxAndConsumersIntegrationTest {
         // Wait until DailySummaryConsumer populates daily_wallet_summaries for Alice and Bob
         waitUntil(
                 () -> jdbcClient
-                                .sql("SELECT COUNT(*) FROM daily_wallet_summaries "
+                                .sql("SELECT COUNT(*) FROM reporting.daily_wallet_summaries "
                                         + "WHERE wallet_id = :id AND total_out = 320.00")
                                 .param("id", alice.walletId())
                                 .query(Integer.class)
@@ -105,7 +105,7 @@ class KafkaOutboxAndConsumersIntegrationTest {
                 15_000);
 
         BigDecimal bobTotalIn = jdbcClient
-                .sql("SELECT COALESCE(SUM(total_in), 0) FROM daily_wallet_summaries WHERE wallet_id = :id")
+                .sql("SELECT COALESCE(SUM(total_in), 0) FROM reporting.daily_wallet_summaries WHERE wallet_id = :id")
                 .param("id", bob.walletId())
                 .query(BigDecimal.class)
                 .single();
@@ -122,12 +122,12 @@ class KafkaOutboxAndConsumersIntegrationTest {
 
         // Replay exact same event with same X-Event-Id -> must be deduplicated
         UUID eventId = jdbcClient
-                .sql("SELECT id FROM outbox_events WHERE aggregate_id = :id")
+                .sql("SELECT id FROM shared.outbox_events WHERE aggregate_id = :id")
                 .param("id", transfer.transferId())
                 .query(UUID.class)
                 .single();
         String payload = jdbcClient
-                .sql("SELECT payload::text FROM outbox_events WHERE id = :id")
+                .sql("SELECT payload::text FROM shared.outbox_events WHERE id = :id")
                 .param("id", eventId)
                 .query(String.class)
                 .single();
@@ -142,40 +142,11 @@ class KafkaOutboxAndConsumersIntegrationTest {
         // Wait briefly and verify no double-counting occurred
         Thread.sleep(1500);
         BigDecimal aliceTotalOutAfterReplay = jdbcClient
-                .sql("SELECT COALESCE(SUM(total_out), 0) FROM daily_wallet_summaries WHERE wallet_id = :id")
+                .sql("SELECT COALESCE(SUM(total_out), 0) FROM reporting.daily_wallet_summaries WHERE wallet_id = :id")
                 .param("id", alice.walletId())
                 .query(BigDecimal.class)
                 .single();
         assertThat(aliceTotalOutAfterReplay).isEqualByComparingTo("320.00");
-
-        // The notification consumer stored exactly one inbox entry for Bob despite the replay.
-        waitUntil(() -> countTransferNotifications(bob.userId(), transfer.transferId()) >= 1, 15_000);
-        assertThat(countTransferNotifications(bob.userId(), transfer.transferId()))
-                .isEqualTo(1);
-        mockMvc.perform(get("/api/v1/notifications/unread-count")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unread").value(1));
-        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
-                .andExpect(jsonPath("$[0].title").value("Money received"))
-                .andExpect(jsonPath("$[0].body").value(org.hamcrest.Matchers.endsWith("sent you 320.00 THB.")))
-                .andExpect(jsonPath("$[0].read").value(false));
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                "/api/v1/notifications/read-all")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
-                .andExpect(jsonPath("$.updated").value(1));
-        mockMvc.perform(get("/api/v1/notifications/unread-count")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + bob.accessToken()))
-                .andExpect(jsonPath("$.unread").value(0));
-    }
-
-    private int countTransferNotifications(UUID userId, UUID transferId) {
-        return jdbcClient
-                .sql("SELECT COUNT(*) FROM notifications WHERE user_id = :userId AND reference_id = :ref")
-                .param("userId", userId)
-                .param("ref", transferId)
-                .query(Integer.class)
-                .single();
     }
 
     @Test

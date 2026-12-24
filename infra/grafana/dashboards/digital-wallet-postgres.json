@@ -24,6 +24,32 @@
       "title": "Wallet dashboards"
     }
   ],
+  "templating": {
+    "list": [
+      {
+        "name": "server",
+        "label": "Server",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(pg_up, server)",
+        "query": {
+          "query": "label_values(pg_up, server)",
+          "refId": "server"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "text": "wallet",
+          "value": "wallet"
+        },
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
   "panels": [
     {
       "id": 1,
@@ -89,7 +115,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min(pg_up) or vector(0)",
+          "expr": "min(pg_up{server=\"$server\"}) or vector(0)",
           "legendFormat": "PostgreSQL",
           "instant": true,
           "range": false
@@ -132,7 +158,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(pg_stat_database_numbackends) / max(pg_settings_max_connections)",
+          "expr": "sum(pg_stat_database_numbackends{server=\"$server\"}) / max(pg_settings_max_connections{server=\"$server\"})",
           "legendFormat": "Connections used",
           "instant": true,
           "range": false
@@ -175,7 +201,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "wallet_db_waiting",
+          "expr": "wallet_db_waiting{server=\"$server\"}",
           "legendFormat": "Sessions waiting",
           "instant": true,
           "range": false
@@ -218,7 +244,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "wallet_db_blockers",
+          "expr": "wallet_db_blockers{server=\"$server\"}",
           "legendFormat": "Blocking sessions",
           "instant": true,
           "range": false
@@ -260,7 +286,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by(state) (pg_stat_activity_count{datname=\"wallet\"})",
+          "expr": "sum by(state) (pg_stat_activity_count{datname=\"$server\"})",
           "legendFormat": "{{state}}",
           "instant": false,
           "range": true
@@ -303,7 +329,7 @@
             "uid": "prometheus"
           },
           "expr": "{__name__=~\"hikaricp_connections_(active|idle|pending|max)\"}",
-          "legendFormat": "{{__name__}}",
+          "legendFormat": "{{job}} {{__name__}}",
           "instant": false,
           "range": true
         }
@@ -344,7 +370,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "wallet_db_lock_seconds",
+          "expr": "wallet_db_lock_seconds{server=\"$server\"}",
           "legendFormat": "Longest lock wait",
           "instant": false,
           "range": true
@@ -386,7 +412,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "wallet_db_transaction_seconds",
+          "expr": "wallet_db_transaction_seconds{server=\"$server\"}",
           "legendFormat": "Oldest transaction",
           "instant": false,
           "range": true
@@ -428,7 +454,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(pg_stat_database_xact_commit{datname=\"wallet\"}[5m])",
+          "expr": "rate(pg_stat_database_xact_commit{datname=\"$server\"}[5m])",
           "legendFormat": "Commits / s",
           "instant": false,
           "range": true
@@ -470,7 +496,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(pg_stat_database_xact_rollback{datname=\"wallet\"}[5m])",
+          "expr": "rate(pg_stat_database_xact_rollback{datname=\"$server\"}[5m])",
           "legendFormat": "Rollbacks / s",
           "instant": false,
           "range": true
@@ -512,7 +538,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(pg_stat_database_deadlocks{datname=\"wallet\"}[5m])",
+          "expr": "increase(pg_stat_database_deadlocks{datname=\"$server\"}[5m])",
           "legendFormat": "Deadlocks in 5m",
           "instant": false,
           "range": true
@@ -554,7 +580,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(pg_stat_database_blks_hit{datname=\"wallet\"}[5m]) / clamp_min(rate(pg_stat_database_blks_hit{datname=\"wallet\"}[5m])+rate(pg_stat_database_blks_read{datname=\"wallet\"}[5m]), 0.000001)",
+          "expr": "rate(pg_stat_database_blks_hit{datname=\"$server\"}[5m]) / clamp_min(rate(pg_stat_database_blks_hit{datname=\"$server\"}[5m])+rate(pg_stat_database_blks_read{datname=\"$server\"}[5m]), 0.000001)",
           "legendFormat": "Buffer hit ratio",
           "instant": false,
           "range": true
@@ -596,7 +622,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pg_database_size_bytes{datname=\"wallet\"}",
+          "expr": "pg_database_size_bytes{datname=\"$server\"}",
           "legendFormat": "Database size",
           "instant": false,
           "range": true
@@ -638,7 +664,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pg_wal_size_bytes",
+          "expr": "pg_wal_size_bytes{server=\"$server\"}",
           "legendFormat": "WAL on disk",
           "instant": false,
           "range": true

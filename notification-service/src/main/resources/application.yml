@@ -1,0 +1,115 @@
+spring:
+  application:
+    name: digital-wallet-notification
+  datasource:
+    # Its own PostgreSQL server. The wallet cannot read it, and an outage of one does not stop the other.
+    url: ${DB_URL:jdbc:postgresql://localhost:5441/notification}
+    username: ${DB_USERNAME:notification}
+    password: ${DB_PASSWORD:notification}
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 3000
+      validation-timeout: 1000
+      data-source-properties:
+        socketTimeout: 35
+      connection-init-sql: "SET statement_timeout = '30s'; SET lock_timeout = '5s'"
+  flyway:
+    schemas: notification
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+      connect-timeout: 1s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      properties:
+        # Default 45 s. If an instance dies, others take over its events after this time, and users wait for codes.
+        session.timeout.ms: 15000
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      # Continues the trace in the record's traceparent header, which began with the user's request to the wallet.
+      observation-enabled: true
+
+server:
+  port: ${SERVER_PORT:8090}
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+    export:
+      enabled: ${TRACING_EXPORT_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  health:
+    redis:
+      # The service works without Redis, so a Redis outage must not mark it as down.
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+notification:
+  # The same as in the wallet: whichever application starts first creates the topics.
+  kafka-replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
+  # Public keys of the wallet, which signs the access tokens.
+  jwks-uri: ${JWKS_URI:http://localhost:8080/.well-known/jwks.json}
+  # No default: the same MESSAGE_ENCRYPTION_KEY as the wallet, which encrypts emails for this service.
+  message-encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
+  # The next or the previous key while it is being replaced, separated by commas.
+  other-message-encryption-keys: ${MESSAGE_OTHER_KEYS:}
+  redis:
+    # Needed with more than one instance: shares the request budgets and passes on
+    # live updates. Off: this is the only instance.
+    enabled: ${REDIS_ENABLED:false}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # Per user.
+    requests-per-minute: 240
+    stream-per-minute: 30
+  mock-email:
+    retention: ${MOCK_EMAIL_RETENTION:P30D}
+    cleanup-enabled: ${EXPIRED_DATA_CLEANUP_ENABLED:true}
+    cleanup-cron: "0 45 3 * * *"

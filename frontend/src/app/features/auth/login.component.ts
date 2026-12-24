@@ -76,6 +76,23 @@ import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.com
             </div>
           }
 
+          @if (auth.signOutNotice(); as notice) {
+            <div
+              role="status"
+              class="mb-5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900"
+            >
+              @if (notice === 'idle') {
+                <ng-container i18n="@@login.signed-out-idle"
+                  >You were signed out because there was no activity for 15 minutes.</ng-container
+                >
+              } @else {
+                <ng-container i18n="@@login.session-expired"
+                  >Your session has ended. Please sign in again.</ng-container
+                >
+              }
+            </div>
+          }
+
           @if (errorMessage(); as error) {
             <div
               role="alert"
@@ -206,7 +223,7 @@ import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.com
 })
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly passwordChanged =
     inject(ActivatedRoute).snapshot.queryParamMap.get('passwordChanged') !== null;

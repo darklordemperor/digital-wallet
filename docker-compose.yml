@@ -16,6 +16,24 @@ services:
       timeout: 5s
       retries: 10
 
+  # Only for the notification service. Override the host port with NOTIFICATION_DB_PORT.
+  notification-postgres:
+    image: postgres:18-alpine
+    container_name: digital-wallet-notification-postgres
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: notification
+    ports:
+      - "${NOTIFICATION_DB_PORT:-5441}:5432"
+    volumes:
+      - notification_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification -d notification"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   kafka:
     image: apache/kafka:3.9.0
     container_name: digital-wallet-kafka
@@ -56,24 +74,42 @@ services:
       retries: 10
 
   # Full stack in containers: docker compose --profile app up -d --build
-  # Requires JWT_SECRET (>= 32 bytes) and TOTP_ENCRYPTION_KEY (base64 of 32 bytes) in the environment or .env;
+  # Requires JWT_PRIVATE_KEY (RSA, PKCS#8, base64) and TOTP_ENCRYPTION_KEY and
+  # MESSAGE_ENCRYPTION_KEY (each base64 of 32 bytes) in the environment or .env;
   # the backend refuses to start without them.
   backend:
     profiles: ["app"]
     build: ./backend
-    container_name: digital-wallet-backend
+    # No container_name: there can be several, which share the work through the database, Kafka and Redis.
+    # They need the same JWT_PRIVATE_KEY. New version without an outage: scripts/rolling-update.ps1.
+    deploy:
+      replicas: ${BACKEND_REPLICAS:-1}
+    # After SIGTERM it takes no new requests and ends the current ones (at most 30 s) before it is killed.
+    stop_grace_period: 40s
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/wallet
       DB_USERNAME: wallet
       DB_PASSWORD: wallet
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-}
+      PII_INDEX_KEY: ${PII_INDEX_KEY:-}
+      AUDIT_CHAIN_KEY: ${AUDIT_CHAIN_KEY:-}
+      # Only while a key is being replaced: scripts/rotate-key.ps1.
+      JWT_OTHER_PUBLIC_KEYS: ${JWT_OTHER_PUBLIC_KEYS:-}
+      TOTP_OTHER_KEYS: ${TOTP_OTHER_KEYS:-}
+      PII_OTHER_KEYS: ${PII_OTHER_KEYS:-}
+      # Encrypts emails for the notification service; both sides need the same key.
+      MESSAGE_ENCRYPTION_KEY: ${MESSAGE_ENCRYPTION_KEY:-}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
-      # Shared rate-limit buckets, so a second backend replica would enforce the same budgets.
+      # Shared rate-limit buckets, so all instances enforce the same budgets.
       RATE_LIMIT_STORE: redis
+      # Only load tests turn the limits off.
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # E2E runs (verify-all.ps1, e2e.yml) raise this; real deployments keep the default 10 logins/min per IP.
       RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
+      RATE_LIMIT_REFRESH_PER_MINUTE: ${RATE_LIMIT_REFRESH_PER_MINUTE:-60}
       REDIS_HOST: redis
       REDIS_HEALTH_ENABLED: "true"
       # Monthly summary report cache shared through Redis (falls back to the database if Redis fails).
@@ -92,6 +128,40 @@ services:
       redis:
         condition: service_healthy
 
+  # Inbox, live updates and the mock mailbox. Events come through Kafka; it only asks the backend for
+  # its public keys, when the first token arrives, so either can start first.
+  notification:
+    profiles: ["app"]
+    build: ./notification-service
+    # No container_name: there can be several. Kafka shares its three partitions between them, so more than three
+    # do not help. Another number without a restart: docker compose --profile app up -d --scale notification=3
+    deploy:
+      replicas: ${NOTIFICATION_REPLICAS:-1}
+    environment:
+      DB_URL: jdbc:postgresql://notification-postgres:5432/notification
+      DB_USERNAME: notification
+      DB_PASSWORD: notification
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      # Public keys for the access tokens that the backend signs.
+      JWKS_URI: http://backend:8080/.well-known/jwks.json
+      MESSAGE_ENCRYPTION_KEY: ${MESSAGE_ENCRYPTION_KEY:-}
+      MESSAGE_OTHER_KEYS: ${MESSAGE_OTHER_KEYS:-}
+      # Request budgets and live updates shared by all instances.
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      TRACING_EXPORT_ENABLED: ${TRACING_EXPORT_ENABLED:-false}
+      OTLP_TRACING_ENDPOINT: ${OTLP_TRACING_ENDPOINT:-http://jaeger:4318/v1/traces}
+    expose:
+      - "8090"
+    depends_on:
+      notification-postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   frontend:
     profiles: ["app"]
     build: ./frontend
@@ -100,6 +170,8 @@ services:
       - "8088:8080"
     depends_on:
       backend:
+        condition: service_healthy
+      notification:
         condition: service_healthy
 
   # Optional observability stack: docker compose --profile observability up -d
@@ -141,6 +213,11 @@ services:
     profiles: ["observability"]
     image: prom/prometheus:v3.2.1
     container_name: digital-wallet-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # The objectives in slo.rules.yml look back 30 days.
+      - --storage.tsdb.retention.time=35d
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -148,6 +225,34 @@ services:
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./infra/prometheus/slo:/etc/prometheus/slo:ro
+
+  # Sends firing alerts on; http://localhost:9093 shows and silences them.
+  alertmanager:
+    profiles: ["observability"]
+    image: prom/alertmanager:v0.28.1
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--cluster.listen-address="]
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      # Silences survive a restart.
+      - alertmanager_data:/alertmanager
+
+  # Where alerts arrive: a stand-in for a chat or paging service. http://localhost:9099
+  alert-inbox:
+    profiles: ["observability"]
+    image: node:24-alpine
+    user: node
+    command: ["node", "/app/inbox.mjs"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:9099:9099"
+    volumes:
+      - ./infra/alertmanager/inbox.mjs:/app/inbox.mjs:ro
 
   grafana:
     profiles: ["observability"]
@@ -179,5 +284,7 @@ services:
 
 volumes:
   postgres_data:
+  notification_postgres_data:
   loki_data:
   alloy_data:
+  alertmanager_data:

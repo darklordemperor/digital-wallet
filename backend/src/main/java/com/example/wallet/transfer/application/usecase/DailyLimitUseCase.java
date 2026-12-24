@@ -1,0 +1,72 @@
+package com.example.wallet.transfer.application.usecase;
+
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.shared.application.usecase.JsonText;
+import com.example.wallet.shared.application.usecase.RequestHashUtil;
+import com.example.wallet.shared.domain.exception.InvalidInputException;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.transfer.api.DailyLimitStatus;
+import com.example.wallet.transfer.api.DailyLimits;
+import java.math.BigDecimal;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class DailyLimitUseCase implements DailyLimits {
+
+    private static final BigDecimal MAX_LIMIT = new BigDecimal("10000000.00");
+
+    private final WalletAccounts walletAccounts;
+    private final AuditTrail auditTrail;
+    private final DailyTransferLimitPolicy policy;
+
+    public DailyLimitUseCase(WalletAccounts walletAccounts, AuditTrail auditTrail, DailyTransferLimitPolicy policy) {
+        this.walletAccounts = walletAccounts;
+        this.auditTrail = auditTrail;
+        this.policy = policy;
+    }
+
+    @Transactional(readOnly = true)
+    public DailyLimitStatus forUser(UUID userId) {
+        Wallet wallet = walletAccounts
+                .findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
+        return policy.status(wallet.id());
+    }
+
+    /**
+     * Sets ({@code newLimit} non-null) or clears ({@code null}) the wallet's own daily limit. Locks the wallet so the
+     * change serializes with in-flight transfers.
+     */
+    @Override
+    @Transactional
+    public DailyLimitStatus set(UUID adminUserId, UUID walletId, BigDecimal newLimit, String reason, String requestId) {
+        BigDecimal limit = null;
+        if (newLimit != null) {
+            limit = RequestHashUtil.normalizeMoney(newLimit);
+            if (limit.signum() <= 0 || limit.compareTo(MAX_LIMIT) > 0) {
+                throw new InvalidInputException("dailyLimit must be between 0.01 and " + MAX_LIMIT.toPlainString());
+            }
+        }
+        walletAccounts
+                .lock(walletId)
+                .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
+        Optional<BigDecimal> previous = walletAccounts.findDailyTransferLimit(walletId);
+        walletAccounts.updateDailyTransferLimit(walletId, limit);
+
+        String metadata = "{\"from\":" + json(previous.orElse(null)) + ",\"to\":" + json(limit) + ",\"reason\":\""
+                + JsonText.escape(reason) + "\"}";
+        auditTrail.record(
+                new AuditLog(adminUserId, "WALLET_DAILY_LIMIT_CHANGED", "WALLET", walletId, requestId, metadata));
+        return policy.status(walletId);
+    }
+
+    private static String json(BigDecimal value) {
+        return value == null ? "null" : "\"" + value.toPlainString() + "\"";
+    }
+}

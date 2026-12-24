@@ -11,6 +11,7 @@ BEGIN
         RAISE EXCEPTION 'Refusing to modify an existing unrelated or privileged role';
     END IF;
 END $$;
-GRANT CONNECT ON DATABASE wallet TO wallet_metrics;
+-- DBNAME is the database psql is connected to: the wallet or the notification service.
+GRANT CONNECT ON DATABASE :"DBNAME" TO wallet_metrics;
 GRANT pg_monitor TO wallet_metrics;
 ALTER ROLE wallet_metrics SET statement_timeout = '5s';

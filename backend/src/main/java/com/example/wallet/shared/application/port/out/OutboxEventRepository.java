@@ -9,9 +9,15 @@ public interface OutboxEventRepository {
 
     OutboxEvent insert(String aggregateType, UUID aggregateId, String eventType, String payloadJson);
 
+    /**
+     * Makes this transaction the only one that publishes, until it ends. Returns {@code false} when another instance is
+     * publishing. Two at once could overtake each other, and events of one user must stay in order.
+     */
+    boolean tryBecomePublisher();
+
     List<OutboxEvent> claimUnpublishedBatch(int limit);
 
-    void markPublished(UUID eventId);
+    void markPublished(List<UUID> eventIds);
 
     /** Deletes up to {@code limit} already-published events older than {@code cutoff}; returns rows deleted. */
     int deletePublishedBefore(Instant cutoff, int limit);

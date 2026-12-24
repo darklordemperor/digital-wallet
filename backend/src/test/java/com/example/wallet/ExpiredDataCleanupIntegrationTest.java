@@ -2,7 +2,8 @@ package com.example.wallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.wallet.application.usecase.PurgeExpiredDataUseCase;
+import com.example.wallet.identity.application.usecase.PurgeMfaChallengesUseCase;
+import com.example.wallet.transfer.application.usecase.PurgeTransferOtpUseCase;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -18,7 +19,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class ExpiredDataCleanupIntegrationTest {
 
     @Autowired
-    private PurgeExpiredDataUseCase purgeExpiredDataUseCase;
+    private PurgeTransferOtpUseCase purgeTransferOtpUseCase;
+
+    @Autowired
+    private PurgeMfaChallengesUseCase purgeMfaChallengesUseCase;
 
     @Autowired
     private JdbcClient jdbcClient;
@@ -33,28 +37,22 @@ class ExpiredDataCleanupIntegrationTest {
         UUID activeOtp = insertTransferOtp(userId, now.plus(Duration.ofMinutes(5)));
         UUID oldMfa = insertMfaChallenge(userId, now.minus(Duration.ofDays(3)));
         UUID activeMfa = insertMfaChallenge(userId, now.plus(Duration.ofMinutes(5)));
-        UUID oldEmail = insertMockEmail(userId, now.minus(Duration.ofDays(31)));
-        UUID recentEmail = insertMockEmail(userId, now.minus(Duration.ofDays(29)));
 
-        PurgeExpiredDataUseCase.PurgeReport report = purgeExpiredDataUseCase.run();
-
-        assertThat(report.transferOtpChallenges()).isGreaterThanOrEqualTo(1);
-        assertThat(report.mfaChallenges()).isGreaterThanOrEqualTo(1);
-        assertThat(report.mockEmails()).isGreaterThanOrEqualTo(1);
-        assertThat(exists("transfer_otp_challenges", oldOtp)).isFalse();
+        assertThat(purgeTransferOtpUseCase.run()).isGreaterThanOrEqualTo(1);
+        assertThat(purgeMfaChallengesUseCase.run()).isGreaterThanOrEqualTo(1);
+        assertThat(exists("transfer.transfer_otp_challenges", oldOtp)).isFalse();
         // Within the 24h grace window: kept for support / debugging.
-        assertThat(exists("transfer_otp_challenges", freshlyExpiredOtp)).isTrue();
-        assertThat(exists("transfer_otp_challenges", activeOtp)).isTrue();
-        assertThat(exists("mfa_challenges", oldMfa)).isFalse();
-        assertThat(exists("mfa_challenges", activeMfa)).isTrue();
-        assertThat(exists("mock_emails", oldEmail)).isFalse();
-        assertThat(exists("mock_emails", recentEmail)).isTrue();
+        assertThat(exists("transfer.transfer_otp_challenges", freshlyExpiredOtp))
+                .isTrue();
+        assertThat(exists("transfer.transfer_otp_challenges", activeOtp)).isTrue();
+        assertThat(exists("identity.mfa_challenges", oldMfa)).isFalse();
+        assertThat(exists("identity.mfa_challenges", activeMfa)).isTrue();
     }
 
     private UUID insertUser() {
         return jdbcClient
                 .sql("""
-                        INSERT INTO users (email, password_hash, full_name)
+                        INSERT INTO identity.users (email, password_hash, full_name)
                         VALUES (:email, 'x', 'Cleanup Test')
                         RETURNING id
                         """)
@@ -66,7 +64,8 @@ class ExpiredDataCleanupIntegrationTest {
     private UUID insertTransferOtp(UUID userId, OffsetDateTime expiresAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO transfer_otp_challenges (user_id, code_hash, fingerprint, reference, expires_at)
+                        INSERT INTO transfer.transfer_otp_challenges
+                            (user_id, code_hash, fingerprint, reference, expires_at)
                         VALUES (:userId, :hash, :hash, 'ABCD1234', :expiresAt)
                         RETURNING id
                         """)
@@ -80,26 +79,13 @@ class ExpiredDataCleanupIntegrationTest {
     private UUID insertMfaChallenge(UUID userId, OffsetDateTime expiresAt) {
         return jdbcClient
                 .sql("""
-                        INSERT INTO mfa_challenges (user_id, token_hash, expires_at)
+                        INSERT INTO identity.mfa_challenges (user_id, token_hash, expires_at)
                         VALUES (:userId, :hash, :expiresAt)
                         RETURNING id
                         """)
                 .param("userId", userId)
                 .param("hash", randomHash())
                 .param("expiresAt", expiresAt)
-                .query(UUID.class)
-                .single();
-    }
-
-    private UUID insertMockEmail(UUID userId, OffsetDateTime createdAt) {
-        return jdbcClient
-                .sql("""
-                        INSERT INTO mock_emails (user_id, to_email, subject, body, created_at)
-                        VALUES (:userId, 'cleanup@test.local', 'Test', 'Body', :createdAt)
-                        RETURNING id
-                        """)
-                .param("userId", userId)
-                .param("createdAt", createdAt)
                 .query(UUID.class)
                 .single();
     }

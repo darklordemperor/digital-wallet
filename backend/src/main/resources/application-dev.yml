@@ -11,11 +11,14 @@ logging:
 
 wallet:
   security:
-    # Dev-only secret; production must set JWT_SECRET.
-    jwt-secret: ${JWT_SECRET:dev-only-insecure-jwt-secret-key-at-least-32-bytes}
+    # A new key at every start; production must set JWT_PRIVATE_KEY.
+    generate-jwt-key: true
   mfa:
     # Dev-only key; production must set TOTP_ENCRYPTION_KEY.
     encryption-key: ${TOTP_ENCRYPTION_KEY:eJRSYPdFxS4oHMfoo8pRlBs+EaS16NM2+ZEx4JhtrP8=}
+  messages:
+    # Dev-only key, the same as in the notification service; production must set MESSAGE_ENCRYPTION_KEY.
+    encryption-key: ${MESSAGE_ENCRYPTION_KEY:ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=}
   payment-gateway:
     # Dev-only webhook secret; production must set PAYMENT_WEBHOOK_SECRET.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:dev-only-webhook-secret-key-at-least-32-bytes}

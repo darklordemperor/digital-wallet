@@ -21,4 +21,10 @@ public interface WalletMetrics {
 
     /** Records an audit hash chain verification (gauges: broken 0/1, unsealed rows, last run time). */
     void auditChainVerified(boolean intact, long unsealedRows, Instant checkedAt);
+
+    /** Records how many values of an encrypted column still use an old key (gauge per column). */
+    void oldEncryptedValues(String column, long count);
+
+    /** Records that the coming months of a table exist, and how many rows fit into no month (gauges per table). */
+    void partitionsMaintained(String table, long unpartitionedRows, Instant checkedAt);
 }

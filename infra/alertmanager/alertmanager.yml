@@ -1,0 +1,41 @@
+# Decides who hears about an alert, when, and how often. Prometheus only decides whether it is firing.
+#   docker compose exec alertmanager amtool check-config /etc/alertmanager/alertmanager.yml
+route:
+  receiver: inbox
+  # One message for all alerts of the same name, for example the lag of three consumer groups.
+  group_by: [alertname]
+  # Nobody has to get up for a warning, so it waits. The critical alerts behind it (such as RedisDown) need a minute to
+  # fire, and the rules below can only hold back a message that has not been sent yet.
+  group_wait: 2m
+  # Something joined or left the group.
+  group_interval: 5m
+  # Still firing and nothing changed.
+  repeat_interval: 12h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: inbox-critical
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 1h
+
+# The cause is enough: no messages about its consequences. They still show in Prometheus and Alertmanager.
+inhibit_rules:
+  # Without a database everything is slow or fails.
+  - source_matchers: ['alertname="PostgreSQLDown"', 'server="wallet"']
+    target_matchers: ['alertname=~"WalletBackendDown|HighServerErrorRate|HighP95Latency|HikariPoolExhaustion|LedgerReconciliationStale"']
+  - source_matchers: ['alertname="PostgreSQLDown"', 'server="notification"']
+    target_matchers: ['alertname="NotificationServiceDown"']
+  - source_matchers: ['alertname="KafkaBrokerDown"']
+    target_matchers: ['alertname=~"Outbox.+|KafkaConsumer.+"']
+  - source_matchers: ['alertname="RedisDown"']
+    target_matchers: ['alertname=~"RateLimit.+"']
+
+receivers:
+  - name: inbox
+    webhook_configs:
+      - url: http://alert-inbox:9099/alerts
+        send_resolved: true
+  - name: inbox-critical
+    webhook_configs:
+      - url: http://alert-inbox:9099/alerts?page=true
+        send_resolved: true

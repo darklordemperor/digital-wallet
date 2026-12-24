@@ -148,6 +148,14 @@ if (Test-PortOpen 4200) {
 
 # 5. Wait, then open the browser
 $backendReady = Wait-Port 8080 'backend'
+if (Test-PortOpen 8090) {
+    Write-Host 'Port 8090 is already in use: assuming the notification service is running.' -ForegroundColor Yellow
+} else {
+    Start-DevWindow 'digital-wallet notification :8090' (Join-Path $root 'notification-service') `
+        ("`$env:JAVA_TOOL_OPTIONS = '-Djdk.net.unixdomain.tmpdir=C:\tmp\jdkuds'; " +
+         '.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"')
+}
+$notificationReady = Wait-Port 8090 'notification service'
 $frontendReady = Wait-Port 4200 'frontend'
 
 Write-Host ''
@@ -156,10 +164,10 @@ Write-Host '  App:        http://localhost:4200'
 Write-Host '  Swagger UI: http://localhost:8080/swagger-ui.html'
 Write-Host '  Demo login: alice@wallet.demo | bob@wallet.demo | charlie@wallet.demo | admin@wallet.demo'
 Write-Host '  Password:   DemoPass123!'
-Write-Host '  Stop:       Ctrl+C in the backend and frontend windows, then: docker compose down'
+Write-Host '  Stop:       Ctrl+C in the backend, notification and frontend windows, then: docker compose down'
 
-if (-not ($backendReady -and $frontendReady)) {
-    Write-Host 'Not everything is up yet: check the backend / frontend windows for errors.' -ForegroundColor Yellow
+if (-not ($backendReady -and $notificationReady -and $frontendReady)) {
+    Write-Host 'Not everything is up yet: check the backend / notification / frontend windows for errors.' -ForegroundColor Yellow
 }
 if ($frontendReady -and -not $NoBrowser) {
     Start-Process 'http://localhost:4200'

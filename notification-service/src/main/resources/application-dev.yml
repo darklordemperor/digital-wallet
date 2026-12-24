@@ -1,0 +1,3 @@
+notification:
+  # Dev-only key, the same as in the wallet's dev profile.
+  message-encryption-key: ${MESSAGE_ENCRYPTION_KEY:ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=}

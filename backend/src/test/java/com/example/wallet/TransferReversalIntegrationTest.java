@@ -6,10 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.ReconcileLedgerUseCase;
-import com.example.wallet.application.usecase.TopupUseCase;
-import com.example.wallet.application.usecase.TransferResult;
-import com.example.wallet.application.usecase.TransferUseCase;
+import com.example.wallet.ledger.application.usecase.ReconcileLedgerUseCase;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
+import com.example.wallet.transfer.api.TransferResult;
+import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -69,20 +69,20 @@ class TransferReversalIntegrationTest {
         assertThat(balance(alice.walletId())).isEqualByComparingTo("500.00");
         assertThat(balance(bob.walletId())).isEqualByComparingTo("0.00");
         assertThat(jdbcClient
-                        .sql("SELECT status FROM transfers WHERE id = :id")
+                        .sql("SELECT status FROM transfer.transfers WHERE id = :id")
                         .param("id", transfer.transferId())
                         .query(String.class)
                         .single())
                 .isEqualTo("REVERSED");
         // Original rows stay; two compensating rows were added.
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM ledger_entries WHERE reference_id = :id")
+                        .sql("SELECT COUNT(*) FROM ledger.ledger_entries WHERE reference_id = :id")
                         .param("id", transfer.transferId())
                         .query(Integer.class)
                         .single())
                 .isEqualTo(2);
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM ledger_entries WHERE reference_type = 'REVERSAL'"
+                        .sql("SELECT COUNT(*) FROM ledger.ledger_entries WHERE reference_type = 'REVERSAL'"
                                 + " AND wallet_id IN (:a, :b)")
                         .param("a", alice.walletId())
                         .param("b", bob.walletId())
@@ -103,16 +103,23 @@ class TransferReversalIntegrationTest {
                 .andExpect(jsonPath("$.code").value("TRANSFER_ALREADY_REVERSED"));
         assertThat(balance(alice.walletId())).isEqualByComparingTo("500.00");
 
-        // Both sides got a notification and see the reversal in their history.
-        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-                .andExpect(jsonPath("$[0].title").value("Transfer reversed"));
+        // Both sides get a notification and see the reversal in their history.
+        assertThat(jdbcClient
+                        .sql("SELECT aggregate_id FROM shared.outbox_events WHERE event_type ="
+                                + " 'wallet.notification.requested' AND payload ->> 'title' = 'Transfer reversed'"
+                                + " AND aggregate_id IN (:users)")
+                        .param("users", java.util.List.of(alice.userId(), bob.userId()))
+                        .query(UUID.class)
+                        .list())
+                .containsExactlyInAnyOrder(alice.userId(), bob.userId());
         mockMvc.perform(get("/api/v1/transactions")
                         .param("type", "REVERSAL_OUT")
                         .header(HttpHeaders.AUTHORIZATION, bearer(bob)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1));
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id AND action = 'TRANSFER_REVERSED'")
+                        .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id"
+                                + " AND action = 'TRANSFER_REVERSED'")
                         .param("id", transfer.transferId())
                         .query(Integer.class)
                         .single())
@@ -172,7 +179,7 @@ class TransferReversalIntegrationTest {
 
     private BigDecimal balance(UUID walletId) {
         return jdbcClient
-                .sql("SELECT balance FROM wallets WHERE id = :id")
+                .sql("SELECT balance FROM ledger.wallets WHERE id = :id")
                 .param("id", walletId)
                 .query(BigDecimal.class)
                 .single();
@@ -181,7 +188,7 @@ class TransferReversalIntegrationTest {
     private Account registerAdmin() throws Exception {
         Account account = register("rev-admin");
         jdbcClient
-                .sql("UPDATE users SET role = 'ADMIN' WHERE id = :id")
+                .sql("UPDATE identity.users SET role = 'ADMIN' WHERE id = :id")
                 .param("id", account.userId())
                 .update();
         MvcResult login = mockMvc.perform(post("/api/v1/auth/login")

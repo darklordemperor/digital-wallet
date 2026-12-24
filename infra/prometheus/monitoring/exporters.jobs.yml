@@ -1,7 +1,11 @@
 scrape_configs:
   - job_name: wallet-postgres
     static_configs:
+      # "server" is also the name of the database on it.
       - targets: ["postgres-exporter:9187"]
+        labels: {server: wallet}
+      - targets: ["notification-postgres-exporter:9187"]
+        labels: {server: notification}
   - job_name: wallet-kafka
     static_configs:
       - targets: ["kafka-exporter:9308"]

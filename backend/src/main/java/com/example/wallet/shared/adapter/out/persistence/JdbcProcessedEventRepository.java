@@ -18,7 +18,7 @@ public class JdbcProcessedEventRepository implements ProcessedEventRepository {
     public boolean markProcessedIfNew(String consumerGroup, UUID eventId) {
         int inserted = jdbcClient
                 .sql("""
-                        INSERT INTO processed_events (consumer_group, event_id)
+                        INSERT INTO shared.processed_events (consumer_group, event_id)
                         VALUES (:consumerGroup, :eventId)
                         ON CONFLICT (consumer_group, event_id) DO NOTHING
                         """)

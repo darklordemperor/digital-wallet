@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.TopupUseCase;
-import com.example.wallet.domain.model.Totp;
+import com.example.wallet.identity.domain.model.Totp;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
@@ -79,11 +79,11 @@ class MfaIntegrationTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MFA_ALREADY_ENABLED"));
         assertThat(jdbcClient
-                        .sql("SELECT secret_ciphertext FROM user_totp WHERE user_id = :id")
+                        .sql("SELECT secret_ciphertext FROM identity.user_totp WHERE user_id = :id")
                         .param("id", aliceId)
                         .query(String.class)
                         .single())
-                .startsWith("v1:")
+                .startsWith("v2:")
                 .doesNotContain(setup.get("secret").asText());
 
         // Password alone no longer signs in.
@@ -136,7 +136,7 @@ class MfaIntegrationTest {
                 .andExpect(jsonPath("$.accessToken").exists());
 
         assertThat(jdbcClient
-                        .sql("SELECT COUNT(*) FROM audit_logs WHERE entity_id = :id"
+                        .sql("SELECT COUNT(*) FROM audit.audit_logs WHERE entity_id = :id"
                                 + " AND action IN ('MFA_ENABLED', 'MFA_DISABLED', 'MFA_FAILED')")
                         .param("id", aliceId)
                         .query(Integer.class)

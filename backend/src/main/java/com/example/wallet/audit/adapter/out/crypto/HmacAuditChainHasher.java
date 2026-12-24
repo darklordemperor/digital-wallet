@@ -25,7 +25,8 @@ public class HmacAuditChainHasher implements AuditChainHasher {
 
     public HmacAuditChainHasher(
             @Value("${wallet.audit-chain.key:}") String chainKey,
-            @Value("${wallet.mfa.encryption-key:}") String mfaKey) {
+            @Value("${wallet.mfa.encryption-key:}") String mfaKey,
+            @Value("${wallet.mfa.other-encryption-keys:}") String otherMfaKeys) {
         byte[] raw;
         if (!chainKey.isBlank()) {
             raw = decode(chainKey, "wallet.audit-chain.key");
@@ -33,6 +34,11 @@ public class HmacAuditChainHasher implements AuditChainHasher {
                 throw new IllegalStateException("wallet.audit-chain.key (AUDIT_CHAIN_KEY) must be >= 32 bytes");
             }
         } else {
+            if (!otherMfaKeys.isBlank()) {
+                // With a new 2FA key the derived key would change, and every sealed row would look falsified.
+                throw new IllegalStateException("Set wallet.audit-chain.key (AUDIT_CHAIN_KEY) to the derived key before"
+                        + " replacing TOTP_ENCRYPTION_KEY; scripts/rotate-key.ps1 does it");
+            }
             raw = hmac(new SecretKeySpec(decode(mfaKey, "wallet.mfa.encryption-key"), ALGORITHM), DERIVATION_LABEL);
         }
         this.key = new SecretKeySpec(raw, ALGORITHM);

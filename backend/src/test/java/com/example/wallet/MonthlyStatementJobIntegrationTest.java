@@ -6,15 +6,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 
-import com.example.wallet.adapter.in.batch.StatementJobRunner;
-import com.example.wallet.application.port.out.MonthlySummaryRepository;
-import com.example.wallet.application.port.out.UserRepository;
-import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.MonthlyStatementService;
-import com.example.wallet.application.usecase.TopupUseCase;
-import com.example.wallet.domain.model.MonthlyStatement;
-import com.example.wallet.domain.model.User;
-import com.example.wallet.domain.model.Wallet;
+import com.example.wallet.identity.application.port.out.UserRepository;
+import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.api.LedgerTotals;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
+import com.example.wallet.reporting.adapter.in.batch.StatementJobRunner;
+import com.example.wallet.reporting.application.usecase.MonthlyStatementService;
+import com.example.wallet.reporting.domain.model.MonthlyStatement;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.BangkokMonth;
@@ -47,7 +47,7 @@ class MonthlyStatementJobIntegrationTest {
     private MonthlyStatementService service;
 
     @MockitoSpyBean
-    private MonthlySummaryRepository summaryRepository;
+    private LedgerTotals ledgerTotals;
 
     @Autowired
     private TopupUseCase topupUseCase;
@@ -83,8 +83,8 @@ class MonthlyStatementJobIntegrationTest {
                     }
                     return invocation.callRealMethod();
                 })
-                .when(summaryRepository)
-                .summarize(eq(bobWallet.id()), any(), any());
+                .when(ledgerTotals)
+                .between(eq(bobWallet.id()), any(), any());
 
         JobExecution failed = runner.run(month.month());
         assertThat(failed.getStatus()).isEqualTo(BatchStatus.FAILED);
@@ -106,12 +106,12 @@ class MonthlyStatementJobIntegrationTest {
                 .isEqualTo("%PDF-");
         assertThat(service.downloadMine(bob.id(), month.month()).totalIn()).isEqualByComparingTo("80.00");
 
-        assertThat(countRows("monthly_statements", alice)).isEqualTo(1);
-        assertThat(countRows("monthly_statements", bob)).isEqualTo(1);
+        assertThat(countRows("reporting.monthly_statements", alice)).isEqualTo(1);
+        assertThat(countRows("reporting.monthly_statements", bob)).isEqualTo(1);
         assertThat(countNotifications(alice)).isEqualTo(1);
         assertThat(countNotifications(bob)).isEqualTo(1);
         // No ledger entries that month: no statement, no notification.
-        assertThat(countRows("monthly_statements", idle)).isZero();
+        assertThat(countRows("reporting.monthly_statements", idle)).isZero();
         assertThat(countNotifications(idle)).isZero();
 
         // Owner only: another user cannot read Alice's month.
@@ -145,7 +145,9 @@ class MonthlyStatementJobIntegrationTest {
 
     private long countNotifications(User user) {
         return jdbcClient
-                .sql("SELECT count(*) FROM notifications WHERE user_id = :id AND type = 'STATEMENT_READY'")
+                .sql("SELECT count(*) FROM shared.outbox_events WHERE aggregate_id = :id"
+                        + " AND event_type = 'wallet.notification.requested'"
+                        + " AND payload ->> 'type' = 'STATEMENT_READY'")
                 .param("id", user.id())
                 .query(Long.class)
                 .single();
@@ -154,7 +156,8 @@ class MonthlyStatementJobIntegrationTest {
     private void topupInMonth(User user, String amount, BangkokMonth month) {
         var result = topupUseCase.execute(user.id(), "stmt-" + UUID.randomUUID(), new BigDecimal(amount), "req");
         jdbcClient
-                .sql("UPDATE ledger_entries SET created_at = :at WHERE reference_type = 'TOPUP' AND reference_id = :id")
+                .sql("UPDATE ledger.ledger_entries SET created_at = :at WHERE reference_type = 'TOPUP'"
+                        + " AND reference_id = :id")
                 .param("at", OffsetDateTime.ofInstant(month.start().plusSeconds(3_600), ZoneOffset.UTC))
                 .param("id", result.topupId())
                 .update();

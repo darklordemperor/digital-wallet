@@ -3,7 +3,8 @@ name: Security
 # Same scanners as `scripts/verify-all.ps1 -Security -DependencyCheck`, so findings can be reproduced locally.
 on:
   push:
-    branches: [main]
+    # Long-lived branches without a pull request are checked too.
+    branches: [main, "refactor/**"]
   pull_request:
   schedule:
     - cron: "17 2 * * 1" # weekly: new CVEs appear without code changes
@@ -24,6 +25,27 @@ jobs:
       - uses: actions/checkout@v4
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  monitoring-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alert rules
+        run: |
+          promtool() { docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus:ro" --entrypoint promtool prom/prometheus:v3.2.1 "$@"; }
+          promtool check config /etc/prometheus/prometheus.yml
+          for file in infra/prometheus/*/*.test.yml; do promtool test rules "/etc/${file#infra/}"; done
+      - name: Alert routing
+        run: |
+          amtool() { docker run --rm -v "$PWD/infra/alertmanager:/etc/alertmanager:ro" --entrypoint amtool prom/alertmanager:v0.28.1 "$@"; }
+          config=/etc/alertmanager/alertmanager.yml
+          amtool check-config "$config"
+          amtool config routes test --config.file="$config" --verify.receivers=inbox-critical severity=critical
+          amtool config routes test --config.file="$config" --verify.receivers=inbox severity=warning
+      - name: Kubernetes manifests
+        run: kubectl kustomize infra/k8s > /dev/null
+      - name: Runbook covers every alert
+        run: node scripts/check-runbook.mjs
 
   dependencies:
     runs-on: ubuntu-latest
@@ -46,7 +68,7 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan
           --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
           --ignorefile /src/.trivyignore --scanners vuln,secret
-          --skip-dirs /src/frontend/node_modules,/src/backend/target /src
+          --skip-dirs /src/frontend/node_modules,/src/backend/target,/src/notification-service/target /src
 
   # Weekly and on demand only: the NVD download is slow and often rate limited (HTTP 429) without NVD_API_KEY.
   # Trivy and npm audit above check dependencies on every pull request.
@@ -71,13 +93,17 @@ jobs:
         working-directory: backend
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./mvnw -B -Psecurity verify -DskipTests -Djacoco.skip=true
+        run: |
+          ./mvnw -B -Psecurity verify -DskipTests -Djacoco.skip=true
+          ./mvnw -B -f ../notification-service/pom.xml -Psecurity verify -DskipTests -Djacoco.skip=true
       - name: Upload Dependency-Check report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dependency-check-report
-          path: backend/target/dependency-check-report.*
+          path: |
+            backend/target/dependency-check-report.*
+            notification-service/target/dependency-check-report.*
           if-no-files-found: ignore
 
   images-and-dast:
@@ -88,15 +114,16 @@ jobs:
       - name: Generate ephemeral secrets
         run: |
           {
-            echo "JWT_SECRET=$(openssl rand -base64 48)"
+            echo "JWT_PRIVATE_KEY=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0)"
             echo "TOTP_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+            echo "MESSAGE_ENCRYPTION_KEY=$(openssl rand -base64 32)"
             echo "PAYMENT_WEBHOOK_SECRET=$(openssl rand -base64 48)"
           } >> "$GITHUB_ENV"
       - name: Build images and start the stack
         run: docker compose --profile app up -d --build --wait --wait-timeout 300
       - name: Trivy image scan
         run: |
-          for image in digital-wallet-backend:latest digital-wallet-frontend:latest; do
+          for image in digital-wallet-backend:latest digital-wallet-notification:latest digital-wallet-frontend:latest; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src:ro" aquasec/trivy:0.77.0 image \
               --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress \
               --ignorefile /src/.trivyignore "$image"

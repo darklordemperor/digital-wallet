@@ -8,20 +8,24 @@
       - every wallet balance equals the net of its ledger entries
       - no failed Flyway migration
       - row counts of the money tables
-    The default target is a scratch database (wallet_restore_check) so a drill never touches the
-    live data. Restoring over the live 'wallet' database needs -Force and a stopped backend.
+    With -Service notification it checks the migrations and counts the rows of that database.
+    The default target is a scratch database (<service>_restore_check) so a drill never touches the
+    live data. Restoring over a live database needs -Force and its application stopped.
 
 .EXAMPLE
     .\scripts\restore-db.ps1 -File backups\wallet-20261219T101500Z.dump
 .EXAMPLE
     .\scripts\restore-db.ps1 -File backups\wallet-20261219T101500Z.dump -TargetDatabase wallet -Force
+.EXAMPLE
+    .\scripts\restore-db.ps1 -Service notification -File backups\notification-20261223T101500Z.dump
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$File,
-    [string]$TargetDatabase = 'wallet_restore_check',
-    [string]$Container = 'digital-wallet-postgres',
-    [string]$User = 'wallet',
+    [ValidateSet('wallet', 'notification')][string]$Service = 'wallet',
+    [string]$TargetDatabase = "${Service}_restore_check",
+    [string]$Container = $(if ($Service -eq 'wallet') { 'digital-wallet-postgres' } else { 'digital-wallet-notification-postgres' }),
+    [string]$User = $Service,
     [switch]$Force,
     # Drop the scratch database after the checks.
     [switch]$DropAfter
@@ -29,8 +33,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $File)) { throw "Backup file not found: $File" }
-if ($TargetDatabase -eq 'wallet' -and -not $Force) {
-    throw "Refusing to overwrite the live 'wallet' database without -Force (stop the backend first)."
+if ($TargetDatabase -eq $Service -and -not $Force) {
+    throw "Refusing to overwrite the live '$Service' database without -Force (stop its application first)."
 }
 
 $shaFile = "$File.sha256"
@@ -66,12 +70,22 @@ UNION ALL SELECT 'ledger_entries', count(*) FROM ledger_entries
 UNION ALL SELECT 'transfers', count(*) FROM transfers
 UNION ALL SELECT 'topups', count(*) FROM topups;
 "@
-$rows = docker exec $Container psql -U $User -d $TargetDatabase -At -F '=' -c $checkSql
+if ($Service -eq 'notification') {
+    $checkSql = @"
+SELECT 'failed_migrations', count(*) FROM notification.flyway_schema_history WHERE NOT success
+UNION ALL SELECT 'notifications', count(*) FROM notification.notifications
+UNION ALL SELECT 'mock_emails', count(*) FROM notification.mock_emails
+UNION ALL SELECT 'processed_events', count(*) FROM notification.processed_events;
+"@
+}
+# Tables are in one schema per module since V20; older backups have them all in public.
+$searchPath = 'PGOPTIONS=-c search_path=ledger,identity,transfer,payment,public'
+$rows = docker exec -e $searchPath $Container psql -U $User -d $TargetDatabase -At -F '=' -c $checkSql
 if ($LASTEXITCODE -ne 0) { throw 'verification query failed' }
 $rows | ForEach-Object { Write-Host "  $_" }
 
 $failed = $rows | Where-Object { $_ -match '^(balance_mismatches|failed_migrations)=(\d+)$' -and [int]$Matches[2] -gt 0 }
-if ($DropAfter -and $TargetDatabase -ne 'wallet') {
+if ($DropAfter -and $TargetDatabase -ne $Service) {
     docker exec $Container dropdb --if-exists -U $User $TargetDatabase | Out-Null
 }
 if ($failed) {

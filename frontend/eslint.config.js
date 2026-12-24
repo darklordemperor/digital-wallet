@@ -7,7 +7,7 @@ const architecture = require('./eslint/architecture-boundaries');
 
 module.exports = defineConfig([
   // Generated from docs/openapi.json (npm run api:generate).
-  { ignores: ['src/app/core/models/api-schema.d.ts'] },
+  { ignores: ['src/app/core/models/api-*schema.d.ts'] },
   {
     files: ['**/*.ts'],
     extends: [

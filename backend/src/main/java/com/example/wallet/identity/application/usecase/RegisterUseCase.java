@@ -1,0 +1,70 @@
+package com.example.wallet.identity.application.usecase;
+
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
+import com.example.wallet.identity.application.port.out.PasswordHasher;
+import com.example.wallet.identity.application.port.out.RefreshTokenRepository;
+import com.example.wallet.identity.application.port.out.TokenService;
+import com.example.wallet.identity.application.port.out.UserRepository;
+import com.example.wallet.identity.domain.exception.EmailAlreadyExistsException;
+import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Locale;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class RegisterUseCase {
+
+    private final UserRepository userRepository;
+    private final WalletAccounts walletAccounts;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final AuditTrail auditTrail;
+    private final PasswordHasher passwordHasher;
+    private final TokenService tokenService;
+    private final Clock clock;
+
+    public RegisterUseCase(
+            UserRepository userRepository,
+            WalletAccounts walletAccounts,
+            RefreshTokenRepository refreshTokenRepository,
+            AuditTrail auditTrail,
+            PasswordHasher passwordHasher,
+            TokenService tokenService,
+            Clock clock) {
+        this.userRepository = userRepository;
+        this.walletAccounts = walletAccounts;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.auditTrail = auditTrail;
+        this.passwordHasher = passwordHasher;
+        this.tokenService = tokenService;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public AuthResult execute(String email, String rawPassword, String fullName, String requestId) {
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        if (userRepository.findByEmail(normalizedEmail).isPresent()) {
+            throw new EmailAlreadyExistsException(normalizedEmail);
+        }
+
+        String passwordHash = passwordHasher.hash(rawPassword);
+        User user = userRepository.insert(normalizedEmail, passwordHash, fullName.trim());
+        Wallet wallet = walletAccounts.open(user.id());
+
+        String accessToken = tokenService.generateAccessToken(user);
+        String rawRefreshToken = tokenService.generateRefreshToken();
+        String refreshTokenHash = tokenService.hashRefreshToken(rawRefreshToken);
+        Instant now = Instant.now(clock);
+        refreshTokenRepository.insert(user.id(), refreshTokenHash, tokenService.refreshTokenExpiry(now, now), now);
+
+        String metadataJson = "{\"walletId\":\"" + wallet.id() + "\"}";
+        auditTrail.record(new AuditLog(user.id(), "USER_REGISTERED", "USER", user.id(), requestId, metadataJson));
+
+        return new AuthResult(
+                accessToken, rawRefreshToken, "Bearer", tokenService.accessTokenTtlSeconds(), user, wallet.id());
+    }
+}

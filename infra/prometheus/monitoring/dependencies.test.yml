@@ -4,7 +4,21 @@ evaluation_interval: 15s
 tests:
   - interval: 15s
     input_series:
-      - series: wallet_db_lock_seconds
+      - series: 'pg_stat_archiver_failed_count{server="wallet"}'
+        values: '0 0 3 3x20'
+      - series: 'up{job="wallet-postgres",server="notification"}'
+        values: '1 0x8'
+      - series: 'pg_up{server="wallet"}'
+        values: '1x25'
+      - series: 'pg_stat_database_numbackends{server="wallet",datname="wallet"}'
+        values: '50x25'
+      - series: 'pg_stat_database_numbackends{server="notification",datname="notification"}'
+        values: '90x25'
+      - series: 'pg_settings_max_connections{server="wallet"}'
+        values: '100x25'
+      - series: 'pg_settings_max_connections{server="notification"}'
+        values: '100x25'
+      - series: 'wallet_db_lock_seconds{server="wallet"}'
         values: '0 5 7 0'
       - series: redis_up
         values: '1 0 0 0 0 0 1'
@@ -12,17 +26,38 @@ tests:
         values: '200+0x25'
       - series: redis_memory_max_bytes
         values: '0+0x25'
+      - series: 'kafka_topic_partition_under_replicated_partition{topic="wallet.email.requested",partition="0"}'
+        values: '0 1x25'
       - series: 'kafka_consumergroup_lag_sum{consumergroup="wallet-summary-group"}'
         values: '101+0x20 0'
     alert_rule_test:
+      - eval_time: 15s
+        alertname: PostgreSQLArchivingFailed
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: PostgreSQLArchivingFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, server: wallet}
+            exp_annotations: {summary: "PostgreSQL cannot archive its log: wallet"}
       - eval_time: 15s
         alertname: PostgreSQLLockWaiting
         exp_alerts: []
       - eval_time: 30s
         alertname: PostgreSQLLockWaiting
         exp_alerts:
-          - exp_labels: {severity: warning}
-            exp_annotations: {summary: A wallet session has waited over five seconds for a lock}
+          - exp_labels: {severity: warning, server: wallet}
+            exp_annotations: {summary: "A session has waited over five seconds for a lock: wallet"}
+      # Each server counts for itself: one that is down or full is not hidden by the other.
+      - eval_time: 1m15s
+        alertname: PostgreSQLDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: wallet-postgres, server: notification}
+            exp_annotations: {summary: "PostgreSQL or its exporter is unavailable: notification"}
+      - eval_time: 6m
+        alertname: PostgreSQLHighConnections
+        exp_alerts:
+          - exp_labels: {severity: warning, server: notification}
+            exp_annotations: {summary: "PostgreSQL connections exceed 80%: notification"}
       - eval_time: 1m
         alertname: RedisDown
         exp_alerts: []
@@ -34,6 +69,14 @@ tests:
       - eval_time: 1m30s
         alertname: RedisDown
         exp_alerts: []
+      - eval_time: 2m
+        alertname: KafkaUnderReplicated
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: KafkaUnderReplicated
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "1 Kafka partitions lack a replica"}
       - eval_time: 5m
         alertname: KafkaConsumerLagHigh
         exp_alerts:

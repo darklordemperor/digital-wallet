@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.wallet.application.usecase.TopupUseCase;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
 import com.example.wallet.shared.config.KafkaConfig;
+import io.micrometer.tracing.propagation.Propagator;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -52,7 +53,15 @@ class TracingPropagationIntegrationTest {
     private JdbcClient jdbcClient;
 
     @Autowired
+    private Propagator propagator;
+
+    @Autowired
     private ConsumerFactory<String, String> consumerFactory;
+
+    @Test
+    void consumersShouldContinueTracesAlsoWithoutAnExporter() {
+        assertThat(propagator.fields()).contains("traceparent");
+    }
 
     @Test
     void securityErrorsShouldIncludeTheServerTraceId() throws Exception {
@@ -122,7 +131,7 @@ class TracingPropagationIntegrationTest {
             assertThat(traceId).matches(HEX32);
 
             String stored = jdbcClient
-                    .sql("SELECT trace_parent FROM outbox_events WHERE aggregate_id = :id")
+                    .sql("SELECT trace_parent FROM shared.outbox_events WHERE aggregate_id = :id")
                     .param("id", UUID.fromString(transferId))
                     .query(String.class)
                     .single();

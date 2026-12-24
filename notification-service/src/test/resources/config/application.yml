@@ -1,0 +1,6 @@
+notification:
+  message-encryption-key: ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=
+  redis:
+    enabled: true
+  mock-email:
+    cleanup-enabled: false

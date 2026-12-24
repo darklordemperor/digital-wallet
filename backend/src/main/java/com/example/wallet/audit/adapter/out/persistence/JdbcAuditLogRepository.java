@@ -1,12 +1,12 @@
 package com.example.wallet.audit.adapter.out.persistence;
 
-import com.example.wallet.audit.application.port.out.AuditLogRepository;
-import com.example.wallet.audit.domain.model.AuditLog;
+import com.example.wallet.audit.api.AuditLog;
+import com.example.wallet.audit.api.AuditTrail;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class JdbcAuditLogRepository implements AuditLogRepository {
+public class JdbcAuditLogRepository implements AuditTrail {
 
     private final JdbcClient jdbcClient;
 
@@ -15,10 +15,11 @@ public class JdbcAuditLogRepository implements AuditLogRepository {
     }
 
     @Override
-    public void insert(AuditLog auditLog) {
+    public void record(AuditLog auditLog) {
         jdbcClient
                 .sql("""
-                        INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, request_id, metadata)
+                        INSERT INTO audit.audit_logs
+                            (actor_user_id, action, entity_type, entity_id, request_id, metadata)
                         VALUES (:actorUserId, :action, :entityType, :entityId, :requestId, CAST(:metadata AS jsonb))
                         """)
                 .param("actorUserId", auditLog.actorUserId())

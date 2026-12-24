@@ -22,11 +22,12 @@ function Read-WalletLogs([string]$Query) {
 }
 if ((Read-WalletGrafana 'datasources/uid/wallet-loki/health').status -ne 'OK') { throw 'Loki unavailable' }
 $targets = (Invoke-RestMethod "$Prometheus/api/v1/targets").data.activeTargets
-foreach ($job in 'digital-wallet-loki','digital-wallet-backend') {
+foreach ($job in 'digital-wallet-loki','digital-wallet-backend','digital-wallet-notification') {
     if (!($targets | Where-Object { $_.labels.job -eq $job -and $_.health -eq 'up' })) { throw "$job down" }
 }
+if (!(Invoke-RestMethod "$Prometheus/api/v1/alertmanagers").data.activeAlertmanagers) { throw 'No Alertmanager' }
 $services = (Read-WalletGrafana 'datasources/proxy/uid/wallet-loki/loki/api/v1/label/service/values').data
-foreach ($name in 'backend','frontend','postgres','redis','kafka') {
+foreach ($name in 'backend','notification','frontend','postgres','redis','kafka') {
     if ($name -notin $services) { throw "Missing logs for $name" }
 }
 $projects = (Read-WalletGrafana 'datasources/proxy/uid/wallet-loki/loki/api/v1/label/project/values').data
@@ -62,10 +63,14 @@ if ($Monitoring) {
         $panels = (Read-WalletGrafana "dashboards/uid/digital-wallet-$name").dashboard.panels
         if (!$panels) { throw "Missing $job dashboard" }
         foreach ($panel in $panels) {
-            $query = [uri]::EscapeDataString($panel.targets[0].expr)
-            $result = Read-WalletGrafana "datasources/proxy/uid/prometheus/api/v1/query?query=$query"
-            if (!$result.data.result) { throw "No samples for $job / $($panel.title)" }
-            if ($panel.id -eq 1 -and $result.data.result[0].value[1] -ne '1') { throw "$name down" }
+            # The PostgreSQL dashboard has one server at a time; check both.
+            $servers = if ($name -eq 'postgres') { 'wallet','notification' } else { '' }
+            foreach ($server in $servers) {
+                $query = [uri]::EscapeDataString($panel.targets[0].expr.Replace('$server', $server))
+                $result = Read-WalletGrafana "datasources/proxy/uid/prometheus/api/v1/query?query=$query"
+                if (!$result.data.result) { throw "No samples for $job $server / $($panel.title)" }
+                if ($panel.id -eq 1 -and $result.data.result[0].value[1] -ne '1') { throw "$name $server down" }
+            }
         }
         Write-Output "$job passed $($panels.Count) queries and $($group.rules.Count) rules."
     }
@@ -79,10 +84,16 @@ if ($TransferTrace) {
     if (!$sample -or [regex]::Match($sample, $toTrace.matcherRegex).Groups[1].Value -ne $TransferTrace) {
         throw 'Trace to logs round trip failed'
     }
-    foreach ($message in 'Published outbox event','Processing transfer notification') {
+    foreach ($message in 'Sending outbox event','Processing transfer notification') {
         if (!($lines -match $message)) { throw "Missing correlated log for $message" }
     }
-    $spans = (Invoke-RestMethod "$Jaeger/api/v3/traces/$TransferTrace").result.resourceSpans.scopeSpans.spans
+    $resources = (Invoke-RestMethod "$Jaeger/api/v3/traces/$TransferTrace").result.resourceSpans
+    $spans = $resources.scopeSpans.spans
+    # One trace, two applications: the request's trace went through the outbox and Kafka.
+    foreach ($name in 'digital-wallet-backend','digital-wallet-notification') {
+        $values = ($resources.resource.attributes | Where-Object key -eq 'service.name').value.stringValue
+        if ($name -notin $values) { throw "No spans of $name in the trace" }
+    }
     foreach ($name in 'http post /api/v1/transfers','wallet.db.lock','wallet.db.balance',
             'outbox publish wallet.transfer.completed','wallet.transfer.completed process') {
         if ($name -notin $spans.name) { throw "Missing span $name" }
@@ -90,7 +101,7 @@ if ($TransferTrace) {
     if (@($spans | Where-Object name -eq 'wallet.transfer.completed process').Count -lt $ExpectedConsumers) {
         throw "Expected at least $ExpectedConsumers consumer spans"
     }
-    foreach ($service in 'frontend','backend') {
+    foreach ($service in 'frontend','backend','notification') {
         $query = '{service="' + $service + '"} |= "' + $TransferTrace + '"'
         if (!(Read-WalletLogs $query)) { throw "Missing trace in $service logs" }
     }

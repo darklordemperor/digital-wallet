@@ -1,22 +1,25 @@
 <#
 .SYNOPSIS
-    Takes a consistent logical backup of the wallet database (pg_dump custom format).
+    Takes a consistent logical backup of a database: the wallet (default) or the notification service.
 
 .DESCRIPTION
     Runs pg_dump inside the Postgres container (no local client needed), copies the dump to
-    backups\wallet-<UTC timestamp>.dump and writes a .sha256 file next to it. pg_dump reads one
+    backups\<service>-<UTC timestamp>.dump and writes a .sha256 file next to it. pg_dump reads one
     snapshot, so the dump is consistent while the app keeps running. Restore with restore-db.ps1.
 
 .EXAMPLE
     .\scripts\backup-db.ps1
 .EXAMPLE
+    .\scripts\backup-db.ps1 -Service notification
+.EXAMPLE
     .\scripts\backup-db.ps1 -OutDir D:\wallet-backups
 #>
 [CmdletBinding()]
 param(
-    [string]$Container = 'digital-wallet-postgres',
-    [string]$Database = 'wallet',
-    [string]$User = 'wallet',
+    [ValidateSet('wallet', 'notification')][string]$Service = 'wallet',
+    [string]$Container = $(if ($Service -eq 'wallet') { 'digital-wallet-postgres' } else { 'digital-wallet-notification-postgres' }),
+    [string]$Database = $Service,
+    [string]$User = $Service,
     [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'backups')
 )
 

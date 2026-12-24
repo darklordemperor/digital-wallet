@@ -1,7 +1,8 @@
 # Alert rules for the digital wallet backend. Loaded by prometheus.yml (rule_files).
 # Validate (also run by scripts/verify-all.ps1):
 #   docker run --rm -v ${PWD}/infra/prometheus:/etc/prometheus --entrypoint promtool prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
-# Firing alerts show up in Prometheus (/alerts), in Grafana Explore (ALERTS series) and on the dashboard "Firing alerts" panel.
+# Every alert needs a section in docs/observability/runbook.md (scripts/check-runbook.mjs).
+# Alertmanager sends firing alerts on (infra/alertmanager/alertmanager.yml). They also show up in Prometheus (/alerts), in Grafana Explore (ALERTS series) and on the dashboard "Firing alerts" panel.
 groups:
   - name: wallet-money-correctness
     rules:
@@ -82,13 +83,22 @@ groups:
   - name: wallet-platform
     rules:
       - alert: WalletBackendDown
-        # Two scrape targets exist (docker and host); alert only when neither is up.
+        # Instances in docker and one on the host can exist; alert only when none is up.
         expr: absent(up{job="digital-wallet-backend"} == 1)
         for: 2m
         labels:
           severity: critical
         annotations:
           summary: "No digital-wallet backend instance is being scraped successfully"
+
+      - alert: NotificationServiceDown
+        # Transfers go on without it; its events wait in Kafka.
+        expr: absent(up{job="digital-wallet-notification"} == 1)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No notification service instance is being scraped successfully"
 
       - alert: RateLimitStoreErrors
         expr: sum(increase(wallet_ratelimit_store_errors_total[5m])) > 0
@@ -107,6 +117,23 @@ groups:
           severity: warning
         annotations:
           summary: "Redis rate-limit circuit open for over 2 minutes (degraded, per-instance limits)"
+
+      - alert: PartitionMissing
+        expr: max by (table) (wallet_partitions_default_rows) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} rows of {{ $labels.table }} fit into no monthly partition"
+
+      - alert: PartitionJobStalled
+        # It runs every 12 hours and creates three months ahead, so there is time to react.
+        expr: time() - max by (table) (wallet_partitions_last_run_seconds) > 2 * 86400
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Nobody has looked for missing partitions of {{ $labels.table }} for 2 days"
 
       - alert: HighServerErrorRate
         expr: |

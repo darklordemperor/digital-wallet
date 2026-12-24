@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wallet
+  labels:
+    # Kubernetes refuses pods that run as root, gain rights or keep Linux capabilities.
+    pod-security.kubernetes.io/enforce: restricted

@@ -95,6 +95,9 @@ management:
       # Histogram buckets for http.server.requests so the Grafana p95 panel and HighP95Latency alert work.
       percentiles-histogram:
         http.server.requests: true
+      # An exact bucket for the latency objective in infra/prometheus/slo/slo.rules.yml.
+      slo:
+        http.server.requests: 500ms
   endpoint:
     health:
       show-details: never
@@ -114,16 +117,22 @@ management:
           include: db,redis
 
 wallet:
+  kafka:
+    # Copies of each new topic, on that many brokers. An event counts as written when all but one of them have it.
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
   outbox:
+    # app: this application sends the events. cdc: Debezium does (docker-compose.cdc.yml).
+    publisher: ${OUTBOX_PUBLISHER:app}
+    # Events leave right after their commit; this regular run picks up what was missed (restart, Kafka outage).
     poll-delay-ms: 1000
+    publish-after-commit: ${OUTBOX_PUBLISH_AFTER_COMMIT:true}
     retention-days: ${OUTBOX_RETENTION_DAYS:7}
     cleanup-cron: "0 30 3 * * *"
-  # Nightly purge of expired transfer OTP / login MFA challenges and old mock emails (ExpiredDataCleanupJob).
+  # Nightly purge of expired transfer OTP / login MFA challenges (one *CleanupJob per module).
   cleanup:
     enabled: ${EXPIRED_DATA_CLEANUP_ENABLED:true}
     cron: "0 45 3 * * *"
     challenge-grace: ${CHALLENGE_CLEANUP_GRACE:PT24H}
-    mock-email-retention: ${MOCK_EMAIL_RETENTION:P30D}
   scheduled-transfers:
     enabled: ${SCHEDULED_TRANSFERS_ENABLED:true}
     poll-delay-ms: 30000
@@ -159,7 +168,8 @@ wallet:
     store: ${RATE_LIMIT_STORE:memory}
     # Per IP. The E2E stack raises it (many fresh users from one runner IP); keep 10 in real deployments.
     auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:10}
-    refresh-per-minute: 30
+    # Per IP. Every page load refreshes once, because the access token is only in the page's memory.
+    refresh-per-minute: ${RATE_LIMIT_REFRESH_PER_MINUTE:60}
     transfer-per-minute: 30
     topup-per-minute: 30
     # Redis store only: after this many consecutive Redis failures stop calling it for open-duration and use
@@ -173,16 +183,44 @@ wallet:
   mfa:
     # No default: base64 of 32 random bytes (AES-256 key for stored TOTP secrets). The dev profile supplies one.
     encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    # Keys that can still (or already) decrypt while the key is being replaced, separated by commas.
+    other-encryption-keys: ${TOTP_OTHER_KEYS:}
     # Transfers at or above this amount need a one-time code when the user has 2FA on.
     step-up-amount: ${MFA_STEP_UP_AMOUNT:10000.00}
+  personal-data:
+    # Encrypts stored phone and account numbers: base64, >= 32 bytes. Blank = derived from TOTP_ENCRYPTION_KEY.
+    # Also when it is blank, do not just change it: the stored numbers would be unreadable. scripts/rotate-key.ps1.
+    key: ${PII_ENCRYPTION_KEY:}
+    other-keys: ${PII_OTHER_KEYS:}
+    # Key of the lookup hashes. Blank = the first encryption key. Once set, never change it: numbers would no longer
+    # be found, and two people could register the same one.
+    index-key: ${PII_INDEX_KEY:}
+  partitions:
+    # Looks for missing partitions of the coming three months.
+    delay: PT12H
+  reencryption:
+    # Only does something while other-keys / other-encryption-keys are set.
+    delay: ${REENCRYPTION_DELAY:PT5M}
+  messages:
+    # No default: base64 of 32 bytes, the same as in the notification service. Encrypts emails (one-time codes) in the
+    # outbox and Kafka. The service needs a new key before this application does: scripts/rotate-key.ps1.
+    encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
   payment-gateway:
     # No default: HMAC-SHA256 signing secret (>= 32 bytes) for card top-up webhooks. The dev profile supplies one.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
   security:
-    # No default: the app refuses to start without JWT_SECRET (>= 32 bytes). The dev profile supplies one.
-    jwt-secret: ${JWT_SECRET:}
+    # No default: the app refuses to start without JWT_PRIVATE_KEY (RSA, PKCS#8, base64). It signs the access tokens;
+    # other services check them with the public key from /.well-known/jwks.json. To replace it without
+    # signing anybody out: scripts/rotate-key.ps1.
+    jwt-private-key: ${JWT_PRIVATE_KEY:}
+    # Public keys whose tokens are accepted too: the next or the previous key, separated by commas.
+    jwt-other-public-keys: ${JWT_OTHER_PUBLIC_KEYS:}
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
+    # After this time the user signs in again, however active. It also limits the refresh token above.
+    session-max-seconds: ${SESSION_MAX_SECONDS:43200}
+    # Browsers send Secure cookies over HTTPS only, except that Chrome and Firefox also allow http://localhost.
+    secure-cookies: ${SECURE_COOKIES:true}
   # Thai banks for "pay by bank account". Colors are approximate brand colors for the generated badge icons.
   # Account lengths come from public (non-bank) sources; GSB accepts both 12 and 15 because sources disagree.
   banks:

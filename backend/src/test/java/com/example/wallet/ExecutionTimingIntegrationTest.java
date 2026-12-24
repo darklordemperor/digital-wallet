@@ -3,12 +3,12 @@ package com.example.wallet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.example.wallet.application.port.out.UserRepository;
-import com.example.wallet.application.port.out.WalletRepository;
-import com.example.wallet.application.usecase.TopupUseCase;
-import com.example.wallet.application.usecase.TransferUseCase;
-import com.example.wallet.domain.exception.InsufficientBalanceException;
-import com.example.wallet.domain.model.User;
+import com.example.wallet.identity.application.port.out.UserRepository;
+import com.example.wallet.identity.domain.model.User;
+import com.example.wallet.ledger.api.InsufficientBalanceException;
+import com.example.wallet.ledger.application.port.out.WalletRepository;
+import com.example.wallet.payment.application.usecase.TopupUseCase;
+import com.example.wallet.transfer.application.usecase.TransferUseCase;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.math.BigDecimal;
@@ -75,7 +75,7 @@ class ExecutionTimingIntegrationTest {
 
         // The failed transfer rolled back as before: the sender's balance only reflects the first transfer.
         BigDecimal balance = jdbcClient
-                .sql("SELECT balance FROM wallets WHERE user_id = :id")
+                .sql("SELECT balance FROM ledger.wallets WHERE user_id = :id")
                 .param("id", sender.id())
                 .query(BigDecimal.class)
                 .single();

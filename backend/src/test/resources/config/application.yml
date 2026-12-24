@@ -1,9 +1,11 @@
 # Loaded in addition to src/main/resources/application.yml (classpath:/config/ has higher precedence).
 wallet:
   security:
-    jwt-secret: test-only-jwt-secret-key-that-is-at-least-32-bytes
+    generate-jwt-key: true
   mfa:
     encryption-key: QvR0TT4Axxzv9tsDt3vlEqxNgjRWB5uyh1d8+oqrgUw=
+  messages:
+    encryption-key: ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=
   payment-gateway:
     webhook-secret: test-only-payment-webhook-secret-key-at-least-32-bytes
   # The shared test context registers many users from one IP; RateLimitIntegrationTest enables it explicitly.

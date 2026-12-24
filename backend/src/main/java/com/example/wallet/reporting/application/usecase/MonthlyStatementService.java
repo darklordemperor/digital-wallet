@@ -1,0 +1,122 @@
+package com.example.wallet.reporting.application.usecase;
+
+import com.example.wallet.identity.api.UserAccount;
+import com.example.wallet.identity.api.UserDirectory;
+import com.example.wallet.ledger.api.LedgerTotals;
+import com.example.wallet.ledger.api.TransactionHistory;
+import com.example.wallet.ledger.api.TransactionItem;
+import com.example.wallet.ledger.api.Wallet;
+import com.example.wallet.ledger.api.WalletAccounts;
+import com.example.wallet.notification.api.UserNotifier;
+import com.example.wallet.reporting.application.port.out.MonthlyStatementRepository;
+import com.example.wallet.reporting.domain.model.MonthlyStatement;
+import com.example.wallet.reporting.domain.model.MonthlySummary;
+import com.example.wallet.reporting.domain.model.StatementDraft;
+import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
+import com.example.wallet.shared.domain.model.BangkokMonth;
+import java.time.Clock;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Monthly statements: the batch job's read side ({@link #prepare}) and write side ({@link #store}), and the
+ * owner-only download. Totals come from the ledger with the same Bangkok month as the monthly summary.
+ */
+@Service
+public class MonthlyStatementService {
+
+    static final String NOTIFICATION_TYPE = "STATEMENT_READY";
+
+    private final WalletAccounts walletAccounts;
+    private final UserDirectory userDirectory;
+    private final LedgerTotals ledgerTotals;
+    private final TransactionHistory transactionHistory;
+    private final MonthlyStatementRepository statementRepository;
+    private final UserNotifier userNotifier;
+    private final Clock clock;
+
+    public MonthlyStatementService(
+            WalletAccounts walletAccounts,
+            UserDirectory userDirectory,
+            LedgerTotals ledgerTotals,
+            TransactionHistory transactionHistory,
+            MonthlyStatementRepository statementRepository,
+            UserNotifier userNotifier,
+            Clock clock) {
+        this.walletAccounts = walletAccounts;
+        this.userDirectory = userDirectory;
+        this.ledgerTotals = ledgerTotals;
+        this.transactionHistory = transactionHistory;
+        this.statementRepository = statementRepository;
+        this.userNotifier = userNotifier;
+        this.clock = clock;
+    }
+
+    /**
+     * Data for one wallet's statement, or empty when it already has one for the month (restart) or had no
+     * ledger entries in it (no empty statements, no notification).
+     */
+    @Transactional(readOnly = true)
+    public Optional<StatementDraft> prepare(UUID walletId, BangkokMonth month) {
+        if (statementRepository.exists(walletId, month.month())) {
+            return Optional.empty();
+        }
+        MonthlySummary summary = MonthlySummary.of(walletId, month, ledgerTotals, clock.instant());
+        if (summary.entryCount() == 0) {
+            return Optional.empty();
+        }
+        Wallet wallet = walletAccounts.findById(walletId).orElseThrow();
+        UserAccount owner = userDirectory.findById(wallet.userId()).orElseThrow();
+        List<TransactionItem> items = new ArrayList<>();
+        // The ledger query's upper bound is inclusive; stop one microsecond before the next month.
+        transactionHistory.exportWallet(
+                walletId, month.start(), month.endExclusive().minus(1, ChronoUnit.MICROS), items::add);
+        return Optional.of(new StatementDraft(walletId, owner.id(), owner.email(), summary, items));
+    }
+
+    /**
+     * Writes one chunk of statements and their "statement ready" notifications in one transaction (the
+     * batch chunk's). Both are idempotent per wallet+month, so a restarted chunk creates no duplicates.
+     */
+    @Transactional
+    public int store(List<MonthlyStatement> statements) {
+        int written = 0;
+        for (MonthlyStatement statement : statements) {
+            if (statementRepository.insertIfAbsent(statement)) {
+                written++;
+                userNotifier.notifyOnce(
+                        statement.userId(),
+                        NOTIFICATION_TYPE,
+                        "Your " + statement.month() + " statement is ready",
+                        "Download it from the History page.",
+                        statementReference(statement.walletId(), statement.month()));
+            }
+        }
+        return written;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MonthlyStatement> listMine(UUID userId) {
+        return statementRepository.listByUser(userId);
+    }
+
+    /** Owner only: the user id comes from the JWT, so another user's statement can never be addressed. */
+    @Transactional(readOnly = true)
+    public MonthlyStatement downloadMine(UUID userId, YearMonth month) {
+        return statementRepository
+                .findByUserAndMonth(userId, month)
+                .orElseThrow(() -> new ResourceNotFoundException("STATEMENT_NOT_FOUND", "Statement not found."));
+    }
+
+    /** Stable id per wallet and month, the notification's dedup key. */
+    static UUID statementReference(UUID walletId, YearMonth month) {
+        return UUID.nameUUIDFromBytes(
+                ("statement:" + walletId + ":" + month).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+}

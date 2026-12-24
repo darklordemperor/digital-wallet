@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-wallet.local/events/wallet.notification.requested.v1.schema.json",
+  "title": "wallet.notification.requested (v1)",
+  "description": "Asks the notification service to put a message in a user's inbox, once per user, type and reference. Published through the transactional outbox. Key = userId. Consumer: wallet-notification-group.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["userId", "type", "title", "body", "referenceId"],
+  "properties": {
+    "userId": { "$ref": "#/$defs/uuid" },
+    "type": { "type": "string", "pattern": "^[A-Z_]{1,40}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "body": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "referenceId": { "$ref": "#/$defs/uuid" }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+  }
+}

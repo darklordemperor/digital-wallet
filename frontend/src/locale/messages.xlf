@@ -226,6 +226,34 @@
           <context context-type="linenumber">13,15</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="idle.are-you-still-there" datatype="html">
+        <source> Are you still there? </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/session/idle-warning.component.ts</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="idle.signed-out-in" datatype="html">
+        <source> For your security you will be signed out in <x id="INTERPOLATION" equiv-text="{{ idle.secondsLeft() }}"/> seconds. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/session/idle-warning.component.ts</context>
+          <context context-type="linenumber">34,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="idle.sign-out-now" datatype="html">
+        <source> Sign out now </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/session/idle-warning.component.ts</context>
+          <context context-type="linenumber">43,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="idle.stay-signed-in" datatype="html">
+        <source> Stay signed in </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/session/idle-warning.component.ts</context>
+          <context context-type="linenumber">52,54</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="account.account" datatype="html">
         <source>Account</source>
         <context-group purpose="location">
@@ -1326,95 +1354,109 @@
           <context context-type="linenumber">75,79</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="login.signed-out-idle" datatype="html">
+        <source>You were signed out because there was no activity for 15 minutes.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+          <context context-type="linenumber">86,88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.session-expired" datatype="html">
+        <source>Your session has ended. Please sign in again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+          <context context-type="linenumber">90,92</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="login.authentication-code" datatype="html">
         <source> Authentication code </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">96,97</context>
+          <context context-type="linenumber">113,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.enter-the-6-digit-code-from" datatype="html">
         <source> Enter the 6-digit code from your authenticator app, or a recovery code. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">109,111</context>
+          <context context-type="linenumber">126,128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.verifying" datatype="html">
         <source>Verifying...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">118,119</context>
+          <context context-type="linenumber">135,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.verify" datatype="html">
         <source>Verify</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">120,121</context>
+          <context context-type="linenumber">137,138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.back-to-sign-in" datatype="html">
         <source> Back to sign in </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">129,130</context>
+          <context context-type="linenumber">146,147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.email" datatype="html">
         <source> Email address </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">140,141</context>
+          <context context-type="linenumber">157,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.enter-a-valid-email-address" datatype="html">
         <source> Enter a valid email address. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">151,153</context>
+          <context context-type="linenumber">168,170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.password" datatype="html">
         <source> Password </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">162,163</context>
+          <context context-type="linenumber">179,180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.password-is-required" datatype="html">
         <source> Password is required. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">173,174</context>
+          <context context-type="linenumber">190,191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.signingIn" datatype="html">
         <source>Signing in...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">184,185</context>
+          <context context-type="linenumber">201,202</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.signIn" datatype="html">
         <source>Sign in</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">186,187</context>
+          <context context-type="linenumber">203,204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.new-to-digital-wallet" datatype="html">
         <source>New to Digital Wallet?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">193,195</context>
+          <context context-type="linenumber">210,212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.create-an-account" datatype="html">
         <source> Create an account </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">199,201</context>
+          <context context-type="linenumber">216,218</context>
         </context-group>
       </trans-unit>
       <trans-unit id="register.digital-wallet" datatype="html">
@@ -1540,63 +1582,63 @@
         <source>Demo card:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">80,82</context>
+          <context context-type="linenumber">83,85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.card-number" datatype="html">
         <source> Card number </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">106,107</context>
+          <context context-type="linenumber">109,110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.expiry-mm-yy" datatype="html">
         <source> Expiry (MM/YY) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">133,134</context>
+          <context context-type="linenumber">136,137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.cardholder-name" datatype="html">
         <source> Cardholder name </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">168,170</context>
+          <context context-type="linenumber">171,173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.security-code-cvv" datatype="html">
         <source> Security code (CVV) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">186,188</context>
+          <context context-type="linenumber">189,191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.amount-thb" datatype="html">
         <source> Amount (THB) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">206,208</context>
+          <context context-type="linenumber">209,211</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.card-nickname-optional-e-g-personal" datatype="html">
         <source>Card nickname (optional, e.g. Personal Visa)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">233,234</context>
+          <context context-type="linenumber">236,237</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.requesting-3ds" datatype="html">
         <source>Requesting 3DS…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">248,250</context>
+          <context context-type="linenumber">251,253</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.continue-to-3ds-otp" datatype="html">
         <source>Continue to 3DS OTP</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">251,254</context>
+          <context context-type="linenumber">254,257</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.dashboard" datatype="html">
@@ -2631,70 +2673,70 @@
         <source>Transfer Money</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">66,67</context>
+          <context context-type="linenumber">69,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.send-thb-to-a-bank-account" datatype="html">
         <source> Send THB to a bank account. Review the recipient&apos;s details before confirming. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">68,72</context>
+          <context context-type="linenumber">71,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.available-balance" datatype="html">
         <source> Available Balance </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">81,83</context>
+          <context context-type="linenumber">84,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.saved-recipients" datatype="html">
         <source> Saved recipients </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">124,126</context>
+          <context context-type="linenumber">127,129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.amount-thb" datatype="html">
         <source> Amount (THB) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">167,168</context>
+          <context context-type="linenumber">170,171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.enter-an-amount-greater-than-0" datatype="html">
         <source> Enter an amount greater than 0.00. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">183,185</context>
+          <context context-type="linenumber">186,188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.note-optional" datatype="html">
         <source> Note (optional) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">194,195</context>
+          <context context-type="linenumber">197,198</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.lunch-split-rent-etc" datatype="html">
         <source>Lunch split, rent, etc.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">201,202</context>
+          <context context-type="linenumber">204,205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.checking" datatype="html">
         <source>Checking recipient…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">213,214</context>
+          <context context-type="linenumber">216,217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.review" datatype="html">
         <source>Review Transfer</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">215,216</context>
+          <context context-type="linenumber">218,219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.mock-email-received" datatype="html">
