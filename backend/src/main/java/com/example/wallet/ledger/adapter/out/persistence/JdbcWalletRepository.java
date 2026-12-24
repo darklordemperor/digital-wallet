@@ -59,7 +59,7 @@ public class JdbcWalletRepository implements WalletRepository {
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
                         FROM ledger.wallets
                         WHERE user_id = :userId
-                        FOR UPDATE
+                        FOR NO KEY UPDATE
                         """)
                 .param("userId", userId)
                 .query(this::mapWallet)
@@ -72,6 +72,10 @@ public class JdbcWalletRepository implements WalletRepository {
                 .observe(() -> lockWallets(firstWalletId, secondWalletId));
     }
 
+    /**
+     * NO KEY: other transactions that change the wallet wait, but not those that insert a row which only refers to it
+     * (a risk alert, a daily summary). Those need to know just that the id stays, and it never changes.
+     */
     private List<Wallet> lockWallets(UUID firstWalletId, UUID secondWalletId) {
         return jdbcClient
                 .sql("""
@@ -79,7 +83,7 @@ public class JdbcWalletRepository implements WalletRepository {
                         FROM ledger.wallets
                         WHERE id IN (:firstId, :secondId)
                         ORDER BY id ASC
-                        FOR UPDATE
+                        FOR NO KEY UPDATE
                         """)
                 .param("firstId", firstWalletId)
                 .param("secondId", secondWalletId)
@@ -113,7 +117,7 @@ public class JdbcWalletRepository implements WalletRepository {
                         SELECT id, user_id, balance, currency, status, created_at, updated_at
                         FROM ledger.wallets
                         WHERE id = :id
-                        FOR UPDATE
+                        FOR NO KEY UPDATE
                         """).param("id", walletId).query(this::mapWallet).optional();
     }
 

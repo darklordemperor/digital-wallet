@@ -57,7 +57,7 @@ public class DailyTransferLimitPolicy {
                 limit, custom.isPresent(), used.setScale(2, RoundingMode.UNNECESSARY), remaining, resetsAt);
     }
 
-    /** Call with the sender wallet locked ({@code FOR UPDATE}). */
+    /** Call with the sender wallet locked ({@code FOR NO KEY UPDATE}). */
     public void check(UUID walletId, BigDecimal amount) {
         DailyLimitStatus status = status(walletId);
         if (!status.allows(amount)) {

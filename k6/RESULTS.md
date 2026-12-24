@@ -1,5 +1,30 @@
 # k6 Results
 
+## 2026-12-24 — `FOR NO KEY UPDATE` on wallets
+
+Two stacks that differ only in the wallet lock, taking turns, one minute each:
+
+| Run | `FOR UPDATE` | `FOR NO KEY UPDATE` |
+|---|---|---|
+| 1 (empty database) | 165 it/s | 157 it/s |
+| 2 | 82 | 73 |
+| 3 | 79 | 72 |
+| 4 | 78 | 70 |
+| 5 | 68 | 67 |
+| 6 | 64 | 65 |
+| Median time until the risk check has handled an event (runs 1-4) | 22.2 s | **4.7 s** |
+| The same for the daily summary | 5.7 s | **4.2 s** |
+
+No deadlock and no ledger mismatch in any run. Transfers are **not faster**, in most runs even up to 12% slower: the consumers
+no longer wait for transfers, so they do more work at the same time on the same disk. Events are handled much sooner at
+full load, and that is the gain.
+
+**What limits transfers** is the disk. PostgreSQL waits for it at every commit, while the transfer still holds its two
+wallets: 3.3 ms per write on this day, and this test uses only two wallets. With `synchronous_commit=off` (only to see the
+difference: a crash would lose confirmed transfers) the same stack went from 82 to 181 it/s. That is also why the numbers
+differ so much between days. The drop after the first run is not new either: the commit before these changes reached 103
+and then 78 it/s.
+
 ## 2026-12-24 — publishing a whole batch at once
 
 **Setup**: `2e54dab` ("before") and the new version side by side, only one under load, runs alternating so that both see the same
