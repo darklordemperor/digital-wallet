@@ -37,9 +37,9 @@ if (rule != null) {
 filterChain.doFilter(request, response);
 ```
 
-The filter combines the rule name with an address or user key. Login and registration share an auth budget. Transfer and top-up requests have separate per-user rules. The [rule table](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L62-L74) defines the covered paths.
+The filter combines the rule name with an address or user key. Login, registration, passkeys and links from emails share an auth budget. The address is the one that nginx saw; what a caller writes into `X-Forwarded-For` does not count. Transfer and top-up requests have separate per-user rules. The [rule table](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L62-L79) defines the covered paths.
 
-[RateLimitFilter.java · L88–94](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L88-L94)
+[RateLimitFilter.java · L98–104](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L98-L104)
 
 ```java
 private static void writeTooManyRequests(HttpServletRequest request, HttpServletResponse response, long retryAfter)

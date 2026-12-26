@@ -36,7 +36,7 @@ upstream notification {
 
 The configured resolver refresh interval is five seconds. Each upstream has a shared zone and uses least_conn. A new address can be discovered without editing the nginx file. The selected peer is based on connections, so consecutive requests may reach different instances.
 
-[docker-compose.yml · L133–141](../../../docker-compose.yml#L133-L141)
+[docker-compose.yml · L174–182](../../../docker-compose.yml#L174-L182)
 
 ```yaml
 notification:

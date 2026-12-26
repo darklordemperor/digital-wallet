@@ -63,7 +63,7 @@ The getter checks the age when a caller requests the draft. The five-minute limi
 
 ## What to check
 
-Follow [the logout cleanup](../../../frontend/src/app/core/auth/auth.service.ts#L146-L152). Compare returning through Angular navigation with [switching to another language build](language-switching.md), which loads a new document.
+Follow [the logout cleanup](../../../frontend/src/app/core/auth/auth.service.ts#L189-L195). Compare returning through Angular navigation with [switching to another language build](language-switching.md), which loads a new document.
 
 ---
 

@@ -51,7 +51,7 @@ The migration stores an optional wallet-specific limit and adds a composite inde
 
 ## What to check
 
-Compare [the business day calculation](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L47-L56) with the bound timestamp. Changing the configured day boundary can change the total even when the SQL remains identical.
+Compare [the business day calculation](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L52-L63) with the bound timestamp. Changing the configured day boundary can change the total even when the SQL remains identical.
 
 ---
 

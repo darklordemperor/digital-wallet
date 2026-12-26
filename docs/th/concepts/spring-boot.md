@@ -30,7 +30,7 @@ public class DigitalWalletBackendApplication {
 
 `SpringApplication`.run เริ่ม context `@SpringBootApplication` เปิด configuration component scanning และ auto-configuration ที่นี่ default scan เริ่มที่ com.example.wallet Boot สามารถจัดโครงสร้างพื้นฐานจาก dependencies และ settings ในขณะที่โครงการจ่าย business classes ของตัวเอง
 
-[TransferController.java · L39–46](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L39-L46)
+[TransferController.java · L40–47](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L40-L47)
 
 ```java
 @RestController

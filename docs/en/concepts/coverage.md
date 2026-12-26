@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[pom.xml · L275–292](../../../backend/pom.xml#L275-L292)
+[pom.xml · L308–325](../../../backend/pom.xml#L308-L325)
 
 ```xml
 <groupId>org.jacoco</groupId>

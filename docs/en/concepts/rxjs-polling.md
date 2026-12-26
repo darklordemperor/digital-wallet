@@ -50,7 +50,7 @@ Defer starts a fresh mailbox call for each attempt. A failed call yields an empt
 
 ## What to check
 
-The mailbox call examines only the latest five messages. An older matching email can be outside that window. Read [the transfer caller](../../../frontend/src/app/features/transfer/transfer.component.ts#L513-L523) for its reference and component-lifetime checks.
+The mailbox call examines only the latest five messages. An older matching email can be outside that window. Read [the transfer caller](../../../frontend/src/app/features/transfer/transfer.component.ts#L531-L541) for its reference and component-lifetime checks.
 
 ---
 

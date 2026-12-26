@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[AuditChainUseCase.java · L49–59](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L49-L59)
+[AuditChainUseCase.java · L73–83](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L73-L83)
 
 ```java
 List<AuditChainRow> batch = repository.findUnsealed(Math.min(BATCH_SIZE, maxRows - sealed));
@@ -34,7 +34,7 @@ for (AuditChainRow row : batch) {
 
 The sealing process reads a bounded batch. For each row it increments the sequence, computes a keyed hash from the prior value and a consistent representation of the current row, and saves the resulting link. A newly written row can await sealing.
 
-[AuditChainUseCase.java · L84–95](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L84-L95)
+[AuditChainUseCase.java · L124–135](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L124-L135)
 
 ```java
 if (!MessageDigest.isEqual(prev, row.prevHash())) {

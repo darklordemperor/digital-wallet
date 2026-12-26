@@ -38,7 +38,7 @@ public record RateLimitProperties(
 
 The prefix groups the settings. Absent values have defaults, including ten authentication requests per minute. The compact constructor checks every numeric budget, even when enabled is false.
 
-[SecurityConfig.java · L38–45](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L38-L45)
+[SecurityConfig.java · L40–47](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L40-L47)
 
 ```java
 @Configuration

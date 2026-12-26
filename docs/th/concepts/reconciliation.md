@@ -35,7 +35,7 @@ private static final String MISMATCH_FROM = """
 
 คำขอจัดกลุ่มรายการตามกระเป๋าเงิน เครดิตเพิ่มสุทธิและตัดหัก ส่วนต่อประสานแบบ left join รักษากระเป๋าเงินที่ไม่มีรายการโดยใช้ศูนย์สำหรับสุทธิ ดังนั้นกระเป๋าเงินที่มียอดเงินที่ไม่เป็นศูนย์และไม่มีรายการจึงมองเห็นได้ในการตรวจสอบ
 
-[ReconcileLedgerUseCase.java · L52–60](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/ReconcileLedgerUseCase.java#L52-L60)
+[ReconcileLedgerUseCase.java · L54–62](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/ReconcileLedgerUseCase.java#L54-L62)
 
 ```java
 // REPEATABLE READ: every count, page and sample comes from one snapshot, so they agree with each other.

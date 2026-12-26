@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[app.routes.ts · L40–51](../../../frontend/src/app/app.routes.ts#L40-L51)
+[app.routes.ts · L58–69](../../../frontend/src/app/app.routes.ts#L58-L69)
 
 ```typescript
 {
@@ -35,7 +35,7 @@ flowchart TD
 
 The History and Receipt routes each call a dynamic import and select a component from the returned module. A receipt can therefore be opened from a direct URL without first constructing the transfer screen.
 
-[app.routes.ts · L63–67](../../../frontend/src/app/app.routes.ts#L63-L67)
+[app.routes.ts · L81–85](../../../frontend/src/app/app.routes.ts#L81-L85)
 
 ```typescript
 {

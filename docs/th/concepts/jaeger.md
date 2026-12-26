@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[application.yml · L68–79](../../../backend/src/main/resources/application.yml#L68-L79)
+[application.yml · L71–82](../../../backend/src/main/resources/application.yml#L71-L82)
 
 ```yaml
 tracing:

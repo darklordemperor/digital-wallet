@@ -58,7 +58,7 @@ Producer span มี ID เป็นของตัวเองและเก�
 
 ## วิธีตรวจสอบ
 
-เปรียบเทียบ [ค่าที่เก็บไว้และ Kafka header](../../../backend/src/test/java/com/example/wallet/TracingPropagationIntegrationTest.java#L138-L153) การทดสอบคาดหวัง trace ID เดียวกันแต่ค่าสมบูรณ์ต่างกัน [listener การแจ้งเตือน](../../../notification-service/src/main/resources/application.yml#L36-L38) ช่วยเปิดใช้งานการสังเกตการณ์ การตรวจสอบ header เพียงอย่างเดียวไม่สามารถยืนยัน span downstream ที่มองเห็นได้ใน Jaeger
+เปรียบเทียบ [ค่าที่เก็บไว้และ Kafka header](../../../backend/src/test/java/com/example/wallet/TracingPropagationIntegrationTest.java#L138-L153) การทดสอบคาดหวัง trace ID เดียวกันแต่ค่าสมบูรณ์ต่างกัน [listener การแจ้งเตือน](../../../notification-service/src/main/resources/application.yml#L48-L50) ช่วยเปิดใช้งานการสังเกตการณ์ การตรวจสอบ header เพียงอย่างเดียวไม่สามารถยืนยัน span downstream ที่มองเห็นได้ใน Jaeger
 
 ---
 

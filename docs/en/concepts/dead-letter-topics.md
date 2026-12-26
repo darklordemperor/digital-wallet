@@ -31,7 +31,7 @@ NewTopics topics(@Value("${notification.kafka-replication-factor:1}") int replic
 
 The notification service declares each source topic and its partner with a .DLT suffix. The [topic builder](../../../notification-service/src/main/java/com/example/notification/config/KafkaConfig.java#L41-L53) uses three partitions. Its email name prefix also matches the email dead-letter topic, so both request one-day retention.
 
-[NotificationServiceIntegrationTest.java · L201–209](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L201-L209)
+[NotificationServiceIntegrationTest.java · L228–236](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L228-L236)
 
 ```java
 void unreadableEventShouldGoToTheDeadLetterTopicAndNotBlockTheNextOne() throws Exception {

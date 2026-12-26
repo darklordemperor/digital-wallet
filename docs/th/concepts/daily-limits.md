@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[DailyTransferLimitPolicy.java · L47–57](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L47-L57)
+[DailyTransferLimitPolicy.java · L52–65](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L52-L65)
 
 ```java
 public DailyLimitStatus status(UUID walletId) {
@@ -27,13 +27,16 @@ public DailyLimitStatus status(UUID walletId) {
 
     Optional<BigDecimal> custom = walletAccounts.findDailyTransferLimit(walletId);
     BigDecimal limit = custom.orElse(defaultLimit);
-    BigDecimal used = transferRepository.sumOutgoingSince(walletId, dayStart);
+    BigDecimal used = otherOutgoing.stream()
+            .map(other -> other.sumSince(walletId, dayStart))
+            .reduce(transferRepository.sumOutgoingSince(walletId, dayStart), BigDecimal::add);
     BigDecimal remaining = limit.subtract(used).max(BigDecimal.ZERO).setScale(2, RoundingMode.UNNECESSARY);
     return new DailyLimitStatus(
             limit, custom.isPresent(), used.setScale(2, RoundingMode.UNNECESSARY), remaining, resetsAt);
+}
 ```
 
-นโยบายใช้เขตเวลาที่ตั้งค่าไว้เพื่อคำนวณขอบเขตวันและรีเซ็ตถัดไป ใช้การทับซ้อนของกระเป๋าก่อนถ้ามี มิฉะนั้นใช้ค่าเริ่มต้น ส่วนที่เหลือถูก clamp ที่ศูนย์หากมีขีดจำกัดต่ำกว่าหลังจากชำระเงินก่อนหน้า
+นโยบายใช้เขตเวลาที่ตั้งค่าไว้เพื่อคำนวณขอบเขตวันและรีเซ็ตถัดไป ใช้การทับซ้อนของกระเป๋าก่อนถ้ามี มิฉะนั้นใช้ค่าเริ่มต้น การโอนไป[ธนาคารอื่น](saga.md)ถูกนับด้วย ยกเว้นรายการที่ได้เงินคืน ส่วนที่เหลือถูก clamp ที่ศูนย์หากมีขีดจำกัดต่ำกว่าหลังจากชำระเงินก่อนหน้า
 
 [TransferUseCase.java · L192–200](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L192-L200)
 
@@ -53,7 +56,7 @@ if (userInitiated) {
 
 ## วิธีตรวจสอบ
 
-อ่าน [ตรรกะการปฏิเสธ](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L61-L66) เปรียบเทียบการชำระเงินสองครั้ง 300 บาทกับ 500 บาทที่เหลือ หลังจากครั้งแรกสำเร็จ เหลือ 200 บาทแม้กระเป๋ายังมีเงินพอ
+อ่าน [ตรรกะการปฏิเสธ](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L68-L73) เปรียบเทียบการชำระเงินสองครั้ง 300 บาทกับ 500 บาทที่เหลือ หลังจากครั้งแรกสำเร็จ เหลือ 200 บาทแม้กระเป๋ายังมีเงินพอ
 
 ---
 

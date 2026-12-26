@@ -41,7 +41,7 @@ readonly confirmRequested = output<void>();
 
 กล่องโต้ตอบใช้ input สำหรับค่าที่ได้รับ model สำหรับรหัสที่แก้ไขได้ และ output สำหรับเหตุการณ์ รหัสที่พิมพ์ event codeUsed บรรทุกสตริง ในขณะที่ confirmRequested ประกาศเพียงว่าผู้ใช้กดปุ่ม
 
-[transfer.component.ts · L239–253](../../../frontend/src/app/features/transfer/transfer.component.ts#L239-L253)
+[transfer.component.ts · L254–268](../../../frontend/src/app/features/transfer/transfer.component.ts#L254-L268)
 
 ```typescript
 <app-transfer-otp-modal

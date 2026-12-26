@@ -35,7 +35,7 @@ public TransferResult execute(
 
 The annotation leaves propagation at `REQUIRED`. An intercepted call starts a transaction if needed or joins the caller’s transaction. The named `noRollbackFor` exception changes a rollback rule, a separate decision from propagation.
 
-[LedgerPostingService.java · L40–44](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L40-L44)
+[LedgerPostingService.java · L55–59](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L55-L59)
 
 ```java
 @Override

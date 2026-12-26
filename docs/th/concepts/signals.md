@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[history.component.ts · L410–412](../../../frontend/src/app/features/history/history.component.ts#L410-L412)
+[history.component.ts · L409–411](../../../frontend/src/app/features/history/history.component.ts#L409-L411)
 
 ```typescript
 protected readonly exporting = signal(false);
@@ -26,7 +26,7 @@ protected readonly statementMonth = signal(new Date().toISOString().slice(0, 7))
 
 ค่าเหล่านี้มีอายุเท่ากับอินสแตนซ์หน้าจอ การเรียก `exporting()` อ่านค่าปัจจุบัน ตัวจัดการการส่งออกเรียก `exporting.set(true)` ก่อนเริ่มและล้างเมื่อสำเร็จหรือล้มเหลว
 
-[history.component.ts · L146–153](../../../frontend/src/app/features/history/history.component.ts#L146-L153)
+[history.component.ts · L147–154](../../../frontend/src/app/features/history/history.component.ts#L147-L154)
 
 ```typescript
   [disabled]="exporting()"

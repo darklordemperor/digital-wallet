@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[MicrometerWalletMetrics.java · L35–43](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L35-L43)
+[MicrometerWalletMetrics.java · L40–48](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L40-L48)
 
 ```java
 public MicrometerWalletMetrics(MeterRegistry registry) {
@@ -34,7 +34,7 @@ public MicrometerWalletMetrics(MeterRegistry registry) {
 
 The meter registry holds a counter for the number of committed transfers and a distribution summary for amounts. Two payments of 20 THB and 50 THB produce a count of two and a recorded total of 70 THB. The total is an operational measurement. The ledger remains the source for exact balances.
 
-[MicrometerWalletMetrics.java · L78–84](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L78-L84)
+[MicrometerWalletMetrics.java · L94–100](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L94-L100)
 
 ```java
 @Override

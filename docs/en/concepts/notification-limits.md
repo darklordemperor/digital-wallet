@@ -36,7 +36,7 @@ if (limits.enabled()
         problemWriter.write(
 ```
 
-The filter chooses the rule from the URI and appends the authenticated user ID. The [configured defaults](../../../notification-service/src/main/resources/application.yml#L107-L111) are 30 stream requests and 240 ordinary requests per minute. The filter counts the HTTP request that opens the stream. It does not consume a token for each message sent along it.
+The filter chooses the rule from the URI and appends the authenticated user ID. The [configured defaults](../../../notification-service/src/main/resources/application.yml#L123-L127) are 30 stream requests and 240 ordinary requests per minute. The filter counts the HTTP request that opens the stream. It does not consume a token for each message sent along it.
 
 [RateLimiter.java · L74–92](../../../notification-service/src/main/java/com/example/notification/config/RateLimiter.java#L74-L92)
 

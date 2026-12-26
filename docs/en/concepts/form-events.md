@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[transfer.component.ts · L303–310](../../../frontend/src/app/features/transfer/transfer.component.ts#L303-L310)
+[transfer.component.ts · L321–328](../../../frontend/src/app/features/transfer/transfer.component.ts#L321-L328)
 
 ```typescript
 constructor() {
@@ -31,7 +31,7 @@ constructor() {
 
 The constructor gives the form an initial key and listens to valueChanges. A change renews the key and clears the previous error. Programmatic writes normally participate in the same event stream as user changes.
 
-[transfer.component.ts · L566–578](../../../frontend/src/app/features/transfer/transfer.component.ts#L566-L578)
+[transfer.component.ts · L584–596](../../../frontend/src/app/features/transfer/transfer.component.ts#L584-L596)
 
 ```typescript
 private restorePending(): void {

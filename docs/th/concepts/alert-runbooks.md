@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[alerts.yml · L148–154](../../../infra/prometheus/alerts.yml#L148-L154)
+[alerts.yml · L178–184](../../../infra/prometheus/alerts.yml#L178-L184)
 
 ```yaml
 - alert: HighP95Latency

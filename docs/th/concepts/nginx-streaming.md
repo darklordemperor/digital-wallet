@@ -15,7 +15,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[nginx.conf · L41–52](../../../frontend/nginx.conf#L41-L52)
+[nginx.conf · L51–62](../../../frontend/nginx.conf#L51-L62)
 
 ```nginx
 location = /api/v1/notifications/stream {

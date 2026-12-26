@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[MicrometerWalletMetrics.java · L35–43](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L35-L43)
+[MicrometerWalletMetrics.java · L40–48](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L40-L48)
 
 ```java
 public MicrometerWalletMetrics(MeterRegistry registry) {
@@ -34,7 +34,7 @@ public MicrometerWalletMetrics(MeterRegistry registry) {
 
 หน่วยงานทะเบียนมิเตอร์เก็บตัวนับสำหรับจำนวนการโอนเงินที่เสร็จสิ้นและสรุปการแจกแจงสำหรับจำนวนเงิน การชำระเงิน 2 ครั้งของ 20 บาทและ 50 บาทผลิตจำนวน 2 และยอดรวมที่บันทึกไว้ 70 บาท ยอดรวมเป็นการวัดเชิงปฏิบัติการ งบบัญชียังคงเป็นแหล่งข้อมูลสำหรับยอดคงเหลือที่แน่นอน
 
-[MicrometerWalletMetrics.java · L78–84](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L78-L84)
+[MicrometerWalletMetrics.java · L94–100](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L94-L100)
 
 ```java
 @Override

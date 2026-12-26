@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransactionDescriber.java · L33–46](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/TransactionDescriber.java#L33-L46)
+[TransactionDescriber.java · L33–52](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/TransactionDescriber.java#L33-L52)
 
 ```java
 public List<TransactionItem> describe(List<HistoryEntry> entries) {
@@ -26,18 +26,24 @@ public List<TransactionItem> describe(List<HistoryEntry> entries) {
             .map(HistoryEntry::counterpartyUserId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
-    Set<UUID> transferIds = entries.stream()
-            .map(HistoryEntry::entry)
-            .filter(entry -> TRANSFER.equals(entry.referenceType()))
-            .map(LedgerEntry::referenceId)
-            .collect(Collectors.toSet());
     Map<UUID, WalletOwner> owners = userIds.isEmpty() ? Map.of() : walletOwners.findOwners(userIds);
-    Map<UUID, TransferNote> notes = transferIds.isEmpty() ? Map.of() : transferNotes.findNotes(transferIds);
+    // Ids are unique across all kinds of transfers (UUIDs), so one map is enough.
+    Map<UUID, TransferNote> notes = new HashMap<>();
+    for (TransferNotes source : transferNotes) {
+        Set<UUID> ids = entries.stream()
+                .map(HistoryEntry::entry)
+                .filter(entry -> source.referenceTypes().contains(entry.referenceType()))
+                .map(LedgerEntry::referenceId)
+                .collect(Collectors.toSet());
+        if (!ids.isEmpty()) {
+            notes.putAll(source.findNotes(ids));
+        }
+    }
     return entries.stream().map(row -> describe(row, owners, notes)).toList();
 }
 ```
 
-The describer first collects unique user and transfer IDs. Each nonempty set gets one lookup. The final stream reads maps in memory, preserving the original order even when the database returns details in a different sequence.
+The describer first collects unique user IDs, and the transfer IDs per kind of transfer. Each nonempty set gets one lookup. The final stream reads maps in memory, preserving the original order even when the database returns details in a different sequence.
 
 [JdbcTransferRepository.java · L174–178](../../../backend/src/main/java/com/example/wallet/transfer/adapter/out/persistence/JdbcTransferRepository.java#L174-L178)
 

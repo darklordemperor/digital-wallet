@@ -35,7 +35,7 @@ aria-autocomplete="list"
 
 The combobox reports whether it is expanded and which list it controls. The active descendant points to the highlighted option. The [list template](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L91-L105) assigns matching IDs and marks the selected position.
 
-[recipient-autocomplete.component.ts · L178–189](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L178-L189)
+[recipient-autocomplete.component.ts · L186–197](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L186-L197)
 
 ```typescript
     case 'Enter':
@@ -52,7 +52,7 @@ The combobox reports whether it is expanded and which list it controls. The acti
 }
 ```
 
-Enter chooses only when the list is open and there is a highlighted result. Escape hides the list and clears the active position. The [arrow handlers](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L162-L177) move through the available options.
+Enter chooses only when the list is open and there is a highlighted result. Escape hides the list and clears the active position. The [arrow handlers](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L170-L185) move through the available options.
 
 ## What to check
 

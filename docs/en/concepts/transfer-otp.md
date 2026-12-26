@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferOtpService.java · L97–108](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferOtpService.java#L97-L108)
+[TransferOtpService.java · L96–107](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferOtpService.java#L96-L107)
 
 ```java
 if (!otpRequired) {
@@ -37,7 +37,7 @@ otpRepository.insert(id, userId, codeHash(id, code), fingerprint(recipient, amou
 
 The email path stores a challenge ID, a code hash and a fingerprint of the recipient and amount. The class defines a five-minute lifetime and five-attempt limit for email challenges. Those limits describe this path, separate from the time steps used by an authenticator.
 
-[TransferOtpService.java · L142–155](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferOtpService.java#L142-L155)
+[TransferOtpService.java · L139–152](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferOtpService.java#L139-L152)
 
 ```java
 Instant now = Instant.now(clock);

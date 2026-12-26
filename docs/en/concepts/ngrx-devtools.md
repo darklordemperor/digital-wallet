@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[app.config.ts · L46–54](../../../frontend/src/app/app.config.ts#L46-L54)
+[app.config.ts · L48–56](../../../frontend/src/app/app.config.ts#L48-L56)
 
 ```typescript
 // DevTools only in development, with personal data masked.

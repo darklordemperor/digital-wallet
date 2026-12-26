@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[LedgerPostingService.java · L63–66](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L63-L66)
+[LedgerPostingService.java · L86–89](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L86-L89)
 
 ```java
 private Posted move(Wallet from, Wallet to, BigDecimal amount, String referenceType, UUID referenceId) {

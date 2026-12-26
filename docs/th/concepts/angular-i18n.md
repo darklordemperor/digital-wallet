@@ -36,17 +36,17 @@ flowchart TD
 
 การกำหนดค่า locale ตั้งชื่อ en-US เป็นแหล่งที่มาและระบุไฟล์ XLIFF ไทย [การตั้งค่า production](../../../frontend/angular.json#L57-L59) เปิดใช้งานการแปลภาษาและถือว่าคำแปลที่ขาดหายไปเป็นข้อผิดพลาด
 
-[messages.th.xlf · L1605–1609](../../../frontend/src/locale/messages.th.xlf#L1605-L1609)
+[messages.th.xlf · L1757–1761](../../../frontend/src/locale/messages.th.xlf#L1757-L1761)
 
 ```xml
 <trans-unit id="login.enter-a-valid-email-address" datatype="html">
   <source> Enter a valid email address. </source>
   <target state="translated">กรุณากรอกอีเมลให้ถูกต้อง</target>
   <context-group purpose="location">
-    <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+    <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
 ```
 
-หน่วยแปลจับคู่ข้อความตรวจสอบอีเมลต้นฉบับกับเป้าหมายภาษาไทย ตัวระบุของหน่วยตรงกับ [เทมเพลตการเข้าสู่ระบบ](../../../frontend/src/app/features/auth/login.component.ts#L149-L153) เงื่อนไขการตัดสินใจว่าจะแสดงข้อความหรือไม่เหมือนกันในทั้งสองเวอร์ชัน
+หน่วยแปลจับคู่ข้อความตรวจสอบอีเมลต้นฉบับกับเป้าหมายภาษาไทย ตัวระบุของหน่วยตรงกับ [เทมเพลตการเข้าสู่ระบบ](../../../frontend/src/app/features/auth/login.component.ts#L150-L154) เงื่อนไขการตัดสินใจว่าจะแสดงข้อความหรือไม่เหมือนกันในทั้งสองเวอร์ชัน
 
 ## วิธีตรวจสอบ
 

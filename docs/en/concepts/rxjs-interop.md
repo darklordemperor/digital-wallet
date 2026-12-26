@@ -15,7 +15,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[recipient-autocomplete.component.ts · L124–134](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L124-L134)
+[recipient-autocomplete.component.ts · L132–142](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L132-L142)
 
 ```typescript
 protected readonly query = new FormControl('', { nonNullable: true });
@@ -33,7 +33,7 @@ protected readonly state = toSignal(
 
 The bank stream starts with an empty value so the customer can type before choosing a bank. The initial idle state also gives the template a usable value before any asynchronous result arrives.
 
-[recipient-autocomplete.component.ts · L135–144](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L135-L144)
+[recipient-autocomplete.component.ts · L143–152](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L143-L152)
 
 ```typescript
 protected readonly items = computed(() => {

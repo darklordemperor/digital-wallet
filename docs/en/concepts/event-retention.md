@@ -40,7 +40,7 @@ public int deletePublishedBefore(Instant cutoff, int limit) {
             .update();
 ```
 
-In [CDC mode](outbox-routing.md) the timestamp is set at insertion, so cleanup eligibility alone cannot prove delivery. The delete selects a limited batch of published rows before the cutoff. Pending rows have a null publication time and are excluded. SKIP LOCKED lets the cleanup avoid busy rows. The [outbox settings](../../../backend/src/main/resources/application.yml#L123-L130) default to seven days and a scheduled cleanup.
+In [CDC mode](outbox-routing.md) the timestamp is set at insertion, so cleanup eligibility alone cannot prove delivery. The delete selects a limited batch of published rows before the cutoff. Pending rows have a null publication time and are excluded. SKIP LOCKED lets the cleanup avoid busy rows. The [outbox settings](../../../backend/src/main/resources/application.yml#L126-L133) default to seven days and a scheduled cleanup.
 
 [KafkaConfig.java · L41–48](../../../backend/src/main/java/com/example/wallet/shared/config/KafkaConfig.java#L41-L48)
 

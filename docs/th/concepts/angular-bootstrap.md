@@ -29,7 +29,7 @@ import { App } from './app/app';
 bootstrapApplication(App, appConfig).catch((err) => console.error(err));
 ```
 
-จุดเริ่มต้นส่ง App และ appConfig เข้าด้วยกัน [application providers](../../../frontend/src/app/app.config.ts#L26-L43) ลงทะเบียนการกำหนดเส้นทาง HTTP บริการโดเมน และ NgRx ตัวเริ่มต้นยังตรวจสอบภาษาที่จดจำไว้ระหว่างการเริ่มต้น
+จุดเริ่มต้นส่ง App และ appConfig เข้าด้วยกัน [application providers](../../../frontend/src/app/app.config.ts#L28-L45) ลงทะเบียนการกำหนดเส้นทาง HTTP บริการโดเมน และ NgRx ตัวเริ่มต้นยังตรวจสอบภาษาที่จดจำไว้ระหว่างการเริ่มต้น
 
 [app.ts · L6–13](../../../frontend/src/app/app.ts#L6-L13)
 

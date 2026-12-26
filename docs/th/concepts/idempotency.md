@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[transfer.component.ts · L441–449](../../../frontend/src/app/features/transfer/transfer.component.ts#L441-L449)
+[transfer.component.ts · L459–467](../../../frontend/src/app/features/transfer/transfer.component.ts#L459-L467)
 
 ```typescript
 error: (err: unknown) => {

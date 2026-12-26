@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[injection.ts · L81](../../../frontend/src/app/injection.ts#L81)
+[injection.ts · L92](../../../frontend/src/app/injection.ts#L92)
 
 ```typescript
 { provide: TransferRepository, useClass: TransferRepositoryImpl },
@@ -24,7 +24,7 @@ flowchart TD
 
 ประเภท repository เป็น token แบบ runtime เมื่อ Angular แก้ไข token นั้นจะสร้างการนำไปใช้ที่ลงทะเบียนซึ่งสามารถฉีด API client ได้
 
-[injection.ts · L150–155](../../../frontend/src/app/injection.ts#L150-L155)
+[injection.ts · L172–177](../../../frontend/src/app/injection.ts#L172-L177)
 
 ```typescript
 export function useCase<TUseCase, TRepository>(

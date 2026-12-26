@@ -35,7 +35,7 @@ private String cookie(String value, Duration maxAge) {
 
 The refresh cookie has HttpOnly, SameSite Strict, a configurable Secure flag and an auth-specific path. JavaScript does not read this cookie. The [cookie writer](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/web/RefreshTokenCookie.java#L36-L44) also creates a new CSRF value when renewing the session.
 
-[SecurityConfig.java · L65–70](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L65-L70)
+[SecurityConfig.java · L67–72](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L67-L72)
 
 ```java
         .requireCsrfProtectionMatcher(new OrRequestMatcher(
@@ -50,7 +50,7 @@ The Spring matcher targets POST requests for refresh and logout. The CSRF cookie
 
 ## What to check
 
-Compare [the CSRF cookie configuration](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L114-L125) with the refresh cookie. In local browser tools, inspect cookie names and flags without copying their values into screenshots or logs.
+Compare [the CSRF cookie configuration](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L119-L130) with the refresh cookie. In local browser tools, inspect cookie names and flags without copying their values into screenshots or logs.
 
 ---
 

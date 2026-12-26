@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[nginx.conf · L55–64](../../../frontend/nginx.conf#L55-L64)
+[nginx.conf · L65–74](../../../frontend/nginx.conf#L65-L74)
 
 ```nginx
 location ~ ^/api/v1/(?:notifications|mailbox)(?:/|$) {
@@ -33,9 +33,9 @@ location @notification_again {
 }
 ```
 
-ตำแหน่งการแจ้งเตือนและกล่องจดหมายจะส่งต่อเส้นทางที่ตรงกันไปยัง upstream การแจ้งเตือน โดยส่งโฮสต์ต้นฉบับ ข้อมูลการส่งต่อ และ request ID การส่งแบบเรียลไทม์มี [เส้นทางที่เฉพาะเจาะจงมากขึ้น](../../../frontend/nginx.conf#L54-L65)
+ตำแหน่งการแจ้งเตือนและกล่องจดหมายจะส่งต่อเส้นทางที่ตรงกันไปยัง upstream การแจ้งเตือน โดยส่งโฮสต์ต้นฉบับ ข้อมูลการส่งต่อ และ request ID การส่งแบบเรียลไทม์มี [เส้นทางที่เฉพาะเจาะจงมากขึ้น](../../../frontend/nginx.conf#L64-L75)
 
-[nginx.conf · L66–80](../../../frontend/nginx.conf#L66-L80)
+[nginx.conf · L96–110](../../../frontend/nginx.conf#L96-L110)
 
 ```nginx
 # REST API of the wallet. /actuator is intentionally not proxied.
@@ -59,7 +59,7 @@ location @backend_again {
 
 ## วิธีตรวจสอบ
 
-ติดตามคำขอจาก [การผูกมัดส่วนหน้า](../../../docker-compose.yml#L165-L175) ผ่านตำแหน่งเหล่านี้ หากการอัปเดตกล่องจดหมายหายไป ให้ตรวจสอบการส่งต่อการแจ้งเตือนก่อนมองหา wallet controller
+ติดตามคำขอจาก [การผูกมัดส่วนหน้า](../../../docker-compose.yml#L211-L221) ผ่านตำแหน่งเหล่านี้ หากการอัปเดตกล่องจดหมายหายไป ให้ตรวจสอบการส่งต่อการแจ้งเตือนก่อนมองหา wallet controller
 
 ---
 

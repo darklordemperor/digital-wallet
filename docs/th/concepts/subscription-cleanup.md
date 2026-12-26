@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[recipient-autocomplete.component.ts · L146–152](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L146-L152)
+[recipient-autocomplete.component.ts · L154–160](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L154-L160)
 
 ```typescript
 constructor() {
@@ -31,7 +31,7 @@ constructor() {
 
 แต่ละการแก้ไขรีเซ็ตรายการที่เน้นและธงการปิด การสร้างตัวดำเนินการทำงานในบริบทการฉีด ดังนั้น takeUntilDestroyed จึงสามารถรับอายุการใช้งานโดยตรง เมื่อ Angular ทำลายคอมโพเนนต์การสมัครนี้จะสิ้นสุดลง
 
-[transfer.component.ts · L513–523](../../../frontend/src/app/features/transfer/transfer.component.ts#L513-L523)
+[transfer.component.ts · L531–541](../../../frontend/src/app/features/transfer/transfer.component.ts#L531-L541)
 
 ```typescript
   if (!reference) {

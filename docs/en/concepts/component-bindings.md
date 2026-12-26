@@ -41,7 +41,7 @@ readonly confirmRequested = output<void>();
 
 The dialog uses input for values it receives, model for the editable code and output for events. The typed codeUsed event carries a string, while confirmRequested only announces that the user pressed the button.
 
-[transfer.component.ts · L239–253](../../../frontend/src/app/features/transfer/transfer.component.ts#L239-L253)
+[transfer.component.ts · L254–268](../../../frontend/src/app/features/transfer/transfer.component.ts#L254-L268)
 
 ```typescript
 <app-transfer-otp-modal

@@ -15,7 +15,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[application.yml · L53–59](../../../backend/src/main/resources/application.yml#L53-L59)
+[application.yml · L56–62](../../../backend/src/main/resources/application.yml#L56-L62)
 
 ```yaml
 logging:
@@ -27,7 +27,7 @@ logging:
     com.example.wallet: INFO
 ```
 
-แบ็กเอนด์เลือก ECS และเปิดใช้งานการบันทึกในระดับ INFO [บริการแจ้งเตือน](../../../notification-service/src/main/resources/application.yml#L43-L48) ใช้รูปแบบคอนโซลเดียวกัน นั่นทำให้ตัวรวบรวมมีเลย์เอาต์ฟิลด์ทั่วไปข้ามแอปพลิเคชัน Java ทั้งสอง
+แบ็กเอนด์เลือก ECS และเปิดใช้งานการบันทึกในระดับ INFO [บริการแจ้งเตือน](../../../notification-service/src/main/resources/application.yml#L55-L60) ใช้รูปแบบคอนโซลเดียวกัน นั่นทำให้ตัวรวบรวมมีเลย์เอาต์ฟิลด์ทั่วไปข้ามแอปพลิเคชัน Java ทั้งสอง
 
 [ApiAccessLogFilter.java · L21–28](../../../backend/src/main/java/com/example/wallet/config/ApiAccessLogFilter.java#L21-L28)
 

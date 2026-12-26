@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[recipient-autocomplete.component.ts · L146–152](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L146-L152)
+[recipient-autocomplete.component.ts · L154–160](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L154-L160)
 
 ```typescript
 constructor() {
@@ -31,7 +31,7 @@ constructor() {
 
 Each edit resets the highlighted item and dismissal flag. The constructor runs in an injection context, so takeUntilDestroyed can obtain the lifetime directly. When Angular destroys the component, this subscription ends.
 
-[transfer.component.ts · L513–523](../../../frontend/src/app/features/transfer/transfer.component.ts#L513-L523)
+[transfer.component.ts · L531–541](../../../frontend/src/app/features/transfer/transfer.component.ts#L531-L541)
 
 ```typescript
   if (!reference) {

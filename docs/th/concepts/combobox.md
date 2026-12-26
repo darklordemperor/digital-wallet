@@ -35,7 +35,7 @@ aria-autocomplete="list"
 
 combobox รายงานว่าขยายหรือไม่และรายการที่ควบคุมอะไร Descendant ที่ใช้งานชี้ไปที่ตัวเลือกที่เน้น [เทมเพลตรายการ](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L91-L105) มอบหมาย ID ที่ตรงกันและทำเครื่องหมายตำแหน่งที่เลือก
 
-[recipient-autocomplete.component.ts · L178–189](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L178-L189)
+[recipient-autocomplete.component.ts · L186–197](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L186-L197)
 
 ```typescript
     case 'Enter':
@@ -52,7 +52,7 @@ combobox รายงานว่าขยายหรือไม่และ�
 }
 ```
 
-Enter เลือกเฉพาะเมื่อรายการเปิดและมีผลลัพธ์ที่เน้น Escape ซ่อนรายการและล้างตำแหน่งที่ใช้งาน [ตัวจัดการลูกศร](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L162-L177) ย้ายผ่านตัวเลือกที่มีอยู่
+Enter เลือกเฉพาะเมื่อรายการเปิดและมีผลลัพธ์ที่เน้น Escape ซ่อนรายการและล้างตำแหน่งที่ใช้งาน [ตัวจัดการลูกศร](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L170-L185) ย้ายผ่านตัวเลือกที่มีอยู่
 
 ## วิธีตรวจสอบ
 

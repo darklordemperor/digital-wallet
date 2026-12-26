@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[application.yml · L103–117](../../../backend/src/main/resources/application.yml#L103-L117)
+[application.yml · L106–120](../../../backend/src/main/resources/application.yml#L106-L120)
 
 ```yaml
 show-details: never
@@ -54,7 +54,7 @@ Docker checks the readiness endpoint and looks for an UP status. It has a startu
 
 ## What to check
 
-Compare [the initial Compose dependencies](../../../docker-compose.yml#L123-L129) with the running health groups. Redis must become healthy for initial Compose startup even though a later Redis outage need not make the backend unready.
+Compare [the initial Compose dependencies](../../../docker-compose.yml#L164-L170) with the running health groups. Redis must become healthy for initial Compose startup even though a later Redis outage need not make the backend unready.
 
 ---
 

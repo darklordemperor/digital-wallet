@@ -46,7 +46,7 @@ Consumer ฝั่งหลังชอบส่วนหัว หากขา�
 
 ## วิธีตรวจสอบ
 
-เปรียบเทียบ [ตัวช่วยแจ้งเตือน](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L95-L104) กับผู้เรียก การเสร็จสิ้นมีค่าสำรอง ในขณะที่คำขออีเมลไม่มีเลย รักษาส่วนหัวเหตุการณ์เดิมเมื่อเล่นซ้ำเพื่อให้ [การป้องกัน Consumer ประมวลผลซ้ำ](deduplication.md) รับรู้เหตุการณ์
+เปรียบเทียบ [ตัวช่วยแจ้งเตือน](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L104-L113) กับผู้เรียก การเสร็จสิ้นมีค่าสำรอง ในขณะที่คำขออีเมลไม่มีเลย รักษาส่วนหัวเหตุการณ์เดิมเมื่อเล่นซ้ำเพื่อให้ [การป้องกัน Consumer ประมวลผลซ้ำ](deduplication.md) รับรู้เหตุการณ์
 
 ---
 

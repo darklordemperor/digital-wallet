@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[NotificationConsumers.java · L95–104](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L95-L104)
+[NotificationConsumers.java · L104–113](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L104-L113)
 
 ```java
 private boolean isNew(ConsumerRecord<String, String> record, UUID fallbackId) {
@@ -34,7 +34,7 @@ private boolean isNew(ConsumerRecord<String, String> record, UUID fallbackId) {
 
 The normal identity comes from the event header. The transfer handler supplies a transfer ID fallback when the header is missing. If neither identity exists, the helper rejects the record. Scoping by group lets other groups process it independently.
 
-[NotificationConsumers.java · L59–73](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L59-L73)
+[NotificationConsumers.java · L63–77](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L63-L77)
 
 ```java
 @KafkaListener(topics = KafkaConfig.TRANSFER_COMPLETED_TOPIC, groupId = CONSUMER_GROUP)

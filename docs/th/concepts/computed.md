@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[transfer.component.ts · L271–273](../../../frontend/src/app/features/transfer/transfer.component.ts#L271-L273)
+[transfer.component.ts · L289–291](../../../frontend/src/app/features/transfer/transfer.component.ts#L289-L291)
 
 ```typescript
 protected readonly savedBankRecipients = computed(() =>
@@ -26,7 +26,7 @@ protected readonly savedBankRecipients = computed(() =>
 
 ฟังก์ชันเรียกกลับอ่าน `saved()` ดังนั้น Angular จึงติดตามสัญญาณนั้นเป็นความจำเป็น ในการอ่านถัดไปหลังจากมีการเปลี่ยนแปลงตัวกรองจะทำงานอีกครั้ง การอ่านถัดไปใช้ผลลัพธ์เดิมจนกว่าความจำเป็นจะเปลี่ยนแปลง
 
-[transfer.component.ts · L277–283](../../../frontend/src/app/features/transfer/transfer.component.ts#L277-L283)
+[transfer.component.ts · L295–301](../../../frontend/src/app/features/transfer/transfer.component.ts#L295-L301)
 
 ```typescript
 protected readonly lookingUp = signal(false);

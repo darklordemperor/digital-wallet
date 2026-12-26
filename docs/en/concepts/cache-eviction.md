@@ -15,7 +15,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[AdminController.java · L97–102](../../../backend/src/main/java/com/example/wallet/admin/adapter/in/web/AdminController.java#L97-L102)
+[AdminController.java · L103–108](../../../backend/src/main/java/com/example/wallet/admin/adapter/in/web/AdminController.java#L103-L108)
 
 ```java
 @DeleteMapping("/caches/monthly-summary")

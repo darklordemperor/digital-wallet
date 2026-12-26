@@ -43,7 +43,7 @@ banks(): Observable<readonly BankEntity[]> {
 }
 ```
 
-หน้า facade การโอนถาม use case เพื่อรับรายการ ไม่จำเป็นต้องจัดการ shared response เอง ส่วน [หน้าจอใบเสร็จ](../../../frontend/src/app/features/receipt/receipt.component.ts#L276-L285) ก็ถามธนาคารให้แสดง label ช่องทางที่มนุษย์อ่านได้
+หน้า facade การโอนถาม use case เพื่อรับรายการ ไม่จำเป็นต้องจัดการ shared response เอง ส่วน [หน้าจอใบเสร็จ](../../../frontend/src/app/features/receipt/receipt.component.ts#L279-L288) ก็ถามธนาคารให้แสดง label ช่องทางที่มนุษย์อ่านได้
 
 ## วิธีตรวจสอบ
 

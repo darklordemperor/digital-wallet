@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[nginx.conf · L91–102](../../../frontend/nginx.conf#L91-L102)
+[nginx.conf · L121–132](../../../frontend/nginx.conf#L121-L132)
 
 ```nginx
 location ~* \.(?:js|css|woff2?|svg|png|ico)$ {

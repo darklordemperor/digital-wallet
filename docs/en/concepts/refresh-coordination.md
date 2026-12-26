@@ -19,7 +19,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[auth.service.ts · L97–105](../../../frontend/src/app/core/auth/auth.service.ts#L97-L105)
+[auth.service.ts · L124–132](../../../frontend/src/app/core/auth/auth.service.ts#L124-L132)
 
 ```typescript
 refresh(): Observable<RefreshResponse> {
@@ -35,7 +35,7 @@ refresh(): Observable<RefreshResponse> {
 
 The first caller creates the in-flight observable. Later callers in the same tab subscribe to it. The replay buffer shares the response, and finalize clears the reference so a future renewal can start.
 
-[auth.service.ts · L126–130](../../../frontend/src/app/core/auth/auth.service.ts#L126-L130)
+[auth.service.ts · L169–173](../../../frontend/src/app/core/auth/auth.service.ts#L169-L173)
 
 ```typescript
 /** Browsers offer locks on HTTPS and localhost only, the same places where the session cookies work. */
@@ -49,7 +49,7 @@ Where Web Locks is available, tabs take turns performing work under one lock nam
 
 ## What to check
 
-Inspect [the response handler](../../../frontend/src/app/core/auth/auth.service.ts#L101-L117). A late response updates the access token signal only if the current session still belongs to the initiating user. A network error and a rejected refresh also have different effects.
+Inspect [the response handler](../../../frontend/src/app/core/auth/auth.service.ts#L148-L167). A late response updates the access token signal only if the current session still belongs to the initiating user. A network error and a rejected refresh also have different effects.
 
 ---
 

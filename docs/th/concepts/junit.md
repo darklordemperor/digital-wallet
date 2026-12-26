@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[DailyTransferLimitPolicyTest.java · L32–34](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L32-L34)
+[DailyTransferLimitPolicyTest.java · L33–35](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L33-L35)
 
 ```java
 private final TransferRepository transferRepository = mock(TransferRepository.class);
@@ -27,7 +27,7 @@ private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
 นาฬิกาที่คงที่ทำให้ผลลัพธ์เป็นอิสระจากวันที่ปัจจุบันของเครื่อง นโยบายได้รับนาฬิกาเป็นความขึ้นอยู่กับนี้ยังให้ทดสอบอื่นตรวจสอบว่าวันธุรกิจของกรุงเทพฯ รีเซ็ตเมื่อใด
 
-[DailyTransferLimitPolicyTest.java · L63–73](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L63-L73)
+[DailyTransferLimitPolicyTest.java · L64–74](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L64-L74)
 
 ```java
 void checkShouldAllowExactlyTheRemainingAmount() {
@@ -47,7 +47,7 @@ void checkShouldAllowExactlyTheRemainingAmount() {
 
 ## วิธีตรวจสอบ
 
-อ่าน [นโยบาย](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L47-L66) ควบคู่กับคำประกาศเหล่านี้ หากใครโดยบังเอิญไม่อนุญาตจำนวนที่เหลือพอดี คำประกาศใดล้มเหลว? ความพร้อมใช้งานของการอัปเดตฐานข้อมูลจริงได้รับการครอบคลุมแยกกันโดย [การทดสอบคำขอที่เกิดพร้อมกัน](concurrency-tests.md)
+อ่าน [นโยบาย](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L52-L73) ควบคู่กับคำประกาศเหล่านี้ หากใครโดยบังเอิญไม่อนุญาตจำนวนที่เหลือพอดี คำประกาศใดล้มเหลว? ความพร้อมใช้งานของการอัปเดตฐานข้อมูลจริงได้รับการครอบคลุมแยกกันโดย [การทดสอบคำขอที่เกิดพร้อมกัน](concurrency-tests.md)
 
 ---
 

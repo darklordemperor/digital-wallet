@@ -34,7 +34,7 @@ public static final String EMAIL_REQUESTED_TOPIC = "wallet.email.requested";
 
 The wallet distinguishes facts such as transfer completion and reversal from requests to deliver an email or a notification. A topic is a named stream. Its name describes what a subscriber can expect to read.
 
-[NotificationConsumers.java · L58–73](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L58-L73)
+[NotificationConsumers.java · L62–77](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L62-L77)
 
 ```java
 /** Stores a "money received" notification for the recipient and pushes it live over SSE. */

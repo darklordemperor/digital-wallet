@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[app.routes.ts · L23–33](../../../frontend/src/app/app.routes.ts#L23-L33)
+[app.routes.ts · L41–51](../../../frontend/src/app/app.routes.ts#L41-L51)
 
 ```typescript
 {
@@ -34,7 +34,7 @@ flowchart TD
     },
 ```
 
-The empty parent path adds no URL segment. It supplies AppShellComponent and requires the authentication guard. The dashboard child has its own role check. The [authentication branch](../../../frontend/src/app/app.routes.ts#L6-L20) sits outside this shell.
+The empty parent path adds no URL segment. It supplies AppShellComponent and requires the authentication guard. The dashboard child has its own role check. The [authentication branch](../../../frontend/src/app/app.routes.ts#L17-L39) sits outside this shell.
 
 [app-shell.component.ts · L227–231](../../../frontend/src/app/layout/app-shell.component.ts#L227-L231)
 
@@ -46,7 +46,7 @@ The empty parent path adds no URL segment. It supplies AppShellComponent and req
 </main>
 ```
 
-The child outlet sits inside the shared main area. Angular can leave the surrounding header and navigation in place while swapping the child. The [final routes](../../../frontend/src/app/app.routes.ts#L63-L72) handle the empty child URL and unmatched paths.
+The child outlet sits inside the shared main area. Angular can leave the surrounding header and navigation in place while swapping the child. The [final routes](../../../frontend/src/app/app.routes.ts#L81-L90) handle the empty child URL and unmatched paths.
 
 ## What to check
 

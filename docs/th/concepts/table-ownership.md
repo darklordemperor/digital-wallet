@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TableOwnershipTest.java · L66–75](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L66-L75)
+[TableOwnershipTest.java · L77–86](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L77-L86)
 
 ```java
 void everyTableShouldHaveExactlyOneOwner() {
@@ -35,7 +35,7 @@ void everyTableShouldHaveExactlyOneOwner() {
 
 การทดสอบจะรวบรวมตารางที่ประกาศและตรวจสอบว่ามีค่าซ้ำหรือเจ้าของที่ขาดหาย การเพิ่มตารางลงใน migration ยังต้องตัดสินใจว่าโมดูลใดเป็นเจ้าของตารางนั้น
 
-[TableOwnershipTest.java · L108–116](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L108-L116)
+[TableOwnershipTest.java · L119–127](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L119-L127)
 
 ```java
 @Test
@@ -49,7 +49,7 @@ void everyQueryShouldNameTheSchemaOfItsTable() {
     OWNED_TABLES.forEach((module, tables) -> tables.forEach(table -> owners.put(table, module)));
 ```
 
-การอ่านจะถูกตรวจสอบเทียบกับตารางของโมดูล โดยมีข้อยกเว้นชัดเจนสำหรับโมเดลการอ่านทางบริหาร กฎอีกข้อหนึ่งตรวจสอบการระบุ schema การเขียนมี [การตรวจสอบของตนเอง](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L78-L80) โดยไม่มีข้อยกเว้นการอ่านนั้น
+การอ่านจะถูกตรวจสอบเทียบกับตารางของโมดูล โดยมีข้อยกเว้นชัดเจนสำหรับโมเดลการอ่านทางบริหาร กฎอีกข้อหนึ่งตรวจสอบการระบุ schema การเขียนมี [การตรวจสอบของตนเอง](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L89-L91) โดยไม่มีข้อยกเว้นการอ่านนั้น
 
 ## วิธีตรวจสอบ
 

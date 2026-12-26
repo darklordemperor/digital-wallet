@@ -15,7 +15,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[recipient-autocomplete.component.ts · L124–134](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L124-L134)
+[recipient-autocomplete.component.ts · L132–142](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L132-L142)
 
 ```typescript
 protected readonly query = new FormControl('', { nonNullable: true });
@@ -33,7 +33,7 @@ protected readonly state = toSignal(
 
 กระแสธนาคารเริ่มต้นด้วยค่าว่างเพื่อให้ลูกค้าสามารถพิมพ์ก่อนเลือกธนาคาร สถานะ idle เริ่มต้นยังให้ค่าที่ใช้งานได้กับเทมเพลตก่อนผลลัพธ์อะซิงโครนัสใดๆ จะมาถึง
 
-[recipient-autocomplete.component.ts · L135–144](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L135-L144)
+[recipient-autocomplete.component.ts · L143–152](../../../frontend/src/app/shared/recipient/recipient-autocomplete.component.ts#L143-L152)
 
 ```typescript
 protected readonly items = computed(() => {

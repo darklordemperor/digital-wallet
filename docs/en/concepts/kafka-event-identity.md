@@ -46,7 +46,7 @@ Backend consumers prefer the header. If it is absent or has no value, the caller
 
 ## What to check
 
-Compare [the notification helper](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L95-L104) with its callers. A completion has a fallback, while email requests supply none. Keep the original event header when replaying so the [deduplication check](deduplication.md) recognizes the event.
+Compare [the notification helper](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L104-L113) with its callers. A completion has a fallback, while email requests supply none. Keep the original event header when replaying so the [deduplication check](deduplication.md) recognizes the event.
 
 ---
 

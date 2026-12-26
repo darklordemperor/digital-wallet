@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[nginx.conf · L55–64](../../../frontend/nginx.conf#L55-L64)
+[nginx.conf · L65–74](../../../frontend/nginx.conf#L65-L74)
 
 ```nginx
 location ~ ^/api/v1/(?:notifications|mailbox)(?:/|$) {
@@ -33,9 +33,9 @@ location @notification_again {
 }
 ```
 
-The notification and mailbox location forwards matching paths to the notification upstream. It supplies the original host, forwarding information and a request ID. The live stream has [a more specific route](../../../frontend/nginx.conf#L54-L65).
+The notification and mailbox location forwards matching paths to the notification upstream. It supplies the original host, forwarding information and a request ID. The live stream has [a more specific route](../../../frontend/nginx.conf#L64-L75).
 
-[nginx.conf · L66–80](../../../frontend/nginx.conf#L66-L80)
+[nginx.conf · L96–110](../../../frontend/nginx.conf#L96-L110)
 
 ```nginx
 # REST API of the wallet. /actuator is intentionally not proxied.
@@ -59,7 +59,7 @@ The wallet route forwards other API requests to the backend. Its prefix leaves t
 
 ## What to check
 
-Trace the request from [the frontend binding](../../../docker-compose.yml#L165-L175) through these locations. For a missing inbox update, check notification routing before looking for a wallet controller.
+Trace the request from [the frontend binding](../../../docker-compose.yml#L211-L221) through these locations. For a missing inbox update, check notification routing before looking for a wallet controller.
 
 ---
 

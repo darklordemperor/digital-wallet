@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[application.yml · L103–117](../../../backend/src/main/resources/application.yml#L103-L117)
+[application.yml · L106–120](../../../backend/src/main/resources/application.yml#L106-L120)
 
 ```yaml
 show-details: never
@@ -54,7 +54,7 @@ Docker ตรวจสอบ endpoint readiness และมองหาสถ�
 
 ## วิธีตรวจสอบ
 
-เปรียบเทียบ [การประกอบ dependencies ครั้งแรก](../../../docker-compose.yml#L123-L129) กับกลุ่มสถานะสุขภาพที่กำลังทำงาน Redis ต้องกลายเป็นสถานะพร้อมใช้งานสำหรับการเริ่มต้น Compose ครั้งแรก แม้การหยุดทำงานของ Redis ในภายหลังจะไม่จำเป็นต้องทำให้ backend ไม่พร้อมใช้งาน
+เปรียบเทียบ [การประกอบ dependencies ครั้งแรก](../../../docker-compose.yml#L164-L170) กับกลุ่มสถานะสุขภาพที่กำลังทำงาน Redis ต้องกลายเป็นสถานะพร้อมใช้งานสำหรับการเริ่มต้น Compose ครั้งแรก แม้การหยุดทำงานของ Redis ในภายหลังจะไม่จำเป็นต้องทำให้ backend ไม่พร้อมใช้งาน
 
 ---
 

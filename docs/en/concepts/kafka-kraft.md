@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[docker-compose.yml · L43–56](../../../docker-compose.yml#L43-L56)
+[docker-compose.yml · L78–91](../../../docker-compose.yml#L78-L91)
 
 ```yaml
 KAFKA_NODE_ID: 1

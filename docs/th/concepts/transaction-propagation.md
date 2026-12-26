@@ -35,7 +35,7 @@ public TransferResult execute(
 
 Annotation ทิ้งการแพร่กระจายไว้ที่ `REQUIRED` การเรียกที่ถูกจับจะเริ่มต้นธุรกรรมหากจำเป็นหรือเข้าร่วมธุรกรรมของ caller ส่วนข้อยกเว้น `noRollbackFor` ที่ระบุจะเปลี่ยนกฎ rollback ซึ่งเป็นการตัดสินใจแยกต่างหากจากการแพร่กระจาย
 
-[LedgerPostingService.java · L40–44](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L40-L44)
+[LedgerPostingService.java · L55–59](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L55-L59)
 
 ```java
 @Override

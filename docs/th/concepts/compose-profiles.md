@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[docker-compose.yml · L80–88](../../../docker-compose.yml#L80-L88)
+[docker-compose.yml · L115–123](../../../docker-compose.yml#L115-L123)
 
 ```yaml
 backend:

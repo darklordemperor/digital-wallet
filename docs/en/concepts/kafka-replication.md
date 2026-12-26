@@ -32,7 +32,7 @@ backend: &client
 notification: *client
 ```
 
-The optional overlay supplies all three broker addresses to both applications and requests three replicas for new topics. The ordinary backend [default](../../../backend/src/main/resources/application.yml#L117-L119) is one. Changing the bootstrap list alone does not redistribute an existing topic.
+The optional overlay supplies all three broker addresses to both applications and requests three replicas for new topics. The ordinary backend [default](../../../backend/src/main/resources/application.yml#L120-L122) is one. Changing the bootstrap list alone does not redistribute an existing topic.
 
 [KafkaConfig.java · L41–46](../../../notification-service/src/main/java/com/example/notification/config/KafkaConfig.java#L41-L46)
 

@@ -28,7 +28,7 @@ dependency-check:
 
 The job-level condition restricts this part of the Security workflow. The [execution steps](../../../.github/workflows/security.yml#L84-L96) cache data and invoke the security Maven profile for both Java projects with tests and coverage skipped. The regular Java workflows provide test evidence.
 
-[pom.xml · L393–405](../../../backend/pom.xml#L393-L405)
+[pom.xml · L429–441](../../../backend/pom.xml#L429-L441)
 
 ```xml
 <groupId>org.owasp</groupId>
@@ -46,7 +46,7 @@ The job-level condition restricts this part of the Security workflow. The [execu
 	</formats>
 ```
 
-The backend profile configures a CVSS failure threshold of 7 and HTML and JSON reports. It also references a suppression file. The notification service defines [its own threshold](../../../notification-service/pom.xml#L248). The score is a severity measure, not a test coverage percentage.
+The backend profile configures a CVSS failure threshold of 7 and HTML and JSON reports. It also references a suppression file. The notification service defines [its own threshold](../../../notification-service/pom.xml#L252). The score is a severity measure, not a test coverage percentage.
 
 ## What to check
 

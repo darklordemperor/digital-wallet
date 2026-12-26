@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[pom.xml · L241–251](../../../backend/pom.xml#L241-L251)
+[pom.xml · L274–284](../../../backend/pom.xml#L274-L284)
 
 ```xml
 <groupId>com.diffplug.spotless</groupId>

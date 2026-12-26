@@ -26,7 +26,7 @@ flowchart TD
 
 สัญญาระบุชื่อกลุ่มทั้งสาม สำหรับ [หัวข้อสามส่วน](../../../backend/src/main/java/com/example/wallet/shared/config/KafkaConfig.java#L59-L64) Consumer สูงสุดสามคนในกลุ่มเดียวสามารถเป็นเจ้าของ partitions ของหัวข้อนั้นพร้อมกันได้ สมาชิกคนที่สี่อาจไม่ทำงานสำหรับหัวข้อนี้หรือจัดการการสมัครรับข้อมูลอื่น
 
-[NotificationConsumers.java · L30–34](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L30-L34)
+[NotificationConsumers.java · L31–35](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L31-L35)
 
 ```java
 private static final Logger log = LoggerFactory.getLogger(NotificationConsumers.class);

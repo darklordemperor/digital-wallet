@@ -27,7 +27,7 @@ flowchart TD
         return new LoginOutcome.MfaRequired(token, MFA_CHALLENGE_TTL.toSeconds());
     }
     userRepository.resetFailedLogins(user.id());
-    return new LoginOutcome.Authenticated(issueSession(user, now));
+    return new LoginOutcome.Authenticated(sessionStarter.start(user, userAgent));
 }
 ```
 
@@ -47,7 +47,7 @@ if (!mfaVerifier.verify(user.id(), code)) {
 }
 mfaRepository.consumeChallenge(challenge.id(), now);
 userRepository.resetFailedLogins(user.id());
-return issueSession(user, now);
+return sessionStarter.start(user, userAgent);
 ```
 
 A failed verification increments both the challenge attempt count and the failed login count. Success consumes the challenge, resets failed logins and issues the session. The challenge and the authenticator code have different jobs.

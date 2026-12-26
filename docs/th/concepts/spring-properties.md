@@ -38,7 +38,7 @@ public record RateLimitProperties(
 
 ส่วนต่อหน้าจัดกลุ่มการตั้งค่า ค่าที่ขาดหายไปมีค่าเริ่มต้น รวมถึงการรับรองความถูกต้องสิบคำขอต่อนาที ตัวสร้างคอมแพคตรวจสอบงบประมาณตัวเลขทุกตัว แม้เมื่อ enabled เป็น false
 
-[SecurityConfig.java · L38–45](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L38-L45)
+[SecurityConfig.java · L40–47](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L40-L47)
 
 ```java
 @Configuration

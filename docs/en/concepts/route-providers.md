@@ -49,7 +49,7 @@ The factory binds AdminRepository to its implementation and registers use cases 
 
 ## What to check
 
-Compare [the root registration](../../../frontend/src/app/app.config.ts#L34-L43) with the route registration. Provider visibility concerns which dependencies Angular can resolve. Admin permissions still depend on [the backend](rbac.md).
+Compare [the root registration](../../../frontend/src/app/app.config.ts#L36-L45) with the route registration. Provider visibility concerns which dependencies Angular can resolve. Admin permissions still depend on [the backend](rbac.md).
 
 ---
 

@@ -19,12 +19,14 @@ flowchart TD
 
 ## How the wallet implements it
 
-[RefreshTokenUseCase.java · L45–59](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L45-L59)
+[RefreshTokenUseCase.java · L50–66](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L50-L66)
 
 ```java
-// noRollbackFor: on reuse detection the family revocation and audit row must commit even though we answer 401.
+/** @param idle how long the page says the user has done nothing; see {@link IdleLimit} */
+// noRollbackFor: on reuse detection and for an idle session, the revocation and its audit row must commit although
+// we answer 401.
 @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
-public RefreshResult execute(String rawRefreshToken, String requestId) {
+public RefreshResult execute(String rawRefreshToken, Duration idle, String requestId) {
     Instant now = Instant.now(clock);
     String tokenHash = tokenService.hashRefreshToken(rawRefreshToken);
 
@@ -39,13 +41,13 @@ public RefreshResult execute(String rawRefreshToken, String requestId) {
     }
 ```
 
-The token hash selects a row for update. The use case follows replacement links for recent rotations. The [grace constant](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L24) is ten seconds. This branch can advance the chain again, so two successful renewals need not return identical credentials.
+The token hash selects a row for update. The use case follows replacement links for recent rotations. The [grace constant](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L26) is ten seconds. This branch can advance the chain again, so two successful renewals need not return identical credentials.
 
-[RefreshTokenUseCase.java · L60–76](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L60-L76)
+[RefreshTokenUseCase.java · L67–87](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L67-L87)
 
 ```java
-if (stored.isRevoked()) {
-    // A rotated (revoked) token is being presented again: assume it was stolen and end every session.
+if (stored.wasRotated()) {
+    // A rotated token is being presented again: assume it was stolen and end every session.
     int revoked = refreshTokenRepository.revokeAllActiveForUser(stored.userId(), now);
     auditTrail.record(new AuditLog(
             stored.userId(),
@@ -56,6 +58,10 @@ if (stored.isRevoked()) {
             "{\"revokedTokens\":" + revoked + "}"));
     throw new InvalidRefreshTokenException();
 }
+// Signed out here or from another device, or the password was changed. That device may still ask: no theft.
+if (stored.isRevoked()) {
+    throw new InvalidRefreshTokenException();
+}
 Instant newExpiresAt = tokenService.refreshTokenExpiry(stored.sessionStartedAt(), now);
 // The second check is for a session that began before the limit was introduced or made shorter.
 if (stored.isExpired(now) || !newExpiresAt.isAfter(now)) {
@@ -63,7 +69,7 @@ if (stored.isExpired(now) || !newExpiresAt.isAfter(now)) {
 }
 ```
 
-If the resulting record is revoked, the use case revokes active refresh tokens for that user and records the event. Its transaction preserves these changes despite the error response. An expired record is also rejected. This code does not retroactively erase signed access tokens already issued.
+If the resulting record was already replaced by a newer one, the use case takes this for a theft, revokes the active refresh tokens of that user and records the event. A record that was revoked in another way, by signing out or from another device, is only refused. Its transaction preserves these changes despite the error response. An expired record is also rejected. Access tokens already issued stop as well, because the server [looks up their session](server-sessions.md) on every request.
 
 ## What to check
 

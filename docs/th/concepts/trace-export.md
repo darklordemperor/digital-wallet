@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[application.yml · L68–79](../../../backend/src/main/resources/application.yml#L68-L79)
+[application.yml · L71–82](../../../backend/src/main/resources/application.yml#L71-L82)
 
 ```yaml
 tracing:
@@ -36,7 +36,7 @@ opentelemetry:
 
 แอปพลิเคชันใช้ค่าเริ่มต้นที่ความน่าจะเป็นการสุ่มเป็น 1.0 และการส่งออกติดตามปิดอยู่ จุดปลายทางเริ่มต้นใช้ localhost สำหรับแบ็กเอนด์ที่รันบนเครื่อง ความน่าจะเป็นการสุ่มควบคุมการเลือกและไม่สามารถเปิดตัวส่งออกได้ด้วยตัวเอง
 
-[docker-compose.yml · L117–119](../../../docker-compose.yml#L117-L119)
+[docker-compose.yml · L158–160](../../../docker-compose.yml#L158-L160)
 
 ```yaml
 # Distributed tracing: set TRACING_EXPORT_ENABLED=true with --profile observability to send spans to Jaeger.
@@ -44,11 +44,11 @@ TRACING_EXPORT_ENABLED: ${TRACING_EXPORT_ENABLED:-false}
 OTLP_TRACING_ENDPOINT: ${OTLP_TRACING_ENDPOINT:-http://jaeger:4318/v1/traces}
 ```
 
-Compose จัดหาที่อยู่เครือข่ายโดยใช้ชื่อบริการ Jaeger การส่งออกติดตามยังคงปิดอยู่ตามค่าเริ่มต้น [ถังการแจ้งเตือน](../../../docker-compose.yml#L153-L154) มีการตั้งค่าที่ตรงกันของตัวเอง พอร์ต UI ของ Jaeger สำหรับคนท่องดูการติดตามและพอร์ต OTLP รับข้อมูลสแปน
+Compose จัดหาที่อยู่เครือข่ายโดยใช้ชื่อบริการ Jaeger การส่งออกติดตามยังคงปิดอยู่ตามค่าเริ่มต้น [ถังการแจ้งเตือน](../../../docker-compose.yml#L159-L160) มีการตั้งค่าที่ตรงกันของตัวเอง พอร์ต UI ของ Jaeger สำหรับคนท่องดูการติดตามและพอร์ต OTLP รับข้อมูลสแปน
 
 ## วิธีตรวจสอบ
 
-ตรวจสอบโปรไฟล์การสังเกตการณ์ ทั้งการตั้งค่าการส่งออกของกระบวนการทั้งสองและความสามารถในการเข้าถึงปลายทางใน [การเดินผ่าน tracing](../../observability/p1.md) [การตั้งค่าตัวส่งเมตริก](../../../backend/src/main/resources/application.yml#L80-L84) เก็บเมตริกบนการขูด Prometheus แยกกัน
+ตรวจสอบโปรไฟล์การสังเกตการณ์ ทั้งการตั้งค่าการส่งออกของกระบวนการทั้งสองและความสามารถในการเข้าถึงปลายทางใน [การเดินผ่าน tracing](../../observability/p1.md) [การตั้งค่าตัวส่งเมตริก](../../../backend/src/main/resources/application.yml#L83-L87) เก็บเมตริกบนการขูด Prometheus แยกกัน
 
 ---
 

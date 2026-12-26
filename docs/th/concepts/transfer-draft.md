@@ -63,7 +63,7 @@ get(): PendingTransfer | null {
 
 ## วิธีตรวจสอบ
 
-ปฏิบัติตาม [การทำความสะอาดการออกจากระบบ](../../../frontend/src/app/core/auth/auth.service.ts#L146-L152) เปรียบเทียบการกลับทาง Angular navigation กับ [การเลือกภาษาและรักษาเส้นทาง URL](language-switching.md) ซึ่งโหลดเอกสารใหม่
+ปฏิบัติตาม [การทำความสะอาดการออกจากระบบ](../../../frontend/src/app/core/auth/auth.service.ts#L189-L195) เปรียบเทียบการกลับทาง Angular navigation กับ [การเลือกภาษาและรักษาเส้นทาง URL](language-switching.md) ซึ่งโหลดเอกสารใหม่
 
 ---
 

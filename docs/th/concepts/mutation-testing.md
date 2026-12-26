@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[pom.xml · L319–330](../../../backend/pom.xml#L319-L330)
+[pom.xml · L352–365](../../../backend/pom.xml#L352-L365)
 
 ```xml
 <targetClasses>
@@ -29,13 +29,15 @@ flowchart TD
 	<param>com.example.wallet.identity.application.usecase.StepUpPolicy</param>
 	<param>com.example.wallet.risk.application.usecase.RiskAlertUseCase</param>
 	<param>com.example.wallet.identity.application.usecase.RefreshTokenUseCase</param>
+	<param>com.example.wallet.identity.domain.model.IdleLimit</param>
+	<param>com.example.wallet.interbank.application.usecase.SettleBankTransfersUseCase</param>
 	<param>com.example.wallet.shared.application.usecase.BatchDelete</param>
 	<param>com.example.wallet.transfer.application.usecase.PurgeTransferOtpUseCase</param>
 	<param>com.example.wallet.identity.application.usecase.PurgeMfaChallengesUseCase</param>
 	<param>com.example.wallet.transfer.api.DailyLimitStatus</param>
 ```
 
-รายการเป้าหมายรวมถึงการบันทึกในบัญชีแยกประเภท (ledger posting), งบประมาณรายวัน และตรรกะการรีเฟรช [การเลือกการทดสอบ](../../../backend/pom.xml#L336-L347) มุ่งเน้นไปที่แพ็กเกจการทดสอบหน่วย คะแนนที่นี่ใช้กับโค้ดที่เลือกและไม่สามารถอ่านเป็นความครอบคลุมของ monorepo ทั้งระบบ
+รายการเป้าหมายรวมถึงการบันทึกในบัญชีแยกประเภท (ledger posting), งบประมาณรายวัน และตรรกะการรีเฟรช [การเลือกการทดสอบ](../../../backend/pom.xml#L371-L383) มุ่งเน้นไปที่แพ็กเกจการทดสอบหน่วย คะแนนที่นี่ใช้กับโค้ดที่เลือกและไม่สามารถอ่านเป็นความครอบคลุมของ monorepo ทั้งระบบ
 
 [backend-ci.yml · L41–52](../../../.github/workflows/backend-ci.yml#L41-L52)
 
@@ -54,11 +56,11 @@ flowchart TD
     if-no-files-found: ignore
 ```
 
-Backend CI เรียกใช้โปรไฟล์ Mutation แยกต่างหากและเก็บรายงานไว้เจ็ดวันเมื่อมีอยู่ [ขอบเขตที่กำหนดค่าไว้](../../../backend/pom.xml#L41-L42) คือ 85% [ปลั๊กอิน PIT](../../../backend/pom.xml#L375-L381) ส่งออก HTML และ XML และใช้เกณฑ์นั้น
+Backend CI เรียกใช้โปรไฟล์ Mutation แยกต่างหากและเก็บรายงานไว้เจ็ดวันเมื่อมีอยู่ [ขอบเขตที่กำหนดค่าไว้](../../../backend/pom.xml#L43-L44) คือ 85% [ปลั๊กอิน PIT](../../../backend/pom.xml#L411-L417) ส่งออก HTML และ XML และใช้เกณฑ์นั้น
 
 ## วิธีตรวจสอบ
 
-พิจารณาการเปลี่ยนการเปรียบเทียบเพื่อปฏิเสธขีดจำกัดที่เหลืออยู่อย่างแม่นยำ [การทดสอบขอบเขตหนึ่งสตางค์](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L63-L73) ควรตรวจจับมัน รัน `.\mvnw.cmd -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` ใน `backend/` และเปิด `target/pit-reports/index.html`
+พิจารณาการเปลี่ยนการเปรียบเทียบเพื่อปฏิเสธขีดจำกัดที่เหลืออยู่อย่างแม่นยำ [การทดสอบขอบเขตหนึ่งสตางค์](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L64-L74) ควรตรวจจับมัน รัน `.\mvnw.cmd -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` ใน `backend/` และเปิด `target/pit-reports/index.html`
 
 ---
 

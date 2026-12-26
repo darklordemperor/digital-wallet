@@ -27,7 +27,7 @@ flowchart TD
         return new LoginOutcome.MfaRequired(token, MFA_CHALLENGE_TTL.toSeconds());
     }
     userRepository.resetFailedLogins(user.id());
-    return new LoginOutcome.Authenticated(issueSession(user, now));
+    return new LoginOutcome.Authenticated(sessionStarter.start(user, userAgent));
 }
 ```
 
@@ -47,7 +47,7 @@ if (!mfaVerifier.verify(user.id(), code)) {
 }
 mfaRepository.consumeChallenge(challenge.id(), now);
 userRepository.resetFailedLogins(user.id());
-return issueSession(user, now);
+return sessionStarter.start(user, userAgent);
 ```
 
 การตรวจสอบที่ล้มเหลวจะเพิ่มทั้งจำนวนครั้งของ challenge attempt และจำนวนการเข้าสู่ระบบที่ล้มเหลว ความสำเร็จจะบริโภค challenge รีเซ็ตการเข้าสู่ระบบที่ล้มเหลว และออก session Challenge และรหัส authenticator มีหน้าที่ต่างกัน

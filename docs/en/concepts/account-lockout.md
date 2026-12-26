@@ -17,15 +17,19 @@ flowchart TD
 
 ## How the wallet implements it
 
-[LoginUseCase.java · L80–91](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L80-L91)
+[LoginUseCase.java · L76–91](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L76-L91)
 
 ```java
-/** Password step. With 2FA on, returns a challenge instead of a session. */
 // noRollbackFor: the failed-attempt counter, the lock and their audit rows must commit although we answer 401/423.
 @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
-public LoginOutcome execute(String email, String rawPassword, String requestId) {
+public LoginOutcome execute(String email, String rawPassword, String userAgent, String requestId) {
     String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-    User user = userRepository.findByEmail(normalizedEmail).orElseThrow(InvalidCredentialsException::new);
+    User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+    if (user == null) {
+        // As slow as a wrong password. Otherwise the time would tell which emails have an account.
+        passwordHasher.matches(rawPassword, unknownUserHash);
+        throw new InvalidCredentialsException();
+    }
     Instant now = Instant.now(clock);
     requireNotLocked(user, now);
 
@@ -36,7 +40,7 @@ public LoginOutcome execute(String email, String rawPassword, String requestId) 
 
 The use case checks the lock first. Its transaction explicitly preserves the counter and audit changes when it responds with an invalid-credentials or locked-account error. A rollback here would forget the failed attempt.
 
-[LoginUseCase.java · L155–169](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L155-L169)
+[LoginUseCase.java · L141–155](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L141-L155)
 
 ```java
 private void handleFailedAttempt(User user, Instant now, String requestId) {

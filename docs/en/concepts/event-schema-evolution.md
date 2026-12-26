@@ -35,7 +35,7 @@ flowchart TD
 
 The required list omits `senderName`. The schema still defines the field and rejects undeclared properties. A strict validator using an older schema could reject a newly added field. Update the shared contract and check both readers before depending on an addition.
 
-[NotificationServiceIntegrationTest.java · L116–129](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L116-L129)
+[NotificationServiceIntegrationTest.java · L123–136](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L123-L136)
 
 ```java
 UUID eventId = UUID.randomUUID();

@@ -37,7 +37,7 @@ export const userOnlyGuard: CanActivateFn = () => {
 
 The admin guard redirects a non-admin to the dashboard. The customer guard redirects administrators to their area. These checks make navigation predictable, but they run in the browser.
 
-[SecurityConfig.java · L85–98](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L85-L98)
+[SecurityConfig.java · L89–103](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L89-L103)
 
 ```java
 auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
@@ -46,6 +46,7 @@ auth.requestMatchers(
                 "/api/v1/wallets/**",
                 "/api/v1/topups/**",
                 "/api/v1/transfers/**",
+                "/api/v1/bank-transfers/**",
                 "/api/v1/transactions/**",
                 "/api/v1/scheduled-transfers/**",
                 "/api/v1/favorites/**",
@@ -56,7 +57,7 @@ auth.requestMatchers(
         .hasRole("USER");
 ```
 
-Spring checks the role on the server. The admin route group requires ADMIN and the listed customer routes require USER. The [JWT filter](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/security/JwtAuthenticationFilter.java#L34-L38) converts the signed role into the Spring authority used here.
+Spring checks the role on the server. The admin route group requires ADMIN and the listed customer routes require USER. The [JWT filter](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/security/JwtAuthenticationFilter.java#L60-L64) converts the signed role into the Spring authority used here.
 
 ## What to check
 

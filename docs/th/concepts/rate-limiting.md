@@ -37,9 +37,9 @@ if (rule != null) {
 filterChain.doFilter(request, response);
 ```
 
-ตัวกรองรวมชื่อกฎกับที่อยู่หรือคีย์ผู้ใช้ การเข้าสู่ระบบและการลงทะเบียนแบ่งปันงบประมาณ auth การโอนและการเติมเงินมีกฎแยกกันต่อผู้ใช้ [ตารางกฎ](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L62-L74) กำหนดเส้นทางที่ครอบคลุม
+ตัวกรองรวมชื่อกฎกับที่อยู่หรือคีย์ผู้ใช้ การเข้าสู่ระบบ การลงทะเบียน passkey และลิงก์จากอีเมลใช้งบประมาณ auth ร่วมกัน ที่อยู่คือที่อยู่ที่ nginx เห็น สิ่งที่ผู้เรียกเขียนเองใน `X-Forwarded-For` ไม่มีผล การโอนและการเติมเงินมีกฎแยกกันต่อผู้ใช้ [ตารางกฎ](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L62-L79) กำหนดเส้นทางที่ครอบคลุม
 
-[RateLimitFilter.java · L88–94](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L88-L94)
+[RateLimitFilter.java · L98–104](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L98-L104)
 
 ```java
 private static void writeTooManyRequests(HttpServletRequest request, HttpServletResponse response, long retryAfter)

@@ -24,7 +24,7 @@ entry("transfer", List.of("shared", "audit", "ledger", "identity", "notification
 
 นี่คือรายการโอนในรายการอนุญาตการพึ่งพา โมดูลที่อนุญาตรวมถึง identity สำหรับข้อมูลผู้ใช้และ ledger สำหรับการเคลื่อนย้ายเงิน การอยู่ในรายการนี้ไม่ได้ให้สิทธิ์เข้าถึงตารางของโมดูลอื่นโดยตรง
 
-[ModuleArchitectureTest.java · L94–102](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L94-L102)
+[ModuleArchitectureTest.java · L97–105](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L97-L105)
 
 ```java
 void moduleShouldOnlyBeUsedThroughItsApi(String module) {

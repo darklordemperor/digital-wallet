@@ -82,7 +82,7 @@
 <text x="844" y="246" class="name">postgres (wallet DB)</text>
 <text x="1160" y="244" text-anchor="end" class="mono">:5439→:5432</text>
 <text x="844" y="272" class="mono">postgres:18-alpine · vol: postgres_data</text>
-<text x="844" y="302" class="sub">• 10 module schemas + public (Flyway V1–V27)</text>
+<text x="844" y="302" class="sub">• 11 module schemas + public (Flyway V1–V33)</text>
 <text x="844" y="326" class="sub">• Monthly partitions: ledger &amp; audit (V25)</text>
 <text x="844" y="350" class="sub">• Outbox table + wallet_outbox pub (V26)</text>
 <text x="844" y="374" class="sub">• Row locks: FOR NO KEY UPDATE</text>

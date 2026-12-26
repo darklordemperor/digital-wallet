@@ -35,7 +35,7 @@ private static final String MISMATCH_FROM = """
 
 The query groups entries by wallet. Credits add to the net and debits subtract. The left join keeps wallets that have no entries, using zero for their net. A wallet with a nonzero balance and no entries is therefore visible to the check.
 
-[ReconcileLedgerUseCase.java · L52–60](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/ReconcileLedgerUseCase.java#L52-L60)
+[ReconcileLedgerUseCase.java · L54–62](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/ReconcileLedgerUseCase.java#L54-L62)
 
 ```java
 // REPEATABLE READ: every count, page and sample comes from one snapshot, so they agree with each other.

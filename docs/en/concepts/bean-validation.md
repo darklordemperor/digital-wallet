@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferController.java · L129–137](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L129-L137)
+[TransferController.java · L130–138](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L130-L138)
 
 ```java
 public record TransferRequest(
@@ -34,7 +34,7 @@ public record TransferRequest(
 
 The controller applies `@Valid` to the body. The inner `@Valid` cascades to a supplied recipient. The amount is required, has a minimum of 0.01 and allows at most 17 integer and two fractional digits. The optional note has a separate length limit.
 
-[TransferController.java · L145–149](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L145-L149)
+[TransferController.java · L146–150](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L146-L150)
 
 ```java
 @AssertTrue(message = "give either recipient or recipientEmail")

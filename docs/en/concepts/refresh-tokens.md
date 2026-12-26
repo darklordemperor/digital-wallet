@@ -15,7 +15,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[JwtTokenService.java · L78–93](../../../backend/src/main/java/com/example/wallet/identity/adapter/out/security/JwtTokenService.java#L78-L93)
+[JwtTokenService.java · L79–94](../../../backend/src/main/java/com/example/wallet/identity/adapter/out/security/JwtTokenService.java#L79-L94)
 
 ```java
 public String generateRefreshToken() {
@@ -38,22 +38,28 @@ public String hashRefreshToken(String rawRefreshToken) {
 
 The refresh credential is random data encoded for transport. The backend computes a SHA-256 hash for lookup. Unlike the signed access token, this credential does not carry the user’s role or account information.
 
-[RefreshTokenUseCase.java · L78–87](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L78-L87)
+[RefreshTokenUseCase.java · L98–113](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L98-L113)
 
 ```java
 User user = userRepository.findById(stored.userId()).orElseThrow(InvalidRefreshTokenException::new);
 
-String newAccessToken = tokenService.generateAccessToken(user);
+String newAccessToken = tokenService.generateAccessToken(user, stored.sessionId());
 String newRawRefreshToken = tokenService.generateRefreshToken();
 String newRefreshTokenHash = tokenService.hashRefreshToken(newRawRefreshToken);
-RefreshToken replacement =
-        refreshTokenRepository.insert(user.id(), newRefreshTokenHash, newExpiresAt, stored.sessionStartedAt());
+RefreshToken replacement = refreshTokenRepository.insert(new NewRefreshToken(
+        user.id(),
+        newRefreshTokenHash,
+        newExpiresAt,
+        stored.sessionId(),
+        stored.sessionStartedAt(),
+        lastActiveAt,
+        stored.userAgent()));
 refreshTokenRepository.rotate(stored.id(), replacement.id(), now);
 
 return new RefreshResult(newAccessToken, newRawRefreshToken, "Bearer", tokenService.accessTokenTtlSeconds());
 ```
 
-The use case reloads the user, issues a new access token and inserts the replacement refresh hash. It links the old record to its replacement in the same transaction. The browser receives the replacement through [the cookie writer](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/web/RefreshTokenCookie.java#L36-L39).
+The use case reloads the user, issues a new access token and inserts the replacement refresh hash. The replacement keeps the session, its start and the time of the last activity. The old record is linked to it in the same transaction. The browser receives the replacement through [the cookie writer](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/web/RefreshTokenCookie.java#L36-L39).
 
 ## What to check
 

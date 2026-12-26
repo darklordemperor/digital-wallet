@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2050" viewBox="0 0 1600 2050" role="img" aria-labelledby="title desc">
-<title id="title">Digital Wallet • PostgreSQL 18 entity relationship diagram (Flyway V1–V27 + Notification V1)</title>
-<desc id="desc">All 33 tables across the wallet PostgreSQL 18 database (Flyway V1 through V27, 30 tables across module schemas) and the separate notification service database (Flyway V1, 3 tables). Arrows run from referenced primary keys to the 35 foreign keys. Includes V24 keyed PII encryption, V25 monthly range partitioning on ledger_entries and audit_logs, V26 CDC outbox publication, and V27 refresh_tokens.session_started_at.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2240" viewBox="0 0 1600 2240" role="img" aria-labelledby="title desc">
+<title id="title">Digital Wallet • PostgreSQL 18 entity relationship diagram (Flyway V1–V33 + Notification V1)</title>
+<desc id="desc">All 38 tables across the wallet PostgreSQL 18 database (Flyway V1 through V33, 35 tables across module schemas) and the separate notification service database (Flyway V1, 3 tables). Arrows run from referenced primary keys to the 38 foreign keys. Includes V24 keyed PII encryption, V25 monthly range partitioning on ledger_entries and audit_logs, V26 CDC outbox publication, V27 refresh_tokens.session_started_at, and the tables of V28 to V33 in the last row.</desc>
 <style>
   text{font-family:Arial,sans-serif;fill:#122b48;font-size:21px}
   .name{font-family:Consolas,monospace;font-size:21px;font-weight:bold}
@@ -9,11 +9,11 @@
   .badge{font-family:Consolas,monospace;font-size:13px;font-weight:bold}
   .key{letter-spacing:2px;font-size:19px;font-weight:bold}
 </style>
-<rect width="1600" height="2050" rx="24" fill="#f2f6fb"/>
+<rect width="1600" height="2240" rx="24" fill="#f2f6fb"/>
 <rect width="1600" height="164" rx="20" fill="#102841"/>
-<text x="34" y="42" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   POSTGRESQL 18   /   FLYWAY V1–V27 + NOTIFICATION V1</text>
+<text x="34" y="42" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   POSTGRESQL 18   /   FLYWAY V1–V33 + NOTIFICATION V1</text>
 <text x="32" y="98" style="fill:white;font-size:44px;font-weight:bold">Entity relationships</text>
-<text x="1564" y="96" text-anchor="end" style="fill:white;font-size:30px">33 tables   ·   35 foreign keys</text>
+<text x="1564" y="96" text-anchor="end" style="fill:white;font-size:30px">38 tables   ·   38 foreign keys</text>
 <text x="34" y="139" style="fill:#dce9fb;font-size:19px">Parent → child  /  0..* many  /  0..1 at most one  /  ? nullable FK  /  [P] monthly partition (V25)  /  [E] v2 keyed encryption (V24)</text>
 <defs>
   <marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1957b4"/></marker>
@@ -48,7 +48,7 @@
 
 <!-- LEFT COLUMN: children of identity.users -->
 <circle cx="460" cy="360" r="6" fill="#1957b4"/><path data-fk="refresh_tokens.user_id" data-parent="users.id" d="M460 360H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="identity.refresh_tokens"><title>identity.refresh_tokens&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;revoked_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;replaced_by  uuid&#10;session_started_at  timestamp with time zone NOT NULL (V27)</title>
+<g data-table="identity.refresh_tokens"><title>identity.refresh_tokens&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;revoked_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;replaced_by  uuid&#10;session_started_at  timestamp with time zone NOT NULL&#10;session_id  uuid NOT NULL&#10;last_active_at  timestamp with time zone NOT NULL&#10;user_agent  character varying(255)</title>
   <rect x="30" y="322" width="390" height="98" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
   <text x="47" y="350" class="name" style="fill:#1957b4">refresh_tokens</text>
   <text x="404" y="346" text-anchor="end" class="schema">identity</text>
@@ -338,6 +338,43 @@
   <text x="1157" y="1897" class="sub" style="fill:#763d9f">0..1  step_execution_id  PK</text>
 </g>
 
-<text x="32" y="1988" class="sub" style="fill:#455c76">Application tables use id as PK unless noted. Hover any table in SVG to inspect full columns. [E] v2:&lt;key-id&gt; encrypted value check (V24).</text>
-<text x="32" y="2018" class="sub" style="fill:#455c76">Only declared foreign keys are drawn. Polymorphic ledger references, event payloads and cross-DB user_id links are maintained by the application.</text>
+<text x="32" y="1990" class="key" style="fill:#455c76">NEW IN V28–V33</text>
+<g data-table="identity.email_links"><title>identity.email_links&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;purpose  character varying(20) NOT NULL&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;used_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="2004" width="296" height="134" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="2032" class="schema">identity</text>
+  <text x="47" y="2060" class="name" style="fill:#1957b4">email_links</text>
+  <text x="47" y="2090" class="sub" style="fill:#455c76">PK  id</text>
+  <text x="47" y="2119" class="sub" style="fill:#1957b4">0..*  user_id → users</text>
+</g>
+<g data-table="identity.passkeys"><title>identity.passkeys&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;credential_id  bytea NOT NULL&#10;public_key  bytea NOT NULL&#10;sign_count  bigint NOT NULL&#10;backed_up  boolean NOT NULL&#10;name  character varying(80) NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;last_used_at  timestamp with time zone</title>
+  <rect x="341" y="2004" width="296" height="134" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="358" y="2032" class="schema">identity</text>
+  <text x="358" y="2060" class="name" style="fill:#1957b4">passkeys</text>
+  <text x="358" y="2090" class="sub" style="fill:#455c76">PK  id</text>
+  <text x="358" y="2119" class="sub" style="fill:#1957b4">0..*  user_id → users</text>
+</g>
+<g data-table="identity.passkey_challenges"><title>identity.passkey_challenges&#10;challenge  bytea NOT NULL PK&#10;user_id  uuid → identity.users.id&#10;expires_at  timestamp with time zone NOT NULL</title>
+  <rect x="652" y="2004" width="296" height="134" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="669" y="2032" class="schema">identity</text>
+  <text x="669" y="2060" class="name" style="fill:#1957b4">passkey_challenges</text>
+  <text x="669" y="2090" class="sub" style="fill:#455c76">PK  challenge</text>
+  <text x="669" y="2119" class="sub" style="fill:#1957b4">0..*  user_id? → users</text>
+</g>
+<g data-table="audit.audit_archives"><title>audit.audit_archives&#10;month  date NOT NULL PK&#10;object_key  character varying(200) NOT NULL&#10;sha256  character varying(64) NOT NULL&#10;row_count  bigint NOT NULL&#10;size_bytes  bigint NOT NULL&#10;ranges  jsonb NOT NULL&#10;seal  bytea NOT NULL&#10;archived_at  timestamp with time zone NOT NULL</title>
+  <rect x="963" y="2004" width="296" height="134" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="980" y="2032" class="schema">audit</text>
+  <text x="980" y="2060" class="name" style="fill:#455c76">audit_archives</text>
+  <text x="980" y="2090" class="sub" style="fill:#455c76">PK  month</text>
+  <text x="980" y="2119" class="sub" style="fill:#455c76">no foreign key</text>
+</g>
+<g data-table="interbank.bank_transfers"><title>interbank.bank_transfers&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL&#10;user_id  uuid NOT NULL&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;account_number  text NOT NULL&#10;account_display  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;note  character varying(255)&#10;status  character varying(20) NOT NULL&#10;failure_reason  character varying(255)&#10;attempts  integer NOT NULL&#10;next_attempt_at  timestamp with time zone NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;finished_at  timestamp with time zone</title>
+  <rect x="1274" y="2004" width="296" height="134" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1291" y="2032" class="schema">interbank</text>
+  <text x="1291" y="2060" class="name" style="fill:#007363">bank_transfers</text>
+  <text x="1291" y="2090" class="sub" style="fill:#455c76">PK  id</text>
+  <text x="1291" y="2119" class="sub" style="fill:#007363">no foreign key  [E]</text>
+</g>
+
+<text x="32" y="2174" class="sub" style="fill:#455c76">Application tables use id as PK unless noted. Hover any table in SVG to inspect full columns. [E] v2:&lt;key-id&gt; encrypted value check (V24).</text>
+<text x="32" y="2204" class="sub" style="fill:#455c76">Only declared foreign keys are drawn. Polymorphic ledger references, event payloads and cross-DB user_id links are maintained by the application.</text>
 </svg>

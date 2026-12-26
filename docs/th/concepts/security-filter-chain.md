@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[SecurityConfig.java · L105–109](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L105-L109)
+[SecurityConfig.java · L110–114](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L110-L114)
 
 ```java
 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

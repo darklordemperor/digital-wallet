@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferController.java · L61–72](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L61-L72)
+[TransferController.java · L62–73](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L62-L73)
 
 ```java
 @PostMapping
@@ -36,7 +36,7 @@ public TransferResponse transfer(
 
 The class mapping supplies `/api/v1/transfers`. `@PostMapping` selects POST and `@ResponseStatus` declares 201 for a successful return. Spring resolves the principal from authentication and reads the required header separately from the request body.
 
-[TransferController.java · L79–89](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L79-L89)
+[TransferController.java · L80–90](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L80-L90)
 
 ```java
 TransferResult result = transferUseCase.execute(

@@ -58,7 +58,7 @@ The producer span has its own ID and keeps the parent trace ID. The codec writes
 
 ## What to check
 
-Compare [the stored value and Kafka header](../../../backend/src/test/java/com/example/wallet/TracingPropagationIntegrationTest.java#L138-L153). The test expects the same trace ID and different complete values. The [notification listener](../../../notification-service/src/main/resources/application.yml#L36-L38) enables observation. The header assertion alone cannot verify a visible downstream span in Jaeger.
+Compare [the stored value and Kafka header](../../../backend/src/test/java/com/example/wallet/TracingPropagationIntegrationTest.java#L138-L153). The test expects the same trace ID and different complete values. The [notification listener](../../../notification-service/src/main/resources/application.yml#L48-L50) enables observation. The header assertion alone cannot verify a visible downstream span in Jaeger.
 
 ---
 

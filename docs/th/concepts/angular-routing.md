@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[app.routes.ts · L23–33](../../../frontend/src/app/app.routes.ts#L23-L33)
+[app.routes.ts · L41–51](../../../frontend/src/app/app.routes.ts#L41-L51)
 
 ```typescript
 {
@@ -34,7 +34,7 @@ flowchart TD
     },
 ```
 
-เส้นทางว่างของพ่อแม่เพิ่มส่วนเพิ่ม URL ไม่ได้ จัดหา AppShellComponent และต้องการตัวรักษาการตรวจสอบการเข้าสู่ระบบ ลูกของ dashboard มีการตรวจสอบบทบาทของตัวเอง [สาขา authentication](../../../frontend/src/app/app.routes.ts#L6-L20) ตั้งอยู่ภายนอกเปลือกนี้
+เส้นทางว่างของพ่อแม่เพิ่มส่วนเพิ่ม URL ไม่ได้ จัดหา AppShellComponent และต้องการตัวรักษาการตรวจสอบการเข้าสู่ระบบ ลูกของ dashboard มีการตรวจสอบบทบาทของตัวเอง [สาขา authentication](../../../frontend/src/app/app.routes.ts#L17-L39) ตั้งอยู่ภายนอกเปลือกนี้
 
 [app-shell.component.ts · L227–231](../../../frontend/src/app/layout/app-shell.component.ts#L227-L231)
 
@@ -46,7 +46,7 @@ flowchart TD
 </main>
 ```
 
-จุดส่งออกของลูกตั้งอยู่ภายในพื้นที่หลักที่แบ่งปันกัน Angular สามารถปล่อยส่วนหัวและการนำทางโดยรอบไว้ที่เดิมขณะสลับลูก [route สุดท้าย](../../../frontend/src/app/app.routes.ts#L63-L72) จัดการกับ URL ของลูกที่ว่างและเส้นทางที่ไม่ตรงกัน
+จุดส่งออกของลูกตั้งอยู่ภายในพื้นที่หลักที่แบ่งปันกัน Angular สามารถปล่อยส่วนหัวและการนำทางโดยรอบไว้ที่เดิมขณะสลับลูก [route สุดท้าย](../../../frontend/src/app/app.routes.ts#L81-L90) จัดการกับ URL ของลูกที่ว่างและเส้นทางที่ไม่ตรงกัน
 
 ## วิธีตรวจสอบ
 

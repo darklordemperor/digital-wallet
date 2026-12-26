@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[LedgerPostingService.java · L67–75](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L67-L75)
+[LedgerPostingService.java · L90–98](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L90-L98)
 
 ```java
 ledgerEntryRepository.insert(
@@ -32,7 +32,7 @@ ledgerEntryRepository.insert(
 
 รายการแรกตั้งชื่อกระเป๋าเงินต้นทาง คู่สัญญา ประเภทการออก จำนวนเงิน และยอดคงเหลือที่ตามมา ทิศทางให้จำนวนเงินมีความหมาย จำนวนเงินที่เก็บไว้เป็นบวก
 
-[LedgerPostingService.java · L76–84](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L76-L84)
+[LedgerPostingService.java · L99–107](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L99-L107)
 
 ```java
 ledgerEntryRepository.insert(

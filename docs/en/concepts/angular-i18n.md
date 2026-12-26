@@ -36,17 +36,17 @@ flowchart TD
 
 The locale configuration names en-US as the source and identifies the Thai XLIFF file. The [production settings](../../../frontend/angular.json#L57-L59) enable localization and treat missing translations as errors.
 
-[messages.th.xlf · L1605–1609](../../../frontend/src/locale/messages.th.xlf#L1605-L1609)
+[messages.th.xlf · L1757–1761](../../../frontend/src/locale/messages.th.xlf#L1757-L1761)
 
 ```xml
 <trans-unit id="login.enter-a-valid-email-address" datatype="html">
   <source> Enter a valid email address. </source>
   <target state="translated">กรุณากรอกอีเมลให้ถูกต้อง</target>
   <context-group purpose="location">
-    <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+    <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
 ```
 
-The translation unit pairs the original email validation text with its Thai target. Its identifier matches the [login template](../../../frontend/src/app/features/auth/login.component.ts#L149-L153). The condition deciding whether to show the message is the same in both builds.
+The translation unit pairs the original email validation text with its Thai target. Its identifier matches the [login template](../../../frontend/src/app/features/auth/login.component.ts#L150-L154). The condition deciding whether to show the message is the same in both builds.
 
 ## What to check
 

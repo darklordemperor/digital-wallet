@@ -12,7 +12,7 @@ A simulated THB wallet built with Angular, Spring Boot, PostgreSQL, Kafka and Re
 | [Follow a 70 THB transfer](docs/en/concepts.md) | [ตามดูการโอนเงิน 70 บาท](docs/th/concepts.md) |
 | [Verification and testing](README.en.md#verification--testing) | [การตรวจสอบและการทดสอบ](README.th.md#verification--testing) |
 
-## 222 concept guides · คู่มือ 222 หัวข้อ
+## 229 concept guides · คู่มือ 229 หัวข้อ
 
 Mali sends 70 THB, the screen freezes and she tries again. [What prevents a second debit?](docs/en/concepts/idempotency.md)
 
@@ -313,5 +313,20 @@ Each guide includes a diagram, two linked source excerpts and a practical check.
 | 220 | [After-commit broadcasting and duplicate suppression](docs/en/concepts/pubsub-delivery.md) | [การกระจายข้อความหลัง Commit และการป้องกันข้อมูลซ้ำ](docs/th/concepts/pubsub-delivery.md) |
 | 221 | [Pub/Sub reconnects and missed updates](docs/en/concepts/pubsub-recovery.md) | [การเชื่อมต่อ Pub/Sub ใหม่และข้อความที่พลาด](docs/th/concepts/pubsub-recovery.md) |
 | 222 | [Redis memory pressure and eviction](docs/en/concepts/redis-monitoring.md) | [การเฝ้าระวังหน่วยความจำ Redis และการนำคีย์ออก](docs/th/concepts/redis-monitoring.md) |
+
+</details>
+
+<details>
+<summary>223–229 · Sessions, releases and money between banks · เซสชัน การออกเวอร์ชัน และเงินระหว่างธนาคาร</summary>
+
+| # | English | ภาษาไทย |
+| ---: | --- | --- |
+| 223 | [Idle sessions and signed-in devices](docs/en/concepts/server-sessions.md) | [เซสชันที่ไม่มีการใช้งานและอุปกรณ์ที่ลงชื่อเข้าใช้](docs/th/concepts/server-sessions.md) |
+| 224 | [Password reset and email links](docs/en/concepts/email-links.md) | [การตั้งรหัสผ่านใหม่และลิงก์ในอีเมล](docs/th/concepts/email-links.md) |
+| 225 | [Passkeys (WebAuthn)](docs/en/concepts/passkeys.md) | [Passkey (WebAuthn)](docs/th/concepts/passkeys.md) |
+| 226 | [Old audit months in object storage](docs/en/concepts/cold-storage.md) | [การย้าย audit log เก่าไป object storage](docs/th/concepts/cold-storage.md) |
+| 227 | [GitOps with Argo CD](docs/en/concepts/gitops.md) | [GitOps ด้วย Argo CD](docs/th/concepts/gitops.md) |
+| 228 | [Canary releases](docs/en/concepts/canary-release.md) | [การออกเวอร์ชันแบบ Canary](docs/th/concepts/canary-release.md) |
+| 229 | [Saga: a transfer to another bank](docs/en/concepts/saga.md) | [Saga: การโอนไปธนาคารอื่น](docs/th/concepts/saga.md) |
 
 </details>

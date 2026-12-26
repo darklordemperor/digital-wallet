@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[docker-compose.yml · L45–47](../../../docker-compose.yml#L45-L47)
+[docker-compose.yml · L80–82](../../../docker-compose.yml#L80-L82)
 
 ```yaml
 # PLAINTEXT (localhost:9092) is for apps on the host; INTERNAL (kafka:29092) for containers on this network.
@@ -27,7 +27,7 @@ KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
 
 Kafka tells clients where to reconnect when they request broker metadata. The advertised address must be reachable from the client’s network. A reachable bootstrap port alone does not prove that the returned address works.
 
-[docker-compose.yml · L93](../../../docker-compose.yml#L93)
+[docker-compose.yml · L128](../../../docker-compose.yml#L128)
 
 ```yaml
 KAFKA_BOOTSTRAP_SERVERS: kafka:29092

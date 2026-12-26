@@ -46,7 +46,7 @@ void domainShouldNotDependOnSpringApplicationOrAdapter() {
 }
 ```
 
-คลาสโดเมนต้องไม่พึ่งพา Spring บริการแอปพลิเคชัน adapters หรือการตั้งค่า การละเมิดจะเปิดเผยความสัมพันธ์ที่ผิด [ModuleArchitectureTest](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L94-L102) เพิ่มข้อจำกัดแยกต่างหากเกี่ยวกับแพ็กเกจที่โมดูลอื่นอาจใช้
+คลาสโดเมนต้องไม่พึ่งพา Spring บริการแอปพลิเคชัน adapters หรือการตั้งค่า การละเมิดจะเปิดเผยความสัมพันธ์ที่ผิด [ModuleArchitectureTest](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L97-L105) เพิ่มข้อจำกัดแยกต่างหากเกี่ยวกับแพ็กเกจที่โมดูลอื่นอาจใช้
 
 ## วิธีตรวจสอบ
 

@@ -15,7 +15,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[application.yml · L53–59](../../../backend/src/main/resources/application.yml#L53-L59)
+[application.yml · L56–62](../../../backend/src/main/resources/application.yml#L56-L62)
 
 ```yaml
 logging:
@@ -27,7 +27,7 @@ logging:
     com.example.wallet: INFO
 ```
 
-The backend selects ECS and enables INFO-level logging. The [notification service](../../../notification-service/src/main/resources/application.yml#L43-L48) uses the same console format. That gives the collector a common field layout across the two Java applications.
+The backend selects ECS and enables INFO-level logging. The [notification service](../../../notification-service/src/main/resources/application.yml#L55-L60) uses the same console format. That gives the collector a common field layout across the two Java applications.
 
 [ApiAccessLogFilter.java · L21–28](../../../backend/src/main/java/com/example/wallet/config/ApiAccessLogFilter.java#L21-L28)
 

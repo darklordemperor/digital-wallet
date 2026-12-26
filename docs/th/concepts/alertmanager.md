@@ -15,7 +15,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[alerts.yml · L57–63](../../../infra/prometheus/alerts.yml#L57-L63)
+[alerts.yml · L87–93](../../../infra/prometheus/alerts.yml#L87-L93)
 
 ```yaml
 - alert: OutboxPublisherLagging

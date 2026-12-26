@@ -684,3 +684,5 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Tried with two backends: the other bank down for 15 s, each backend killed once, every order sent twice. 480 transfers, none lost or doubled, and both lists agreed. The comparison found a payment of a wrong amount.
 - Also checked live: behind nginx, one address over its limit no longer affects another, and an invented `X-Forwarded-For` does not help.
 - Not done: these transfers create no outbox event, so the risk rules do not see them; off in Kubernetes. Rules for the rollout are in `docs/operations.md`.
+- Checks on the final code: 408 backend tests, 22 of the notification service, 267 of the frontend, 23 browser tests, mutation score 89%, SonarQube gate passed, ZAP without failures, Trivy clean.
+- The concept guides quote the current code again (916 excerpts compared), with seven new ones in both languages (223–229). The database diagram has the five new tables.

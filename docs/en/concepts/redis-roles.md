@@ -22,7 +22,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[docker-compose.yml · L106–116](../../../docker-compose.yml#L106-L116)
+[docker-compose.yml · L147–157](../../../docker-compose.yml#L147-L157)
 
 ```yaml
 # Shared rate-limit buckets, so all instances enforce the same budgets.
@@ -38,9 +38,9 @@ REDIS_HEALTH_ENABLED: "true"
 CACHE_STORE: redis
 ```
 
-The Compose app profile selects Redis for both backend stores. With a host-run backend, [the report store](../../../backend/src/main/resources/application.yml#L155-L158) and [the limiter store](../../../backend/src/main/resources/application.yml#L165-L168) each default to memory. Changing one does not change the other.
+The Compose app profile selects Redis for both backend stores. With a host-run backend, [the report store](../../../backend/src/main/resources/application.yml#L170-L173) and [the limiter store](../../../backend/src/main/resources/application.yml#L180-L183) each default to memory. Changing one does not change the other.
 
-[application.yml · L103–111](../../../notification-service/src/main/resources/application.yml#L103-L111)
+[application.yml · L119–127](../../../notification-service/src/main/resources/application.yml#L119-L127)
 
 ```yaml
 redis:
@@ -54,7 +54,7 @@ rate-limit:
   stream-per-minute: 30
 ```
 
-The notification service uses one switch for Redis subscriptions and shared request limits. Its own default is off. [Compose enables it](../../../docker-compose.yml#L150-L151) for the container. The notification service can run on its own with local limits and local live delivery.
+The notification service uses one switch for Redis subscriptions and shared request limits. Its own default is off. [Compose enables it](../../../docker-compose.yml#L196-L197) for the container. The notification service can run on its own with local limits and local live delivery.
 
 ## What to check
 

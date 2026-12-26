@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[history.component.ts · L216–222](../../../frontend/src/app/features/history/history.component.ts#L216-L222)
+[history.component.ts · L213–219](../../../frontend/src/app/features/history/history.component.ts#L213-L219)
 
 ```typescript
 <!-- Desktop Table -->
@@ -32,7 +32,7 @@ flowchart TD
 
 The table wrapper is hidden below the medium breakpoint. On larger screens its overflow setting lets a wide table scroll within its own region. The date and type headers use translation markers.
 
-[history.component.ts · L286–296](../../../frontend/src/app/features/history/history.component.ts#L286-L296)
+[history.component.ts · L283–293](../../../frontend/src/app/features/history/history.component.ts#L283-L293)
 
 ```typescript
 <ul class="md:hidden divide-y divide-slate-100">

@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[history.component.ts · L235–239](../../../frontend/src/app/features/history/history.component.ts#L235-L239)
+[history.component.ts · L232–236](../../../frontend/src/app/features/history/history.component.ts#L232-L236)
 
 ```typescript
 @for (tx of items(); track tx.id) {
@@ -29,7 +29,7 @@ flowchart TD
 
 ตารางเดสก์ท็อปติดตามธุรกรรมแต่ละรายการด้วย ID ของมัน หากลำดับเปลี่ยน Angular สามารถย้ายองค์ประกอบที่มีอยู่ การติดตามตามตำแหน่งจะเชื่อมโยงองค์ประกอบกับธุรกรรมใดก็ตามที่เคลื่อนที่เข้าไปในตำแหน่งนั้น
 
-[history.component.ts · L287–289](../../../frontend/src/app/features/history/history.component.ts#L287-L289)
+[history.component.ts · L284–286](../../../frontend/src/app/features/history/history.component.ts#L284-L286)
 
 ```typescript
 @for (tx of items(); track tx.id) {

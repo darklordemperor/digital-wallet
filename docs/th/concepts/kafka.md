@@ -34,7 +34,7 @@ return traceContextCodec.runInChildSpan(
 
 ผู้เผยแพร่ใส่ตัวระบุเหตุการณ์ในหัวของบันทึก นำข้อมูลการติดตามและส่งบันทึกแบบอะซิงโครนัส ตัวระบุติดตามข้อความเฉพาะผ่านครั้งลองใหม่
 
-[NotificationConsumers.java · L59–66](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L59-L66)
+[NotificationConsumers.java · L63–70](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L63-L70)
 
 ```java
 @KafkaListener(topics = KafkaConfig.TRANSFER_COMPLETED_TOPIC, groupId = CONSUMER_GROUP)

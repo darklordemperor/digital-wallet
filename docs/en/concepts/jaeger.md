@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[application.yml · L68–79](../../../backend/src/main/resources/application.yml#L68-L79)
+[application.yml · L71–82](../../../backend/src/main/resources/application.yml#L71-L82)
 
 ```yaml
 tracing:

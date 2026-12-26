@@ -35,7 +35,7 @@ private String cookie(String value, Duration maxAge) {
 
 คุกกี้ refresh มี HttpOnly, SameSite Strict, ธง Secure ที่กำหนดค่าได้ และเส้นทางเฉพาะ auth JavaScript ไม่อ่านคุกกี้นี้ [ผู้เขียน cookie](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/web/RefreshTokenCookie.java#L36-L44) ยังสร้างค่า CSRF ใหม่เมื่อต่ออายุเซสชัน
 
-[SecurityConfig.java · L65–70](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L65-L70)
+[SecurityConfig.java · L67–72](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L67-L72)
 
 ```java
         .requireCsrfProtectionMatcher(new OrRequestMatcher(
@@ -50,7 +50,7 @@ Spring matcher มุ่งเป้าคำขอ POST สำหรับ refr
 
 ## วิธีตรวจสอบ
 
-เปรียบเทียบ [การตั้งค่า cookie CSRF](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L114-L125) กับคุกกี้ refresh ในเครื่องมือเบราว์เซอร์ท้องถิ่น ตรวจสอบชื่อและธงคุกกี้โดยไม่คัดลอกค่าลงในภาพหน้าจอหรือบันทึก
+เปรียบเทียบ [การตั้งค่า cookie CSRF](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L119-L130) กับคุกกี้ refresh ในเครื่องมือเบราว์เซอร์ท้องถิ่น ตรวจสอบชื่อและธงคุกกี้โดยไม่คัดลอกค่าลงในภาพหน้าจอหรือบันทึก
 
 ---
 

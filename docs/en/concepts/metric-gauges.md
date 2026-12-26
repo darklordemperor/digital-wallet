@@ -19,7 +19,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[MicrometerWalletMetrics.java · L51–56](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L51-L56)
+[MicrometerWalletMetrics.java · L56–61](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L56-L61)
 
 ```java
 // -1 until the first run, so "never ran" is distinguishable from "consistent".
@@ -32,7 +32,7 @@ Gauge.builder("wallet.reconciliation.mismatch.count", reconciliationMismatches, 
 
 The mismatch gauge starts at -1. This special value distinguishes a process that has no result yet from one that finished checking and found zero discrepancies. A positive number counts affected wallets at the last check.
 
-[MicrometerWalletMetrics.java · L62–65](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L62-L65)
+[MicrometerWalletMetrics.java · L67–70](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L67-L70)
 
 ```java
 Gauge.builder("wallet.reconciliation.last.run", reconciliationLastRun, AtomicLong::get)

@@ -31,7 +31,7 @@ NewTopics topics(@Value("${notification.kafka-replication-factor:1}") int replic
 
 บริการแจ้งเตือนประกาศหัวข้อแหล่งที่มาและคู่ของมันด้วยนามสกุล .DLT [ผู้สร้างหัวข้อ](../../../notification-service/src/main/java/com/example/notification/config/KafkaConfig.java#L41-L53) ใช้สามพาร์ติชัน ชื่อจดหมายต้นแบบก็ตรงกับหัวข้อจดหมายตายเช่นกัน ดังนั้นทั้งคู่จึงขอการเก็บรักษาหนึ่งวัน
 
-[NotificationServiceIntegrationTest.java · L201–209](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L201-L209)
+[NotificationServiceIntegrationTest.java · L228–236](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L228-L236)
 
 ```java
 void unreadableEventShouldGoToTheDeadLetterTopicAndNotBlockTheNextOne() throws Exception {

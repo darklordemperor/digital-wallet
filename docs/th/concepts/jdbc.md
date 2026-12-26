@@ -51,7 +51,7 @@ CREATE INDEX idx_transfers_from_wallet_created ON transfers (from_wallet_id, cre
 
 ## วิธีตรวจสอบ
 
-เปรียบเทียบ [การคำนวณวันธุรกิจ](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L47-L56) กับขอบเขตเวลา (timestamp) การเปลี่ยนขอบเขตวันที่กำหนดสามารถเปลี่ยนผลรวมได้แม้ว่า SQL จะเหมือนกัน
+เปรียบเทียบ [การคำนวณวันธุรกิจ](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L52-L63) กับขอบเขตเวลา (timestamp) การเปลี่ยนขอบเขตวันที่กำหนดสามารถเปลี่ยนผลรวมได้แม้ว่า SQL จะเหมือนกัน
 
 ---
 

@@ -19,7 +19,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[MicrometerWalletMetrics.java · L51–56](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L51-L56)
+[MicrometerWalletMetrics.java · L56–61](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L56-L61)
 
 ```java
 // -1 until the first run, so "never ran" is distinguishable from "consistent".
@@ -32,7 +32,7 @@ Gauge.builder("wallet.reconciliation.mismatch.count", reconciliationMismatches, 
 
 Mismatch gauge เริ่มต้นที่ -1 ค่าพิเศษนี้แยกกระบวนการที่ยังไม่มีผลลัพธ์ กับ กระบวนการที่ตรวจสอบเสร็จแล้วและพบความคลาดเคลื่อนเป็นศูนย์ จำนวนบวกนับกระเป๋าเงินที่ได้รับผลกระทบในการตรวจสอบครั้งล่าสุด
 
-[MicrometerWalletMetrics.java · L62–65](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L62-L65)
+[MicrometerWalletMetrics.java · L67–70](../../../backend/src/main/java/com/example/wallet/shared/adapter/out/metrics/MicrometerWalletMetrics.java#L67-L70)
 
 ```java
 Gauge.builder("wallet.reconciliation.last.run", reconciliationLastRun, AtomicLong::get)

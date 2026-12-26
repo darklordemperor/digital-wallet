@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[transfer.component.ts · L296–299](../../../frontend/src/app/features/transfer/transfer.component.ts#L296-L299)
+[transfer.component.ts · L314–317](../../../frontend/src/app/features/transfer/transfer.component.ts#L314-L317)
 
 ```typescript
 protected readonly form = this.fb.group({
@@ -29,7 +29,7 @@ protected readonly form = this.fb.group({
 
 The amount starts as null and can become a number. A required check catches a missing amount and the minimum catches zero or negative values. The non-nullable note starts as an empty string. Its length rule still applies when a note is supplied.
 
-[login.component.ts · L236–239](../../../frontend/src/app/features/auth/login.component.ts#L236-L239)
+[login.component.ts · L257–260](../../../frontend/src/app/features/auth/login.component.ts#L257-L260)
 
 ```typescript
 protected readonly form = this.fb.nonNullable.group({

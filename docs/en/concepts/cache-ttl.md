@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[application.yml · L155–158](../../../backend/src/main/resources/application.yml#L155-L158)
+[application.yml · L170–173](../../../backend/src/main/resources/application.yml#L170-L173)
 
 ```yaml
 cache:

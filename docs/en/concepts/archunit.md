@@ -46,7 +46,7 @@ void domainShouldNotDependOnSpringApplicationOrAdapter() {
 }
 ```
 
-A domain class must not depend on Spring, application services, adapters or configuration. A violation exposes the offending relationship. [ModuleArchitectureTest](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L94-L102) adds a separate restriction on which packages other modules may use.
+A domain class must not depend on Spring, application services, adapters or configuration. A violation exposes the offending relationship. [ModuleArchitectureTest](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L97-L105) adds a separate restriction on which packages other modules may use.
 
 ## What to check
 

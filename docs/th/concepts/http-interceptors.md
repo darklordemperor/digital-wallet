@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[app.config.ts · L34–37](../../../frontend/src/app/app.config.ts#L34-L37)
+[app.config.ts · L36–39](../../../frontend/src/app/app.config.ts#L36-L39)
 
 ```typescript
 // Order matters (outermost first): resilienceInterceptor retries each attempt with the current token,

@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[docker-compose.yml · L45–47](../../../docker-compose.yml#L45-L47)
+[docker-compose.yml · L80–82](../../../docker-compose.yml#L80-L82)
 
 ```yaml
 # PLAINTEXT (localhost:9092) is for apps on the host; INTERNAL (kafka:29092) for containers on this network.
@@ -27,7 +27,7 @@ KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
 
 Kafka บอกให้ไคลเอนต์ทราบว่าจะเชื่อมต่อกลับไปที่ไหนเมื่อไคลเอนต์ขอข้อมูลเมตาดาต้าของ broker ที่อยู่ประกาศต้องสามารถเข้าถึงได้จากเครือข่ายของไคลเอนต์ เพียงมีพอร์ต bootstrap ที่เข้าถึงได้ไม่ได้พิสูจน์ว่าที่อยู่ที่ได้รับกลับมาใช้งานได้
 
-[docker-compose.yml · L93](../../../docker-compose.yml#L93)
+[docker-compose.yml · L128](../../../docker-compose.yml#L128)
 
 ```yaml
 KAFKA_BOOTSTRAP_SERVERS: kafka:29092

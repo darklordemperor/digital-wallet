@@ -35,7 +35,7 @@ public TransferResult execute(
 
 The transfer use case defines the transaction boundary. An unhandled database failure rolls back the writes. There is an explicit exception for TransferOtpException. The approval check runs before the transfer insert, so a rejected code can preserve verification state without moving funds.
 
-[LedgerPostingService.java · L41–44](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L41-L44)
+[LedgerPostingService.java · L56–59](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L56-L59)
 
 ```java
 @Transactional(propagation = Propagation.MANDATORY)

@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[app.routes.ts · L40–51](../../../frontend/src/app/app.routes.ts#L40-L51)
+[app.routes.ts · L58–69](../../../frontend/src/app/app.routes.ts#L58-L69)
 
 ```typescript
 {
@@ -35,7 +35,7 @@ flowchart TD
 
 เส้นทางประวัติและใบเสร็จแต่ละเส้นทางเรียกการนำเข้าแบบไดนามิกและเลือกส่วนประกอบจากโมดูลที่ส่งกลับมา ดังนั้นจึงสามารถเปิดใบเสร็จจาก URL โดยตรงโดยไม่ต้องสร้างหน้าจอการโอนก่อน
 
-[app.routes.ts · L63–67](../../../frontend/src/app/app.routes.ts#L63-L67)
+[app.routes.ts · L81–85](../../../frontend/src/app/app.routes.ts#L81-L85)
 
 ```typescript
 {

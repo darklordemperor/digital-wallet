@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransactionDescriber.java · L33–46](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/TransactionDescriber.java#L33-L46)
+[TransactionDescriber.java · L33–52](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/TransactionDescriber.java#L33-L52)
 
 ```java
 public List<TransactionItem> describe(List<HistoryEntry> entries) {
@@ -26,18 +26,24 @@ public List<TransactionItem> describe(List<HistoryEntry> entries) {
             .map(HistoryEntry::counterpartyUserId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
-    Set<UUID> transferIds = entries.stream()
-            .map(HistoryEntry::entry)
-            .filter(entry -> TRANSFER.equals(entry.referenceType()))
-            .map(LedgerEntry::referenceId)
-            .collect(Collectors.toSet());
     Map<UUID, WalletOwner> owners = userIds.isEmpty() ? Map.of() : walletOwners.findOwners(userIds);
-    Map<UUID, TransferNote> notes = transferIds.isEmpty() ? Map.of() : transferNotes.findNotes(transferIds);
+    // Ids are unique across all kinds of transfers (UUIDs), so one map is enough.
+    Map<UUID, TransferNote> notes = new HashMap<>();
+    for (TransferNotes source : transferNotes) {
+        Set<UUID> ids = entries.stream()
+                .map(HistoryEntry::entry)
+                .filter(entry -> source.referenceTypes().contains(entry.referenceType()))
+                .map(LedgerEntry::referenceId)
+                .collect(Collectors.toSet());
+        if (!ids.isEmpty()) {
+            notes.putAll(source.findNotes(ids));
+        }
+    }
     return entries.stream().map(row -> describe(row, owners, notes)).toList();
 }
 ```
 
-ผู้บรรยายรวบรวม ID ผู้ใช้และการโอนที่ไม่ซ้ำกันก่อนหน้า ชุดที่ไม่ใช่ค่าว่างแต่ละชุดได้รับหนึ่งการค้นหา การอ่านสุดท้ายของสตรีมอ่านแผนที่ในหน่วยความจำโดยรักษาลำดับเดิมแม้ว่าฐานข้อมูลจะส่งรายละเอียดในลำดับที่ต่างกัน
+ผู้บรรยายรวบรวม ID ผู้ใช้ที่ไม่ซ้ำกัน และ ID การโอนแยกตามชนิดของการโอนก่อน ชุดที่ไม่ใช่ค่าว่างแต่ละชุดได้รับหนึ่งการค้นหา การอ่านสุดท้ายของสตรีมอ่านแผนที่ในหน่วยความจำโดยรักษาลำดับเดิมแม้ว่าฐานข้อมูลจะส่งรายละเอียดในลำดับที่ต่างกัน
 
 [JdbcTransferRepository.java · L174–178](../../../backend/src/main/java/com/example/wallet/transfer/adapter/out/persistence/JdbcTransferRepository.java#L174-L178)
 

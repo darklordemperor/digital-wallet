@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[application.yml · L68–79](../../../backend/src/main/resources/application.yml#L68-L79)
+[application.yml · L71–82](../../../backend/src/main/resources/application.yml#L71-L82)
 
 ```yaml
 tracing:
@@ -36,7 +36,7 @@ opentelemetry:
 
 The application defaults to a sampling probability of 1.0 and disabled trace export. The default endpoint uses localhost for a host-run backend. A sampling probability controls selection and cannot enable the exporter by itself.
 
-[docker-compose.yml · L117–119](../../../docker-compose.yml#L117-L119)
+[docker-compose.yml · L158–160](../../../docker-compose.yml#L158-L160)
 
 ```yaml
 # Distributed tracing: set TRACING_EXPORT_ENABLED=true with --profile observability to send spans to Jaeger.
@@ -44,11 +44,11 @@ TRACING_EXPORT_ENABLED: ${TRACING_EXPORT_ENABLED:-false}
 OTLP_TRACING_ENDPOINT: ${OTLP_TRACING_ENDPOINT:-http://jaeger:4318/v1/traces}
 ```
 
-Compose supplies a network address using the Jaeger service name. Trace export still defaults to false. The [notification container](../../../docker-compose.yml#L153-L154) has its own matching settings. The Jaeger UI port serves people browsing traces and the OTLP port accepts span data.
+Compose supplies a network address using the Jaeger service name. Trace export still defaults to false. The [notification container](../../../docker-compose.yml#L159-L160) has its own matching settings. The Jaeger UI port serves people browsing traces and the OTLP port accepts span data.
 
 ## What to check
 
-Check the observability profile, both processes’ export settings and endpoint reachability in [the tracing walkthrough](../../observability/p1.md). The [metrics exporter setting](../../../backend/src/main/resources/application.yml#L80-L84) keeps metrics on Prometheus scraping independently.
+Check the observability profile, both processes’ export settings and endpoint reachability in [the tracing walkthrough](../../observability/p1.md). The [metrics exporter setting](../../../backend/src/main/resources/application.yml#L83-L87) keeps metrics on Prometheus scraping independently.
 
 ---
 

@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[login.component.ts · L160–170](../../../frontend/src/app/features/auth/login.component.ts#L160-L170)
+[login.component.ts · L161–171](../../../frontend/src/app/features/auth/login.component.ts#L161-L171)
 
 ```typescript
   id="login-email"
@@ -35,7 +35,7 @@ flowchart TD
 
 The formControlName connects the input to the email control. The template shows the message only when that control is touched and invalid. The translation ID keeps the English and Thai messages tied to the same condition.
 
-[login.component.ts · L273–281](../../../frontend/src/app/features/auth/login.component.ts#L273-L281)
+[login.component.ts · L316–324](../../../frontend/src/app/features/auth/login.component.ts#L316-L324)
 
 ```typescript
 protected onSubmit(): void {

@@ -6,7 +6,7 @@
 
 ## หน้าใบเสร็จรู้ได้อย่างไรว่าต้องโหลดรายการโอนใด?
 
-ลิงก์ใบเสร็จมีตัวระบุการโอน เส้นทางประกาศส่วนที่ชื่อว่า id Angular ส่งค่าเส้นทางนั้นไปยังอินพุตของคอมโพเนนต์ที่ตรงกันเพราะการผูกอินพุตของคอมโพเนนต์ถูกเปิดใช้งานใน [app.config.ts](../../../frontend/src/app/app.config.ts#L30-L31)
+ลิงก์ใบเสร็จมีตัวระบุการโอน เส้นทางประกาศส่วนที่ชื่อว่า id Angular ส่งค่าเส้นทางนั้นไปยังอินพุตของคอมโพเนนต์ที่ตรงกันเพราะการผูกอินพุตของคอมโพเนนต์ถูกเปิดใช้งานใน [app.config.ts](../../../frontend/src/app/app.config.ts#L31-L32)
 
 ```mermaid
 flowchart TD
@@ -15,7 +15,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[app.routes.ts · L46–51](../../../frontend/src/app/app.routes.ts#L46-L51)
+[app.routes.ts · L64–69](../../../frontend/src/app/app.routes.ts#L64-L69)
 
 ```typescript
 {
@@ -28,14 +28,14 @@ flowchart TD
 
 เครื่องหมายโคลอนในเส้นทางหมายถึงส่วนแปรผัน สำหรับ /transfer/receipt/abc Router จะให้สตริง abc ตัวอย่างนี้แสดงการจับคู่เท่านั้น ใบเสร็จจริงยังคงต้องการตัวระบุที่ถูกต้องและสิทธิ์ในการดู
 
-[receipt.component.ts · L252–253](../../../frontend/src/app/features/receipt/receipt.component.ts#L252-L253)
+[receipt.component.ts · L255–256](../../../frontend/src/app/features/receipt/receipt.component.ts#L255-L256)
 
 ```typescript
 /** Route parameter (component input binding). */
 readonly id = input.required<string>();
 ```
 
-คอมโพเนนต์ประกาศอินพุตสัญญาณสตริงที่จำเป็น [รหัสเริ่มต้น](../../../frontend/src/app/features/receipt/receipt.component.ts#L276-L285) ของมันอ่านอินพุตด้วย id() ขอใบเสร็จและเตรียมรูปภาพหลังจากความสำเร็จ นอกจากนี้ยังจัดการใบเสร็จที่ไม่พร้อมใช้งาน
+คอมโพเนนต์ประกาศอินพุตสัญญาณสตริงที่จำเป็น [รหัสเริ่มต้น](../../../frontend/src/app/features/receipt/receipt.component.ts#L279-L288) ของมันอ่านอินพุตด้วย id() ขอใบเสร็จและเตรียมรูปภาพหลังจากความสำเร็จ นอกจากนี้ยังจัดการใบเสร็จที่ไม่พร้อมใช้งาน
 
 ## วิธีตรวจสอบ
 

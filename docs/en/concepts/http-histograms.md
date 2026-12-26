@@ -15,7 +15,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[application.yml · L93–100](../../../backend/src/main/resources/application.yml#L93-L100)
+[application.yml · L96–103](../../../backend/src/main/resources/application.yml#L96-L103)
 
 ```yaml
 metrics:
@@ -30,7 +30,7 @@ metrics:
 
 The backend enables histogram buckets for HTTP requests. It also sets a boundary at exactly 500 milliseconds so the transfer objective can count requests at or below that duration without estimating a percentile.
 
-[alerts.yml · L148–154](../../../infra/prometheus/alerts.yml#L148-L154)
+[alerts.yml · L178–184](../../../infra/prometheus/alerts.yml#L178-L184)
 
 ```yaml
 - alert: HighP95Latency

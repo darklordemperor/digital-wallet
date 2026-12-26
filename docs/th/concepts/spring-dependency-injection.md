@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransferController.java · L50–59](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L50-L59)
+[TransferController.java · L51–60](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L51-L60)
 
 ```java
 public TransferController(
@@ -34,7 +34,7 @@ public TransferController(
 
 คอนโทรลเลอร์มีคอนสตรัคเตอร์เดียว Spring สามารถใช้มันได้โดยไม่ต้อง `@Autowired` คอนโทรลเลอร์เก็บการอ้างอิงสำหรับการร้องขอในภายหลัง มันไม่สร้างอะแดปเตอร์ฐานข้อมูลทุกครั้งที่มีคนกดส่ง
 
-[LedgerPostingService.java · L23–29](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L23-L29)
+[LedgerPostingService.java · L25–31](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L25-L31)
 
 ```java
 private final WalletRepository walletRepository;

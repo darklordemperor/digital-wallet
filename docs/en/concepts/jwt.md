@@ -15,10 +15,10 @@ flowchart TD
 
 ## How the wallet implements it
 
-[JwtTokenService.java · L51–65](../../../backend/src/main/java/com/example/wallet/identity/adapter/out/security/JwtTokenService.java#L51-L65)
+[JwtTokenService.java · L51–66](../../../backend/src/main/java/com/example/wallet/identity/adapter/out/security/JwtTokenService.java#L51-L66)
 
 ```java
-public String generateAccessToken(User user) {
+public String generateAccessToken(User user, UUID sessionId) {
     Instant now = Instant.now(clock);
     Instant expiresAt = now.plusSeconds(properties.accessTokenTtlSeconds());
     return Jwts.builder()
@@ -28,6 +28,7 @@ public String generateAccessToken(User user) {
             .subject(user.id().toString())
             .claim("email", user.email())
             .claim("role", user.role())
+            .claim("sid", sessionId.toString())
             .issuedAt(Date.from(now))
             .expiration(Date.from(expiresAt))
             .signWith(signingKey.privateKey(), Jwts.SIG.RS256)
@@ -35,9 +36,9 @@ public String generateAccessToken(User user) {
 }
 ```
 
-The subject is the user ID. Email and role are additional claims. The header identifies the signing key, and the expiration is calculated from the configured lifetime. Signing provides a way to verify the claims. The payload remains readable, so the token itself must stay private.
+The subject is the user ID. Email, role and session ID (`sid`) are additional claims. The header identifies the signing key, and the expiration is calculated from the configured lifetime. Signing provides a way to verify the claims. The payload remains readable, so the token itself must stay private.
 
-[JwtTokenService.java · L113–132](../../../backend/src/main/java/com/example/wallet/identity/adapter/out/security/JwtTokenService.java#L113-L132)
+[JwtTokenService.java · L114–137](../../../backend/src/main/java/com/example/wallet/identity/adapter/out/security/JwtTokenService.java#L114-L137)
 
 ```java
 public Optional<AuthenticatedUser> parseAccessToken(String token) {
@@ -56,17 +57,21 @@ public Optional<AuthenticatedUser> parseAccessToken(String token) {
         if (email == null || role == null) {
             return Optional.empty();
         }
-        return Optional.of(new AuthenticatedUser(userId, email, role));
+        // Tokens of the previous version have no session.
+        String sessionId = claims.get("sid", String.class);
+        return Optional.of(
+                new AuthenticatedUser(userId, email, role, sessionId == null ? null : UUID.fromString(sessionId)));
     } catch (JwtException | IllegalArgumentException ex) {
         return Optional.empty();
     }
+}
 ```
 
-The parser looks up the verification key using the key ID and checks the signed claims against the application clock. Malformed tokens and missing required identity fields produce an empty result. The [authentication filter](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/security/JwtAuthenticationFilter.java#L31-L39) installs the principal only on success.
+The parser looks up the verification key using the key ID and checks the signed claims against the application clock. Malformed tokens and missing required identity fields produce an empty result. The [authentication filter](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/security/JwtAuthenticationFilter.java#L49-L65) installs the principal only on success, and only if [the session of the token](server-sessions.md) is still active.
 
 ## What to check
 
-Follow the principal into [TransferController](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L61-L68). The sender comes from authentication. The form supplies payment details. For session renewal, follow [refresh rotation](refresh-tokens.md).
+Follow the principal into [TransferController](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L62-L69). The sender comes from authentication. The form supplies payment details. For session renewal, follow [refresh rotation](refresh-tokens.md).
 
 ---
 

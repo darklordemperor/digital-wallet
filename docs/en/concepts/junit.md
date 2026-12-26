@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[DailyTransferLimitPolicyTest.java · L32–34](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L32-L34)
+[DailyTransferLimitPolicyTest.java · L33–35](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L33-L35)
 
 ```java
 private final TransferRepository transferRepository = mock(TransferRepository.class);
@@ -27,7 +27,7 @@ private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
 A fixed clock makes the result independent of the machine’s current date. The policy receives its clock as a dependency. This also lets another test check when the Bangkok business day resets.
 
-[DailyTransferLimitPolicyTest.java · L63–73](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L63-L73)
+[DailyTransferLimitPolicyTest.java · L64–74](../../../backend/src/test/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicyTest.java#L64-L74)
 
 ```java
 void checkShouldAllowExactlyTheRemainingAmount() {
@@ -47,7 +47,7 @@ The arrange step supplies the amount already used. The two calls exercise values
 
 ## What to check
 
-Read [the policy](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L47-L66) alongside these assertions. If someone accidentally disallows the exact remaining amount, which assertion fails? The concurrency of real database updates is covered separately by [the race test](concurrency-tests.md).
+Read [the policy](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L52-L73) alongside these assertions. If someone accidentally disallows the exact remaining amount, which assertion fails? The concurrency of real database updates is covered separately by [the race test](concurrency-tests.md).
 
 ---
 

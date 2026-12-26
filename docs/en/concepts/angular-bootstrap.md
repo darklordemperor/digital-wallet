@@ -29,7 +29,7 @@ import { App } from './app/app';
 bootstrapApplication(App, appConfig).catch((err) => console.error(err));
 ```
 
-The entry point passes App and appConfig together. The [application providers](../../../frontend/src/app/app.config.ts#L26-L43) register routing, HTTP, domain services and NgRx. The initializer also checks the remembered language during startup.
+The entry point passes App and appConfig together. The [application providers](../../../frontend/src/app/app.config.ts#L28-L45) register routing, HTTP, domain services and NgRx. The initializer also checks the remembered language during startup.
 
 [app.ts · L6–13](../../../frontend/src/app/app.ts#L6-L13)
 

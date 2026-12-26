@@ -34,7 +34,7 @@ public static final String EMAIL_REQUESTED_TOPIC = "wallet.email.requested";
 
 กระเป๋าแยกแยะข้อเท็จจริงเช่น การโอนเงินที่เสร็จสิ้นและการย้อนกลับออกจากคำขอส่งอีเมลหรือการแจ้งเตือน หัวข้อคือสตรีมที่มีชื่อ ชื่อของมันอธิบายว่าผู้รับสามารถคาดหวังที่จะอ่านอะไร
 
-[NotificationConsumers.java · L58–73](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L58-L73)
+[NotificationConsumers.java · L62–77](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L62-L77)
 
 ```java
 /** Stores a "money received" notification for the recipient and pushes it live over SSE. */

@@ -32,7 +32,7 @@ backend: &client
 notification: *client
 ```
 
-การ overlay แบบเลือกได้จะส่งที่อยู่ของตัวกลางทั้งสามไปยังแอปพลิเคชันทั้งสองและขอสำเนาสามชุดสำหรับหัวข้อใหม่ ส่วน backend ปกติ [default](../../../backend/src/main/resources/application.yml#L117-L119) คือหนึ่ง การเปลี่ยนรายการ bootstrap เพียงอย่างเดียวไม่ได้กระจายหัวข้อที่มีอยู่ใหม่
+การ overlay แบบเลือกได้จะส่งที่อยู่ของตัวกลางทั้งสามไปยังแอปพลิเคชันทั้งสองและขอสำเนาสามชุดสำหรับหัวข้อใหม่ ส่วน backend ปกติ [default](../../../backend/src/main/resources/application.yml#L120-L122) คือหนึ่ง การเปลี่ยนรายการ bootstrap เพียงอย่างเดียวไม่ได้กระจายหัวข้อที่มีอยู่ใหม่
 
 [KafkaConfig.java · L41–46](../../../notification-service/src/main/java/com/example/notification/config/KafkaConfig.java#L41-L46)
 

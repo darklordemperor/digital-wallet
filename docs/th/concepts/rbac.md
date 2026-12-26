@@ -37,7 +37,7 @@ export const userOnlyGuard: CanActivateFn = () => {
 
 ผู้พิทักษ์ผู้ดูแลระบบจะเปลี่ยนเส้นทางผู้ใช้ที่ไม่ใช่ผู้ดูแลระบบไปยังแดชบอร์ด ส่วนผู้พิทักษ์ลูกค้าจะเปลี่ยนเส้นทางผู้ดูแลระบบไปยังพื้นที่ของพวกเขา การตรวจสอบเหล่านี้ทำให้การนำทางมีความคาดเดาได้ แต่พวกมันทำงานในเบราว์เซอร์
 
-[SecurityConfig.java · L85–98](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L85-L98)
+[SecurityConfig.java · L89–103](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L89-L103)
 
 ```java
 auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
@@ -46,6 +46,7 @@ auth.requestMatchers(
                 "/api/v1/wallets/**",
                 "/api/v1/topups/**",
                 "/api/v1/transfers/**",
+                "/api/v1/bank-transfers/**",
                 "/api/v1/transactions/**",
                 "/api/v1/scheduled-transfers/**",
                 "/api/v1/favorites/**",
@@ -56,7 +57,7 @@ auth.requestMatchers(
         .hasRole("USER");
 ```
 
-Spring ตรวจสอบบทบาทบนเซิร์ฟเวอร์ กลุ่มเส้นทางผู้ดูแลระบบต้องการ ADMIN และเส้นทางลูกค้าที่ระบุต้องการ USER [ตัวกรอง JWT](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/security/JwtAuthenticationFilter.java#L34-L38) แปลงบทบาทที่ลงนามเป็นอำนาจของ Spring ที่ใช้ที่นี่
+Spring ตรวจสอบบทบาทบนเซิร์ฟเวอร์ กลุ่มเส้นทางผู้ดูแลระบบต้องการ ADMIN และเส้นทางลูกค้าที่ระบุต้องการ USER [ตัวกรอง JWT](../../../backend/src/main/java/com/example/wallet/identity/adapter/in/security/JwtAuthenticationFilter.java#L60-L64) แปลงบทบาทที่ลงนามเป็นอำนาจของ Spring ที่ใช้ที่นี่
 
 ## วิธีตรวจสอบ
 

@@ -24,7 +24,7 @@ entry("transfer", List.of("shared", "audit", "ledger", "identity", "notification
 
 This is the transfer entry in the dependency allowlist. The permitted modules include identity for user information and ledger for moving money. Being on this list does not grant direct access to another module’s tables.
 
-[ModuleArchitectureTest.java · L94–102](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L94-L102)
+[ModuleArchitectureTest.java · L97–105](../../../backend/src/test/java/com/example/wallet/ModuleArchitectureTest.java#L97-L105)
 
 ```java
 void moduleShouldOnlyBeUsedThroughItsApi(String module) {

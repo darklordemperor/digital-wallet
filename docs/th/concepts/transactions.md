@@ -35,7 +35,7 @@ public TransferResult execute(
 
 กรณีการใช้งานการโอนกำหนดขอบเขตธุรกรรม ความล้มเหลวของฐานข้อมูลที่ไม่ได้รับการจัดการจะ Rollback การเขียน มีข้อยกเว้นชัดเจนสำหรับ TransferOtpException การตรวจสอบการอนุมัติทำงานก่อนการแทรกการโอน ดังนั้นรหัสที่ถูกปฏิเสธจึงสามารถรักษาสถานะการตรวจสอบไว้โดยไม่เคลื่อนย้ายเงินทุน
 
-[LedgerPostingService.java · L41–44](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L41-L44)
+[LedgerPostingService.java · L56–59](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L56-L59)
 
 ```java
 @Transactional(propagation = Propagation.MANDATORY)

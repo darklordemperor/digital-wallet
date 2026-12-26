@@ -19,12 +19,14 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[RefreshTokenUseCase.java · L45–59](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L45-L59)
+[RefreshTokenUseCase.java · L50–66](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L50-L66)
 
 ```java
-// noRollbackFor: on reuse detection the family revocation and audit row must commit even though we answer 401.
+/** @param idle how long the page says the user has done nothing; see {@link IdleLimit} */
+// noRollbackFor: on reuse detection and for an idle session, the revocation and its audit row must commit although
+// we answer 401.
 @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
-public RefreshResult execute(String rawRefreshToken, String requestId) {
+public RefreshResult execute(String rawRefreshToken, Duration idle, String requestId) {
     Instant now = Instant.now(clock);
     String tokenHash = tokenService.hashRefreshToken(rawRefreshToken);
 
@@ -39,13 +41,13 @@ public RefreshResult execute(String rawRefreshToken, String requestId) {
     }
 ```
 
-แฮชโทเค็นเลือกรายการเพื่ออัปเดต กรณีการใช้งานตามลิงก์ทดแทนสำหรับการหมุนเวียนล่าสุด [ค่าคงที่ grace](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L24) คือสิบวินาที กิ่งนี้สามารถพัฒนาโซ่ได้อีก ดังนั้นการต่ออายุสองครั้งสำเร็จจึงไม่จำเป็นต้องคืนข้อมูลรับรองที่เหมือนกัน
+แฮชโทเค็นเลือกรายการเพื่ออัปเดต กรณีการใช้งานตามลิงก์ทดแทนสำหรับการหมุนเวียนล่าสุด [ค่าคงที่ grace](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L26) คือสิบวินาที กิ่งนี้สามารถพัฒนาโซ่ได้อีก ดังนั้นการต่ออายุสองครั้งสำเร็จจึงไม่จำเป็นต้องคืนข้อมูลรับรองที่เหมือนกัน
 
-[RefreshTokenUseCase.java · L60–76](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L60-L76)
+[RefreshTokenUseCase.java · L67–87](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/RefreshTokenUseCase.java#L67-L87)
 
 ```java
-if (stored.isRevoked()) {
-    // A rotated (revoked) token is being presented again: assume it was stolen and end every session.
+if (stored.wasRotated()) {
+    // A rotated token is being presented again: assume it was stolen and end every session.
     int revoked = refreshTokenRepository.revokeAllActiveForUser(stored.userId(), now);
     auditTrail.record(new AuditLog(
             stored.userId(),
@@ -56,6 +58,10 @@ if (stored.isRevoked()) {
             "{\"revokedTokens\":" + revoked + "}"));
     throw new InvalidRefreshTokenException();
 }
+// Signed out here or from another device, or the password was changed. That device may still ask: no theft.
+if (stored.isRevoked()) {
+    throw new InvalidRefreshTokenException();
+}
 Instant newExpiresAt = tokenService.refreshTokenExpiry(stored.sessionStartedAt(), now);
 // The second check is for a session that began before the limit was introduced or made shorter.
 if (stored.isExpired(now) || !newExpiresAt.isAfter(now)) {
@@ -63,7 +69,7 @@ if (stored.isExpired(now) || !newExpiresAt.isAfter(now)) {
 }
 ```
 
-หากพบว่ารายการนั้นถูกเพิกถอนแล้ว use case จะเพิกถอน refresh token ที่ยังใช้งานได้ของผู้ใช้รายนี้ทั้งหมดและบันทึกเหตุการณ์ การเปลี่ยนแปลงนี้ยังคงอยู่แม้จะตอบกลับด้วยข้อผิดพลาด ระบบปฏิเสธรายการที่หมดอายุเช่นกัน โค้ดนี้ไม่ส่งผลย้อนหลังไปลบ access token ที่ลงลายเซ็นและออกไปแล้ว
+หากรายการนั้นถูกแทนที่ด้วยรายการใหม่ไปแล้ว use case จะถือว่าถูกขโมย จึงเพิกถอน refresh token ที่ยังใช้งานได้ของผู้ใช้รายนี้ทั้งหมดและบันทึกเหตุการณ์ ส่วนรายการที่ถูกเพิกถอนด้วยเหตุอื่น เช่น ออกจากระบบเองหรือถูกสั่งจากอุปกรณ์อื่น จะถูกปฏิเสธเฉยๆ การเปลี่ยนแปลงนี้ยังคงอยู่แม้จะตอบกลับด้วยข้อผิดพลาด ระบบปฏิเสธรายการที่หมดอายุเช่นกัน access token ที่ออกไปแล้วก็หยุดใช้ได้ด้วย เพราะเซิร์ฟเวอร์[ตรวจเซสชันของมัน](server-sessions.md)ทุกคำขอ
 
 ## วิธีตรวจสอบ
 

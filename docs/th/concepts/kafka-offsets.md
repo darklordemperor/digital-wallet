@@ -19,7 +19,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[application.yml · L24–32](../../../notification-service/src/main/resources/application.yml#L24-L32)
+[application.yml · L36–44](../../../notification-service/src/main/resources/application.yml#L36-L44)
 
 ```yaml
 kafka:

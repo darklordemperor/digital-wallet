@@ -16,11 +16,12 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[auth.service.ts · L40–51](../../../frontend/src/app/core/auth/auth.service.ts#L40-L51)
+[auth.service.ts · L42–54](../../../frontend/src/app/core/auth/auth.service.ts#L42-L54)
 
 ```typescript
 private readonly sessionSignal = signal<StoredSession | null>(this.loadSession());
 private readonly accessTokenSignal = signal<string | null>(null);
+private accessTokenAt = 0;
 private refreshInFlight: Observable<RefreshResponse> | null = null;
 
 private readonly signOutNoticeSignal = signal<SignOutNotice | null>(null);

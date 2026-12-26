@@ -19,7 +19,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[auth.service.ts · L97–105](../../../frontend/src/app/core/auth/auth.service.ts#L97-L105)
+[auth.service.ts · L124–132](../../../frontend/src/app/core/auth/auth.service.ts#L124-L132)
 
 ```typescript
 refresh(): Observable<RefreshResponse> {
@@ -35,7 +35,7 @@ refresh(): Observable<RefreshResponse> {
 
 ผู้เรียกแรกสร้าง observable ที่กำลังบิน ผู้เรียกทีหลังในแท็บเดียวกันสมัครรับข้อมูลกับมัน บัฟเฟอร์ replay แบ่งปันการตอบสนอง และ finalize ล้างการอ้างอิงเพื่อให้การต่ออายุในอนาคตสามารถเริ่มต้นได้
 
-[auth.service.ts · L126–130](../../../frontend/src/app/core/auth/auth.service.ts#L126-L130)
+[auth.service.ts · L169–173](../../../frontend/src/app/core/auth/auth.service.ts#L169-L173)
 
 ```typescript
 /** Browsers offer locks on HTTPS and localhost only, the same places where the session cookies work. */
@@ -49,7 +49,7 @@ private withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
 
 ## วิธีตรวจสอบ
 
-ตรวจสอบ [ตัวจัดการการตอบกลับ](../../../frontend/src/app/core/auth/auth.service.ts#L101-L117) การตอบสนองที่ล่าช้าจะอัปเดตสัญญาณโทเค็นเข้าถึงก็ต่อเมื่อเซสชันปัจจุบันยังคงเป็นของผู้เริ่มต้นอยู่ ส่วนข้อผิดพลาดเครือข่ายและการรีเฟรชที่ถูกปฏิเสธก็มีผลกระทบต่างกัน
+ตรวจสอบ [ตัวจัดการการตอบกลับ](../../../frontend/src/app/core/auth/auth.service.ts#L148-L167) การตอบสนองที่ล่าช้าจะอัปเดตสัญญาณโทเค็นเข้าถึงก็ต่อเมื่อเซสชันปัจจุบันยังคงเป็นของผู้เริ่มต้นอยู่ ส่วนข้อผิดพลาดเครือข่ายและการรีเฟรชที่ถูกปฏิเสธก็มีผลกระทบต่างกัน
 
 ---
 

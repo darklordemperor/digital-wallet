@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[application.yml · L123–128](../../../backend/src/main/resources/application.yml#L123-L128)
+[application.yml · L126–131](../../../backend/src/main/resources/application.yml#L126-L131)
 
 ```yaml
 outbox:

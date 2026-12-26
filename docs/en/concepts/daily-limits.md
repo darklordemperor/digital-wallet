@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[DailyTransferLimitPolicy.java · L47–57](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L47-L57)
+[DailyTransferLimitPolicy.java · L52–65](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L52-L65)
 
 ```java
 public DailyLimitStatus status(UUID walletId) {
@@ -27,13 +27,16 @@ public DailyLimitStatus status(UUID walletId) {
 
     Optional<BigDecimal> custom = walletAccounts.findDailyTransferLimit(walletId);
     BigDecimal limit = custom.orElse(defaultLimit);
-    BigDecimal used = transferRepository.sumOutgoingSince(walletId, dayStart);
+    BigDecimal used = otherOutgoing.stream()
+            .map(other -> other.sumSince(walletId, dayStart))
+            .reduce(transferRepository.sumOutgoingSince(walletId, dayStart), BigDecimal::add);
     BigDecimal remaining = limit.subtract(used).max(BigDecimal.ZERO).setScale(2, RoundingMode.UNNECESSARY);
     return new DailyLimitStatus(
             limit, custom.isPresent(), used.setScale(2, RoundingMode.UNNECESSARY), remaining, resetsAt);
+}
 ```
 
-The policy uses its configured time zone to calculate the day boundary and next reset. It uses the wallet override when present and otherwise uses the default. Remaining allowance is clamped at zero if a lower limit is introduced after earlier payments.
+The policy uses its configured time zone to calculate the day boundary and next reset. It uses the wallet override when present and otherwise uses the default. Transfers to [another bank](saga.md) count as well; returned ones do not. Remaining allowance is clamped at zero if a lower limit is introduced after earlier payments.
 
 [TransferUseCase.java · L192–200](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L192-L200)
 
@@ -53,7 +56,7 @@ The check occurs while the sender wallet is locked. Two competing transfers ther
 
 ## What to check
 
-Read [the rejection logic](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L61-L66). Compare two payments of 300 THB against 500 THB remaining. After the first succeeds, only 200 THB remains even when the wallet still holds enough funds.
+Read [the rejection logic](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/DailyTransferLimitPolicy.java#L68-L73). Compare two payments of 300 THB against 500 THB remaining. After the first succeeds, only 200 THB remains even when the wallet still holds enough funds.
 
 ---
 

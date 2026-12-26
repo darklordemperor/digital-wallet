@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransferController.java · L61–72](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L61-L72)
+[TransferController.java · L62–73](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L62-L73)
 
 ```java
 @PostMapping
@@ -36,7 +36,7 @@ public TransferResponse transfer(
 
 การแมปคลาสจัดหา `/api/v1/transfers` `@PostMapping` เลือก POST และ `@ResponseStatus` ประกาศ 201 สำหรับการตอบกลับที่สำเร็จ Spring แก้ไข principal จากตัวระบุการยืนยันตัวตนและอ่านส่วนหัวที่จำเป็นแยกจากเนื้อหาการร้องขอ
 
-[TransferController.java · L79–89](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L79-L89)
+[TransferController.java · L80–90](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L80-L90)
 
 ```java
 TransferResult result = transferUseCase.execute(

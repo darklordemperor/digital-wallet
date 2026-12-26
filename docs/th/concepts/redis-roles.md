@@ -22,7 +22,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[docker-compose.yml · L106–116](../../../docker-compose.yml#L106-L116)
+[docker-compose.yml · L147–157](../../../docker-compose.yml#L147-L157)
 
 ```yaml
 # Shared rate-limit buckets, so all instances enforce the same budgets.
@@ -38,9 +38,9 @@ REDIS_HEALTH_ENABLED: "true"
 CACHE_STORE: redis
 ```
 
-โปรไฟล์แอป Compose เลือก Redis สำหรับทั้งที่เก็บข้อมูลเบื้องหลัง ด้วยเบื้องหลังที่รันบนโฮสต์ [ร้านเก็บรายงาน](../../../backend/src/main/resources/application.yml#L155-L158) และ [ร้านจำกัด](../../../backend/src/main/resources/application.yml#L165-L168) จะตั้งค่าเป็นหน่วยความจำโดยค่าเริ่มต้น การเปลี่ยนหนึ่งไม่ได้เปลี่ยนอีกตัว
+โปรไฟล์แอป Compose เลือก Redis สำหรับทั้งที่เก็บข้อมูลเบื้องหลัง ด้วยเบื้องหลังที่รันบนโฮสต์ [ร้านเก็บรายงาน](../../../backend/src/main/resources/application.yml#L170-L173) และ [ร้านจำกัด](../../../backend/src/main/resources/application.yml#L180-L183) จะตั้งค่าเป็นหน่วยความจำโดยค่าเริ่มต้น การเปลี่ยนหนึ่งไม่ได้เปลี่ยนอีกตัว
 
-[application.yml · L103–111](../../../notification-service/src/main/resources/application.yml#L103-L111)
+[application.yml · L119–127](../../../notification-service/src/main/resources/application.yml#L119-L127)
 
 ```yaml
 redis:
@@ -54,7 +54,7 @@ rate-limit:
   stream-per-minute: 30
 ```
 
-บริการแจ้งเตือนใช้สวิตช์เดียวสำหรับสมาชิก Redis และขีดจำกัดคำขอร่วมกัน ค่าเริ่มต้นของตัวเองคือปิด [Compose ทำให้เกิดสิ่งนั้น](../../../docker-compose.yml#L150-L151) สำหรับคอนเทนเนอร์ บริการแจ้งเตือนสามารถทำงานได้ด้วยตัวเองพร้อมขีดจำกัดท้องถิ่นและการจัดส่งสดแบบท้องถิ่น
+บริการแจ้งเตือนใช้สวิตช์เดียวสำหรับสมาชิก Redis และขีดจำกัดคำขอร่วมกัน ค่าเริ่มต้นของตัวเองคือปิด [Compose ทำให้เกิดสิ่งนั้น](../../../docker-compose.yml#L196-L197) สำหรับคอนเทนเนอร์ บริการแจ้งเตือนสามารถทำงานได้ด้วยตัวเองพร้อมขีดจำกัดท้องถิ่นและการจัดส่งสดแบบท้องถิ่น
 
 ## วิธีตรวจสอบ
 

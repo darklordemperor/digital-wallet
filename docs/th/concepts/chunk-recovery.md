@@ -19,7 +19,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[global-error-handler.ts · L27–43](../../../frontend/src/app/core/errors/global-error-handler.ts#L27-L43)
+[global-error-handler.ts · L29–46](../../../frontend/src/app/core/errors/global-error-handler.ts#L29-L46)
 
 ```typescript
 handleError(error: unknown): void {
@@ -32,6 +32,7 @@ handleError(error: unknown): void {
   if (unwrapped instanceof HttpErrorResponse || unwrapped instanceof FailureEntity) {
     return;
   }
+  this.telemetry.recordError(unwrapped, 'GlobalErrorHandler');
   this.toasts.show(
     'error',
     isChunkLoadError(unwrapped)
@@ -43,7 +44,7 @@ handleError(error: unknown): void {
 
 ตัวจัดการพยายามกู้คืนจากข้อผิดพลาดของ chunk ที่รู้จักก่อน หากทำไม่ได้ ลูกค้าจะเห็นข้อความโหลดใหม่ ส่วนข้อผิดพลาด HTTP และ domain ที่รู้จักจะถูกส่งต่อให้ตัวจัดการเดิม ส่วนข้อผิดพลาดที่ไม่คาดคิดอื่นๆ จะได้รับข้อความทั่วไป
 
-[global-error-handler.ts · L45–57](../../../frontend/src/app/core/errors/global-error-handler.ts#L45-L57)
+[global-error-handler.ts · L48–60](../../../frontend/src/app/core/errors/global-error-handler.ts#L48-L60)
 
 ```typescript
 private reloadOnce(): boolean {

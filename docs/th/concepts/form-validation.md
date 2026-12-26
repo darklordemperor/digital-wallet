@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[login.component.ts · L160–170](../../../frontend/src/app/features/auth/login.component.ts#L160-L170)
+[login.component.ts · L161–171](../../../frontend/src/app/features/auth/login.component.ts#L161-L171)
 
 ```typescript
   id="login-email"
@@ -35,7 +35,7 @@ flowchart TD
 
 formControlName เชื่อมต่ออินพุตกับตัวควบคุมอีเมล เทมเพลตแสดงข้อความเฉพาะเมื่อควบคุมนั้นถูกแตะและไม่ถูกต้อง ID การแปลรักษาข้อความภาษาอังกฤษและไทยให้ผูกกับเงื่อนไขเดียวกัน
 
-[login.component.ts · L273–281](../../../frontend/src/app/features/auth/login.component.ts#L273-L281)
+[login.component.ts · L316–324](../../../frontend/src/app/features/auth/login.component.ts#L316-L324)
 
 ```typescript
 protected onSubmit(): void {

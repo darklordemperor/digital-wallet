@@ -26,9 +26,9 @@ private Rule ruleFor(String path) {
         case "/api/v1/auth/login", "/api/v1/auth/register" -> new Rule("auth", properties.authPerMinute(), false);
         case "/api/v1/auth/refresh", "/api/v1/auth/logout" ->
             new Rule("refresh", properties.refreshPerMinute(), false);
-        case "/api/v1/transfers" -> new Rule("transfer", properties.transferPerMinute(), true);
+        case "/api/v1/transfers", "/api/v1/bank-transfers" ->
+            new Rule("transfer", properties.transferPerMinute(), true);
         case "/api/v1/topups" -> new Rule("topup", properties.topupPerMinute(), true);
-        case "/api/v1/auth/login/mfa" -> new Rule("auth", properties.authPerMinute(), false);
 ```
 
 The path selects a rule. Login and registration share an IP budget, while transfer and top-up use separate per-user rules. The [key builder](../../../backend/src/main/java/com/example/wallet/config/RateLimitFilter.java#L47-L50) combines the rule with the caller identity before the limiter adds its prefix.

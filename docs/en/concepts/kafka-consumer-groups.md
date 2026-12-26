@@ -26,7 +26,7 @@ flowchart TD
 
 The contract lists all three group names. For a [three-partition topic](../../../backend/src/main/java/com/example/wallet/shared/config/KafkaConfig.java#L59-L64), at most three consumers in one group can own partitions of that topic at once. A fourth member may be idle for this topic or handle another subscription.
 
-[NotificationConsumers.java · L30–34](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L30-L34)
+[NotificationConsumers.java · L31–35](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L31-L35)
 
 ```java
 private static final Logger log = LoggerFactory.getLogger(NotificationConsumers.class);

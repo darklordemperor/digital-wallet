@@ -34,7 +34,7 @@ return traceContextCodec.runInChildSpan(
 
 The publisher puts an event identifier in a record header, carries tracing information and sends the record asynchronously. The identifier follows a particular message through retries.
 
-[NotificationConsumers.java · L59–66](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L59-L66)
+[NotificationConsumers.java · L63–70](../../../notification-service/src/main/java/com/example/notification/adapter/in/kafka/NotificationConsumers.java#L63-L70)
 
 ```java
 @KafkaListener(topics = KafkaConfig.TRANSFER_COMPLETED_TOPIC, groupId = CONSUMER_GROUP)

@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[injection.ts · L81](../../../frontend/src/app/injection.ts#L81)
+[injection.ts · L92](../../../frontend/src/app/injection.ts#L92)
 
 ```typescript
 { provide: TransferRepository, useClass: TransferRepositoryImpl },
@@ -24,7 +24,7 @@ flowchart TD
 
 The repository type is a runtime token. When Angular resolves that token it constructs the registered implementation, which can inject the API client.
 
-[injection.ts · L150–155](../../../frontend/src/app/injection.ts#L150-L155)
+[injection.ts · L172–177](../../../frontend/src/app/injection.ts#L172-L177)
 
 ```typescript
 export function useCase<TUseCase, TRepository>(

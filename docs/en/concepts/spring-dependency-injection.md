@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferController.java · L50–59](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L50-L59)
+[TransferController.java · L51–60](../../../backend/src/main/java/com/example/wallet/transfer/adapter/in/web/TransferController.java#L51-L60)
 
 ```java
 public TransferController(
@@ -34,7 +34,7 @@ public TransferController(
 
 The controller has a single constructor. Spring can use it without `@Autowired`. The controller keeps references for later requests. It does not build a database adapter every time someone presses Send.
 
-[LedgerPostingService.java · L23–29](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L23-L29)
+[LedgerPostingService.java · L25–31](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L25-L31)
 
 ```java
 private final WalletRepository walletRepository;

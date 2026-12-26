@@ -36,7 +36,7 @@ upstream notification {
 
 ช่วงเวลาการรีเฟรชของ resolver ที่กำหนดไว้คือห้าวินาที แต่ละ upstream มีโซนร่วมกันและใช้ least_conn ที่อยู่ใหม่สามารถค้นพบได้โดยไม่ต้องแก้ไขไฟล์ nginx เพื่อนที่เลือกขึ้นอยู่กับดังนั้นคำขอต่อเนื่องอาจไปถึงอินสแตนซ์ที่แตกต่างกัน
 
-[docker-compose.yml · L133–141](../../../docker-compose.yml#L133-L141)
+[docker-compose.yml · L174–182](../../../docker-compose.yml#L174-L182)
 
 ```yaml
 notification:

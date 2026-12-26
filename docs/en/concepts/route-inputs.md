@@ -6,7 +6,7 @@
 
 ## How does a receipt page know which transfer to load?
 
-A receipt link contains a transfer identifier. The route declares a segment named id. Angular passes that route value to the matching component input because component input binding is enabled in [app.config.ts](../../../frontend/src/app/app.config.ts#L30-L31).
+A receipt link contains a transfer identifier. The route declares a segment named id. Angular passes that route value to the matching component input because component input binding is enabled in [app.config.ts](../../../frontend/src/app/app.config.ts#L31-L32).
 
 ```mermaid
 flowchart TD
@@ -15,7 +15,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[app.routes.ts · L46–51](../../../frontend/src/app/app.routes.ts#L46-L51)
+[app.routes.ts · L64–69](../../../frontend/src/app/app.routes.ts#L64-L69)
 
 ```typescript
 {
@@ -28,14 +28,14 @@ flowchart TD
 
 The colon in the path marks a variable segment. For /transfer/receipt/abc the router supplies the string abc. The example illustrates matching only. A real receipt still requires a valid identifier and permission to view it.
 
-[receipt.component.ts · L252–253](../../../frontend/src/app/features/receipt/receipt.component.ts#L252-L253)
+[receipt.component.ts · L255–256](../../../frontend/src/app/features/receipt/receipt.component.ts#L255-L256)
 
 ```typescript
 /** Route parameter (component input binding). */
 readonly id = input.required<string>();
 ```
 
-The component declares a required string signal input. Its [initialization code](../../../frontend/src/app/features/receipt/receipt.component.ts#L276-L285) reads the input with id(), requests the receipt and prepares the image after success. It also handles an unavailable receipt.
+The component declares a required string signal input. Its [initialization code](../../../frontend/src/app/features/receipt/receipt.component.ts#L279-L288) reads the input with id(), requests the receipt and prepares the image after success. It also handles an unavailable receipt.
 
 ## What to check
 

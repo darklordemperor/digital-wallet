@@ -36,7 +36,7 @@ if (limits.enabled()
         problemWriter.write(
 ```
 
-ตัวกรองเลือกกฎจาก URI และเพิ่ม User ID ที่ผ่านการรับรองแล้ว [ค่าเริ่มต้นที่กำหนดค่าไว้](../../../notification-service/src/main/resources/application.yml#L107-L111) คือคำขอ stream 30 ครั้งและคำขอทั่วไป 240 ครั้งต่อนาที ตัวกรองนับคำขอ HTTP ที่เปิด stream ไม่ใช้ token สำหรับแต่ละข้อความที่ส่งผ่าน
+ตัวกรองเลือกกฎจาก URI และเพิ่ม User ID ที่ผ่านการรับรองแล้ว [ค่าเริ่มต้นที่กำหนดค่าไว้](../../../notification-service/src/main/resources/application.yml#L123-L127) คือคำขอ stream 30 ครั้งและคำขอทั่วไป 240 ครั้งต่อนาที ตัวกรองนับคำขอ HTTP ที่เปิด stream ไม่ใช้ token สำหรับแต่ละข้อความที่ส่งผ่าน
 
 [RateLimiter.java · L74–92](../../../notification-service/src/main/java/com/example/notification/config/RateLimiter.java#L74-L92)
 

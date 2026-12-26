@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[SecurityConfig.java · L130–133](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L130-L133)
+[SecurityConfig.java · L140–143](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L140-L143)
 
 ```java
 @Bean
@@ -46,7 +46,7 @@ public boolean matches(String rawPassword, String encodedPassword) {
 
 ## วิธีตรวจสอบ
 
-เปิด [ขั้นตอนรหัสผ่าน](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L83-L100) ติดตามความไม่ตรงไปยังตัวจัดการความล้มเหลวที่พยายามแล้ว และติดตามความตรงไปยังปัจจัยที่สองแบบเลือกได้ ความตรงเพียงอย่างเดียวไม่ได้สร้างเซสชันเสมอไป
+เปิด [ขั้นตอนรหัสผ่าน](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L78-L100) ติดตามความไม่ตรงไปยังตัวจัดการความล้มเหลวที่พยายามแล้ว และติดตามความตรงไปยังปัจจัยที่สองแบบเลือกได้ ความตรงเพียงอย่างเดียวไม่ได้สร้างเซสชันเสมอไป
 
 ---
 

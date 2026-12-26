@@ -15,7 +15,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[application.yml · L93–100](../../../backend/src/main/resources/application.yml#L93-L100)
+[application.yml · L96–103](../../../backend/src/main/resources/application.yml#L96-L103)
 
 ```yaml
 metrics:
@@ -30,7 +30,7 @@ metrics:
 
 เบื้องหลังเปิดใช้งานถังฮิสโตแกรมสำหรับคำขอ HTTP และตั้งค่าขอบเขตที่ 500 มิลลิวินาทีพอดี เพื่อให้เป้าหมายการโอนสามารถนับคำขอที่หรือต่ำกว่าระยะเวลาดังกล่าวได้โดยไม่ต้องประมาณค่าเปอร์เซ็นต์ไทล์
 
-[alerts.yml · L148–154](../../../infra/prometheus/alerts.yml#L148-L154)
+[alerts.yml · L178–184](../../../infra/prometheus/alerts.yml#L178-L184)
 
 ```yaml
 - alert: HighP95Latency

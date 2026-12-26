@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TableOwnershipTest.java · L66–75](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L66-L75)
+[TableOwnershipTest.java · L77–86](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L77-L86)
 
 ```java
 void everyTableShouldHaveExactlyOneOwner() {
@@ -35,7 +35,7 @@ void everyTableShouldHaveExactlyOneOwner() {
 
 The test collects the declared tables and checks for duplicates and missing owners. Adding a table to a migration also requires deciding which module owns it.
 
-[TableOwnershipTest.java · L108–116](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L108-L116)
+[TableOwnershipTest.java · L119–127](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L119-L127)
 
 ```java
 @Test
@@ -49,7 +49,7 @@ void everyQueryShouldNameTheSchemaOfItsTable() {
     OWNED_TABLES.forEach((module, tables) -> tables.forEach(table -> owners.put(table, module)));
 ```
 
-Reads are checked against the module’s tables, with an explicit exception for the administrative read model. Another rule checks schema qualification. Writes have [their own check](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L78-L80) without that read exception.
+Reads are checked against the module’s tables, with an explicit exception for the administrative read model. Another rule checks schema qualification. Writes have [their own check](../../../backend/src/test/java/com/example/wallet/TableOwnershipTest.java#L89-L91) without that read exception.
 
 ## What to check
 

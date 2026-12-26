@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[transfer.component.ts · L296–299](../../../frontend/src/app/features/transfer/transfer.component.ts#L296-L299)
+[transfer.component.ts · L314–317](../../../frontend/src/app/features/transfer/transfer.component.ts#L314-L317)
 
 ```typescript
 protected readonly form = this.fb.group({
@@ -29,7 +29,7 @@ protected readonly form = this.fb.group({
 
 จำนวนเงินเริ่มต้นเป็น null และอาจกลายเป็นตัวเลขได้ การตรวจสอบที่จำเป็นจับจำนวนเงินที่ขาดหายไปและขั้นต่ำจับค่าเป็นศูนย์หรือค่าลบ บันทึกที่ไม่เป็น null เริ่มต้นเป็นสตริงว่าง กฎความยาวยังคงใช้เมื่อมีบันทึก
 
-[login.component.ts · L236–239](../../../frontend/src/app/features/auth/login.component.ts#L236-L239)
+[login.component.ts · L257–260](../../../frontend/src/app/features/auth/login.component.ts#L257-L260)
 
 ```typescript
 protected readonly form = this.fb.nonNullable.group({

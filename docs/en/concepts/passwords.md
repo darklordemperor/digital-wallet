@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[SecurityConfig.java · L130–133](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L130-L133)
+[SecurityConfig.java · L140–143](../../../backend/src/main/java/com/example/wallet/config/SecurityConfig.java#L140-L143)
 
 ```java
 @Bean
@@ -46,7 +46,7 @@ Registration uses the encode operation. Login passes both the submitted password
 
 ## What to check
 
-Open [the password step](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L83-L100). Follow a mismatch into the failed-attempt handler and a match into the optional second factor. A match alone does not always create a session.
+Open [the password step](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L78-L100). Follow a mismatch into the failed-attempt handler and a match into the optional second factor. A match alone does not always create a session.
 
 ---
 

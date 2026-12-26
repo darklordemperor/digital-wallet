@@ -43,7 +43,7 @@ banks(): Observable<readonly BankEntity[]> {
 }
 ```
 
-The transfer facade asks a use case for the list. It need not manage the shared response itself. The [receipt screen](../../../frontend/src/app/features/receipt/receipt.component.ts#L276-L285) also asks for banks to display a human-readable channel label.
+The transfer facade asks a use case for the list. It need not manage the shared response itself. The [receipt screen](../../../frontend/src/app/features/receipt/receipt.component.ts#L279-L288) also asks for banks to display a human-readable channel label.
 
 ## What to check
 

@@ -16,14 +16,19 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[LoginUseCase.java · L81–91](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L81-L91)
+[LoginUseCase.java · L76–91](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L76-L91)
 
 ```java
 // noRollbackFor: the failed-attempt counter, the lock and their audit rows must commit although we answer 401/423.
 @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
-public LoginOutcome execute(String email, String rawPassword, String requestId) {
+public LoginOutcome execute(String email, String rawPassword, String userAgent, String requestId) {
     String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-    User user = userRepository.findByEmail(normalizedEmail).orElseThrow(InvalidCredentialsException::new);
+    User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+    if (user == null) {
+        // As slow as a wrong password. Otherwise the time would tell which emails have an account.
+        passwordHasher.matches(rawPassword, unknownUserHash);
+        throw new InvalidCredentialsException();
+    }
     Instant now = Instant.now(clock);
     requireNotLocked(user, now);
 
@@ -32,9 +37,9 @@ public LoginOutcome execute(String email, String rawPassword, String requestId) 
     }
 ```
 
-Spring โดยปกติจะ Rollback เมื่อเกิด unchecked exception วิธีนี้ระบุชื่อ 2 exception ที่ไม่ควรกระตุ้นการกระทำตามค่าเริ่มต้น สำหรับบัญชีที่ทราบแล้ว ความไม่ตรงกันของรหัสผ่านจะส่งไปยังตัวจัดการความล้มเหลว อีเมลที่ไม่ทราบจะออกก่อนการอัปเดตนั้น
+Spring โดยปกติจะ Rollback เมื่อเกิด unchecked exception วิธีนี้ระบุชื่อ 2 exception ที่ไม่ควรกระตุ้นการกระทำตามค่าเริ่มต้น สำหรับบัญชีที่ทราบแล้ว ความไม่ตรงกันของรหัสผ่านจะส่งไปยังตัวจัดการความล้มเหลว อีเมลที่ไม่ทราบจะออกก่อนการอัปเดตนั้น หลังจากเปรียบเทียบรหัสที่ใช้เวลาเท่ากับของจริง
 
-[LoginUseCase.java · L155–169](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L155-L169)
+[LoginUseCase.java · L141–155](../../../backend/src/main/java/com/example/wallet/identity/application/usecase/LoginUseCase.java#L141-L155)
 
 ```java
 private void handleFailedAttempt(User user, Instant now, String requestId) {

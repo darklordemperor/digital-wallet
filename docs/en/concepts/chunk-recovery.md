@@ -19,7 +19,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[global-error-handler.ts · L27–43](../../../frontend/src/app/core/errors/global-error-handler.ts#L27-L43)
+[global-error-handler.ts · L29–46](../../../frontend/src/app/core/errors/global-error-handler.ts#L29-L46)
 
 ```typescript
 handleError(error: unknown): void {
@@ -32,6 +32,7 @@ handleError(error: unknown): void {
   if (unwrapped instanceof HttpErrorResponse || unwrapped instanceof FailureEntity) {
     return;
   }
+  this.telemetry.recordError(unwrapped, 'GlobalErrorHandler');
   this.toasts.show(
     'error',
     isChunkLoadError(unwrapped)
@@ -43,7 +44,7 @@ handleError(error: unknown): void {
 
 The handler first tries to recover from a recognized chunk error. If it cannot, the customer sees a reload message. Known HTTP and domain failures are left to their existing handlers. Other unexpected errors get a general message.
 
-[global-error-handler.ts · L45–57](../../../frontend/src/app/core/errors/global-error-handler.ts#L45-L57)
+[global-error-handler.ts · L48–60](../../../frontend/src/app/core/errors/global-error-handler.ts#L48-L60)
 
 ```typescript
 private reloadOnce(): boolean {

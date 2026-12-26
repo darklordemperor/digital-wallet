@@ -35,7 +35,7 @@ flowchart TD
 
 รายการที่ต้องการละเว้น `senderName` โครงสร้างยังคงกำหนดฟิลด์และปฏิเสธคุณสมบัติที่ไม่ประกาศ ตัวตรวจสอบแบบเข้มงวดที่ใช้โครงสร้างเก่าอาจปฏิเสธฟิลด์ที่เพิ่มใหม่ได้ อัปเดตสัญญาส่วนร่วมและตรวจสอบทั้งผู้อ่านก่อนจะพึ่งพาการเพิ่ม
 
-[NotificationServiceIntegrationTest.java · L116–129](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L116-L129)
+[NotificationServiceIntegrationTest.java · L123–136](../../../notification-service/src/test/java/com/example/notification/NotificationServiceIntegrationTest.java#L123-L136)
 
 ```java
 UUID eventId = UUID.randomUUID();

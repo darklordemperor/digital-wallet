@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[LedgerPostingService.java · L67–75](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L67-L75)
+[LedgerPostingService.java · L90–98](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L90-L98)
 
 ```java
 ledgerEntryRepository.insert(
@@ -32,7 +32,7 @@ ledgerEntryRepository.insert(
 
 The first entry names the source wallet, counterparty, outgoing type, amount and resulting balance. The direction gives the amount its meaning. The stored amount is positive.
 
-[LedgerPostingService.java · L76–84](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L76-L84)
+[LedgerPostingService.java · L99–107](../../../backend/src/main/java/com/example/wallet/ledger/application/usecase/LedgerPostingService.java#L99-L107)
 
 ```java
 ledgerEntryRepository.insert(

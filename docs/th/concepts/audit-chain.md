@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[AuditChainUseCase.java · L49–59](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L49-L59)
+[AuditChainUseCase.java · L73–83](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L73-L83)
 
 ```java
 List<AuditChainRow> batch = repository.findUnsealed(Math.min(BATCH_SIZE, maxRows - sealed));
@@ -34,7 +34,7 @@ for (AuditChainRow row : batch) {
 
 กระบวนการผนึกอ่านชุดที่มีขอบเขต สำหรับแต่ละแถวมันเพิ่มหมายเลขลำดับ คำนวณแฮชที่มีคีย์จากค่าก่อนหน้าและการแสดงออกที่สอดคล้องกันของแถวปัจจุบัน และบันทึกลิงก์ที่เกิดขึ้น แถวที่เขียนใหม่สามารถรอการผนึกได้
 
-[AuditChainUseCase.java · L84–95](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L84-L95)
+[AuditChainUseCase.java · L124–135](../../../backend/src/main/java/com/example/wallet/audit/application/usecase/AuditChainUseCase.java#L124-L135)
 
 ```java
 if (!MessageDigest.isEqual(prev, row.prevHash())) {
