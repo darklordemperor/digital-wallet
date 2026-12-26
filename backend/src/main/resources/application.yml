@@ -49,6 +49,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # The address of the user comes from nginx (X-Forwarded-For). Without this, all users would share the limits per IP
+  # below, because every connection comes from nginx. Only believed if the connection comes from a private address.
+  forward-headers-strategy: native
 
 logging:
   structured:
