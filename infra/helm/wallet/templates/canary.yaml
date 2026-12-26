@@ -1,0 +1,267 @@
+{{- if .Values.canary.enabled }}
+# A new version of the backend first gets a few users. Argo Rollouts raises their share step by step and asks Prometheus
+# meanwhile; if the new version does worse than the old one, everybody goes back to the old one. See "Canary" in
+# docs/operations.md. The Rollout itself is in backend.yaml, in place of the Deployment.
+apiVersion: v1
+kind: Service
+# The pods of the new version. Argo Rollouts adds their hash to the selector, and that of the old one to "backend".
+metadata: {name: backend-canary}
+spec:
+  selector: {app: backend}
+  ports: [{port: 8080}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata: {name: backend}
+spec:
+  weighted:
+    # No weights here: Argo Rollouts changes them, and Argo CD must not change them back.
+    services:
+      - {name: backend, port: 8080}
+      - {name: backend-canary, port: 8080}
+    # A browser stays on one version. Otherwise 10% of the clicks of every user would fail instead of 10% of the users.
+    sticky:
+      cookie: {name: wallet-version, httpOnly: true, sameSite: strict, maxAge: 3600}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: {name: backend}
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/`)
+      services: [{kind: TraefikService, name: backend}]
+      middlewares: [{name: backend-again}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+# Another pod, if the first one cannot be reached. A POST that was already sent is not repeated.
+metadata: {name: backend-again}
+spec: {retry: {attempts: 3, initialInterval: 50ms}}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: {name: backend}
+spec:
+  args: [{name: canary}, {name: stable}]
+  metrics:
+    {{- $requests := `http_server_requests_seconds_count{app="backend",uri=~"/api/.*",version="{{args.%s}}"%s}[1m]` }}
+    {{- $fast := `http_server_requests_seconds_bucket{app="backend",uri=~"/api/.*",le="0.5",version="{{args.%s}}"%s}[1m]` }}
+    # Always against the old version at the same moment. If the database is down, both are bad, and going back to the old
+    # version would not help.
+    - name: errors
+      # A JVM that has just started is slow for everybody.
+      initialDelay: 30s
+      interval: {{ .Values.canary.interval }}
+      # The second bad answer ends it. One can be chance.
+      failureLimit: 1
+      # No traffic, no verdict: after a while the rollout stops and waits for a person.
+      inconclusiveLimit: 6
+      successCondition: len(result) > 0 && !isNaN(result[0]) && result[0] < {{ .Values.canary.maxMoreErrors }}
+      failureCondition: len(result) > 0 && !isNaN(result[0]) && result[0] >= {{ .Values.canary.maxMoreErrors }}
+      provider:
+        prometheus:
+          address: http://prometheus.{{ .Release.Namespace }}:9090
+          query: |
+            (sum(rate({{ printf $requests "canary" `,status=~"5.."` }})) or vector(0)) / sum(rate({{ printf $requests "canary" "" }}))
+            - (sum(rate({{ printf $requests "stable" `,status=~"5.."` }})) or vector(0)) / sum(rate({{ printf $requests "stable" "" }}))
+    - name: slow
+      # A JVM that has just started is slow for everybody.
+      initialDelay: 30s
+      interval: {{ .Values.canary.interval }}
+      failureLimit: 1
+      inconclusiveLimit: 6
+      successCondition: len(result) > 0 && !isNaN(result[0]) && result[0] < {{ .Values.canary.maxMoreSlow }}
+      failureCondition: len(result) > 0 && !isNaN(result[0]) && result[0] >= {{ .Values.canary.maxMoreSlow }}
+      provider:
+        prometheus:
+          address: http://prometheus.{{ .Release.Namespace }}:9090
+          # The share of requests that took longer than 500 ms, as in the objective.
+          query: |
+            sum(rate({{ printf $fast "stable" "" }})) / sum(rate({{ printf $requests "stable" "" }}))
+            - sum(rate({{ printf $fast "canary" "" }})) / sum(rate({{ printf $requests "canary" "" }}))
+---
+apiVersion: v1
+kind: Service
+metadata: {name: traefik}
+spec:
+  selector: {app: traefik}
+  ports: [{port: 8000}]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: traefik}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: traefik}
+rules:
+  # Traefik does not start without secrets and configmaps, although nothing here uses them. So whoever takes over Traefik
+  # can read wallet-keys: the price of this way of splitting traffic. Only nginx can connect to it.
+  - apiGroups: [""]
+    resources: [services, secrets, configmaps]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [traefik.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: traefik}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: traefik}
+subjects: [{kind: ServiceAccount, name: traefik}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: traefik}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: traefik}}
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata: {labels: {app: traefik}}
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: traefik
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: traefik
+          image: traefik:v3.8.3
+          args:
+            - --entrypoints.web.address=:8000
+            # The address of the user comes from nginx, and nobody else may connect.
+            - --entrypoints.web.forwardedheaders.insecure=true
+            - --entrypoints.ping.address=:8001
+            - --ping=true
+            - --ping.entrypoint=ping
+            - --providers.kubernetescrd=true
+            - --providers.kubernetescrd.namespaces={{ .Release.Namespace }}
+            # Without rights on the whole cluster.
+            - --providers.kubernetescrd.disableclusterscoperesources=true
+            # As nginx: a pod that died is noticed after a second instead of 30.
+            - --serverstransport.forwardingtimeouts.dialtimeout=1s
+            - --global.checknewversion=false
+            - --global.sendanonymoususage=false
+          ports: [{containerPort: 8000}, {containerPort: 8001}]
+          readinessProbe:
+            httpGet: {path: /ping, port: 8001}
+            periodSeconds: 5
+          lifecycle:
+            preStop: {sleep: {seconds: 5}}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+# Only for the comparison above. The dashboards and alerts are in docker-compose.monitoring.yml.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus}
+data:
+  prometheus.yml: |
+    global: {scrape_interval: 5s}
+    scrape_configs:
+      - job_name: pods
+        metrics_path: /actuator/prometheus
+        kubernetes_sd_configs: [{role: pod, namespaces: {names: [{{ .Release.Namespace }}]}}]
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_label_app], regex: backend, action: keep}
+          - {source_labels: [__meta_kubernetes_pod_label_app], target_label: app}
+          - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+          - {source_labels: [__meta_kubernetes_pod_label_rollouts_pod_template_hash], target_label: version}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus}
+spec:
+  selector: {app: prometheus}
+  ports: [{port: 9090}]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: prometheus}
+rules: [{apiGroups: [""], resources: [pods], verbs: [get, list, watch]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: prometheus}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: prometheus}
+subjects: [{kind: ServiceAccount, name: prometheus}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus}
+spec:
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: prometheus
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.2.1
+          args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/data, --storage.tsdb.retention.time=2h]
+          ports: [{containerPort: 9090}]
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9090}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: config, mountPath: /etc/prometheus}, {name: data, mountPath: /data}]
+      volumes: [{name: config, configMap: {name: prometheus}}, {name: data, emptyDir: {}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: traefik}
+spec:
+  podSelector: {matchLabels: {app: traefik}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: frontend}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prometheus}
+spec:
+  podSelector: {matchLabels: {app: prometheus}}
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: argo-rollouts}}}]
+      ports: [{port: 9090}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: backend-canary}
+spec:
+  podSelector: {matchLabels: {app: backend}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: traefik}}}, {podSelector: {matchLabels: {app: prometheus}}}]
+      ports: [{port: 8080}]
+{{- end }}

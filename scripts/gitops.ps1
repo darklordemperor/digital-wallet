@@ -32,6 +32,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $argoCd = 'https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml'
+$rollouts = 'https://github.com/argoproj/argo-rollouts/releases/download/v1.11.0/install.yaml'
+$traefikObjects = 'https://raw.githubusercontent.com/traefik/traefik/v3.8.3/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml'
 $folders = @{ backend = 'backend'; notification = 'notification-service'; frontend = 'frontend' }
 $repository = Join-Path (Get-Location) '.gitops'
 $environment = Join-Path $repository 'environments/local.yaml'
@@ -84,9 +86,13 @@ switch ($Action) {
         & "$PSScriptRoot/k8s.ps1" -Action Cluster
         Invoke-Checked docker @('build', '-q', '-t', 'digital-wallet-git-server:local', '-f', 'infra/gitops/git-server.Dockerfile', 'infra/gitops')
         Invoke-Checked kind @('load', 'docker-image', '--name', 'wallet', 'digital-wallet-git-server:local')
-        if (-not (kubectl --context kind-wallet get namespace argocd --ignore-not-found -o name)) {
-            Invoke-Kubectl @('create', 'namespace', 'argocd')
+        foreach ($name in 'argocd', 'argo-rollouts') {
+            if (-not (kubectl --context kind-wallet get namespace $name --ignore-not-found -o name)) {
+                Invoke-Kubectl @('create', 'namespace', $name)
+            }
         }
+        Invoke-Kubectl @('-n', 'argo-rollouts', 'apply', '--server-side', '--force-conflicts', '-f', $rollouts) | Out-Null
+        Invoke-Kubectl @('apply', '--server-side', '-f', $traefikObjects) | Out-Null
         # On the server: the descriptions are too long for the note that "apply" leaves on each object otherwise.
         Invoke-Kubectl @('-n', 'argocd', 'apply', '--server-side', '--force-conflicts', '-f', $argoCd) | Out-Null
         Invoke-Kubectl @('apply', '-f', 'infra/gitops/git-server.yaml')
@@ -111,6 +117,8 @@ switch ($Action) {
         Invoke-Git @('log', '--oneline', '-5')
         Invoke-Kubectl @('-n', 'argocd', 'get', 'application', 'wallet', '-o',
             'custom-columns=SYNC:.status.sync.status,HEALTH:.status.health.status,COMMIT:.status.sync.revision')
+        Invoke-Kubectl @('-n', 'wallet', 'get', 'rollout', 'backend', '-o',
+            'custom-columns=BACKEND:.status.phase,STEP:.status.currentStepIndex,NEW_USERS_PERCENT:.status.canary.weights.canary.weight,WHY:.status.message')
         Invoke-Kubectl @('-n', 'wallet', 'get', 'pods', '-o',
             'custom-columns=POD:.metadata.name,IMAGE:.spec.containers[0].image,READY:.status.containerStatuses[0].ready')
     }

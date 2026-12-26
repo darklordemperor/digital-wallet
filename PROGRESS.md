@@ -671,3 +671,9 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Tried under load: changes by hand were undone after 2 seconds; a release and its `git revert` took about 70 seconds each, with 9,678 transfers and none lost; a release with a missing image never replaced the running pods.
 - Mailpit runs in the cluster as well, for the links in emails.
 - Not in Git: the secrets, and `backend-extra` (settings for trials). Argo CD runs without its own backup and with the default admin user.
+
+### Step 53: Canary releases of the backend (2026-12-26) — DONE
+
+- Argo Rollouts, Traefik and a small Prometheus in the local cluster (`infra/helm/wallet/templates/canary.yaml`, off by default, on with `scripts/gitops.ps1`): 10%, 50%, 100%, with an automatic way back when the new version is worse than the old one. Results in `docs/operations.md`.
+- Found on the way: behind nginx, the backend took nginx's address for that of every user, so all users shared the limits per IP (10 sign-ins a minute for the whole site with Docker Compose). nginx now passes on the real address, and the backend believes it.
+- Not tried: a version that is ready but slow. The slow ones never became ready. The measurement itself did react once, to a JVM that had just started, and now begins 30 seconds later.

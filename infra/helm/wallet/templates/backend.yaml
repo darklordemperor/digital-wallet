@@ -5,15 +5,41 @@ spec:
   selector: {app: backend}
   ports: [{port: 8080}]
 ---
+{{- if .Values.canary.enabled }}
+apiVersion: argoproj.io/v1alpha1
+# Like a Deployment, except for the strategy.
+kind: Rollout
+{{- else }}
 apiVersion: apps/v1
 kind: Deployment
+{{- end }}
 metadata: {name: backend}
 spec:
   # The number of pods is up to the autoscaler below.
   selector: {matchLabels: {app: backend}}
   strategy:
+    {{- if .Values.canary.enabled }}
+    canary:
+      stableService: backend
+      canaryService: backend-canary
+      trafficRouting: {traefik: {weightedTraefikServiceName: backend}}
+      # The pods of the old version all stay until the end, so going back takes a moment and no new pod.
+      steps:
+        {{- range .Values.canary.steps }}
+        - setWeight: {{ .weight }}
+        - pause: {duration: {{ .duration }}}
+        {{- end }}
+      # Runs beside all steps after the first weight.
+      analysis:
+        startingStep: 1
+        templates: [{templateName: backend}]
+        args:
+          - {name: canary, valueFrom: {podTemplateHashValue: Latest}}
+          - {name: stable, valueFrom: {podTemplateHashValue: Stable}}
+    {{- else }}
     # A new version: first one more, and an old one goes only when the new one is ready.
     rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+    {{- end }}
   template:
     metadata: {labels: {app: backend}}
     spec:
@@ -27,7 +53,7 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector: {matchLabels: {app: backend}}
           # Otherwise the pods of the version that is going count as well.
-          matchLabelKeys: [pod-template-hash]
+          matchLabelKeys: [{{ if .Values.canary.enabled }}rollouts-pod-template-hash{{ else }}pod-template-hash{{ end }}]
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
@@ -61,6 +87,9 @@ spec:
             - {name: REDIS_HOST, value: "redis"}
             - {name: REDIS_HEALTH_ENABLED, value: "true"}
             - {name: CACHE_STORE, value: "redis"}
+            {{- range $name, $value := .Values.backend.env }}
+            - {name: {{ $name }}, value: {{ $value | quote }}}
+            {{- end }}
           # Settings for a trial, from scripts/k8s.ps1 -Set. Normally there is none.
           envFrom: [{configMapRef: {name: backend-extra, optional: true}}]
           ports: [{containerPort: 8080}]
@@ -106,7 +135,12 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata: {name: backend}
 spec:
-  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: backend}
+  scaleTargetRef:
+    {{- if .Values.canary.enabled }}
+    {apiVersion: argoproj.io/v1alpha1, kind: Rollout, name: backend}
+    {{- else }}
+    {apiVersion: apps/v1, kind: Deployment, name: backend}
+    {{- end }}
   minReplicas: {{ .Values.backend.minReplicas }}
   maxReplicas: {{ .Values.backend.maxReplicas }}
   metrics:

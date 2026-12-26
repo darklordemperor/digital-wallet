@@ -15,11 +15,25 @@ images:
 backend:
   # "dev" has the demo users. Empty for production.
   profile: ""
+  # More settings of the application, NAME: value. A change here is a release like any other.
+  env: {}
   minReplicas: 2
   maxReplicas: 4
 
 notification: {replicas: 2}
 frontend: {replicas: 2, nodePort: 30098}
+
+# Gives a new version of the backend to a few users first. Needs Argo Rollouts and Traefik's descriptions of its objects
+# in the cluster, which scripts/gitops.ps1 installs.
+canary:
+  enabled: false
+  # Longer in production: rare mistakes need many requests to show.
+  steps: [{weight: 10, duration: 1m}, {weight: 50, duration: 1m}]
+  interval: 15s
+  # So much may the new version be worse than the old one: 0.01 is one more error in 100 requests, 0.05 are five more
+  # requests in 100 that take longer than 500 ms.
+  maxMoreErrors: 0.01
+  maxMoreSlow: 0.05
 
 # Catches all emails instead of sending them. Without it, set the server here.
 mailpit: {enabled: true}

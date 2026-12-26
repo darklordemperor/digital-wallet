@@ -194,6 +194,30 @@ list of releases, and who may release is who may push.
   `infra/gitops/application.yaml` and push there.
 - **Settings outside of Git stay unnoticed**: Argo CD only watches what it created. `backend-extra` is such a case.
 
+### Canary: a new version for a few users first
+
+`scripts/gitops.ps1` turns this on (`canary.enabled`). Argo Rollouts gives a new version of the backend 10% of the
+users for a minute, then 50%, then everybody. Meanwhile it asks Prometheus every 15 seconds whether the new version
+answers with more errors (over 1 in 100 more) or more slowly (over 5 in 100 more take longer than 500 ms) than the old
+one at the same moment. Two bad answers, and everybody is back on the old version.
+
+| Tried, with transfers running | Result |
+|---|---|
+| Good version | 10% after 38 s, everybody after 200 s; 5,713 transfers, none failed or lost |
+| 300 browsers at 10% | 30 got the new version, and each stayed on its version |
+| Errors only when several people pay at once (wrong isolation level) | health checks fine; back to the old version 48 s after the first users; 58 answers were 503 and succeeded when repeated, none of 1,079 lost |
+| Cannot write to the database | never ready, so no user got it |
+| Every query 0.3 s slower | never ready, so no user got it |
+| Prometheus cannot be reached | back to the old version: no measurement, no release |
+
+- **Compared with the old version, not with a fixed value.** If the database is slow, both are, and going back helps nobody.
+- **Git still has the bad version afterwards**, and Argo CD shows "Degraded". Somebody has to revert it.
+- **Traefik splits the traffic** by a cookie, so a user stays on one version. It needs the right to read all secrets in
+  the namespace, and only nginx may connect to it. That is the price of this setup.
+- **Two versions work on one database** for minutes. Migrations have to suit both (`AGENTS.md`). A canary does not protect
+  against a bad migration: that hits everybody at once.
+- **Few requests, little to measure.** Without traffic the release waits for a person. For real use, take longer steps.
+
 ## Locks on wallets
 
 A transfer locks both wallets with `FOR NO KEY UPDATE`. Two transfers of the same wallet still wait for each other. A row

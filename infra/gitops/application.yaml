@@ -20,11 +20,17 @@ spec:
     path: wallet
     helm: {valueFiles: [../environments/local.yaml]}
   destination: {server: https://kubernetes.default.svc, namespace: wallet}
+  # Argo Rollouts changes these during a canary release: who gets which version.
+  ignoreDifferences:
+    - {group: traefik.io, kind: TraefikService, name: backend, jqPathExpressions: ['.spec.weighted.services[].weight']}
+    - {kind: Service, name: backend, jsonPointers: [/spec/selector/rollouts-pod-template-hash]}
+    - {kind: Service, name: backend-canary, jsonPointers: [/spec/selector/rollouts-pod-template-hash]}
   syncPolicy:
     automated:
       # What is gone from Git goes from the cluster.
       prune: true
       # What somebody changes by hand goes back to what Git says.
       selfHeal: true
-    syncOptions: [ServerSideApply=true]
+    # Without the second option, a sync would write the fields below although their difference is ignored.
+    syncOptions: [ServerSideApply=true, RespectIgnoreDifferences=true]
     retry: {limit: 5, backoff: {duration: 5s, factor: 2, maxDuration: 1m}}

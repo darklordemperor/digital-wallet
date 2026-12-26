@@ -5,3 +5,5 @@ images:
   frontend: {tag: none}
 backend:
   profile: dev
+canary:
+  enabled: true
