@@ -1,206 +1,343 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1940" viewBox="0 0 1600 1940" role="img" aria-labelledby="title desc">
-<title id="title">Digital Wallet • PostgreSQL 18 entity relationship diagram</title>
-<desc id="desc">All 32 tables from Flyway V1 through V23. notifications and mock_emails are in the database of the notification service. Arrows run from referenced primary keys to the 35 foreign keys. User relationships are blue, wallet relationships green, payment links amber and Spring Batch violet.</desc>
-<style>text{font-family:Arial,sans-serif;fill:#122b48;font-size:23px}.name{font-family:Consolas,monospace;font-size:25px;font-weight:bold}.sub{font-family:Consolas,monospace;font-size:21px;fill:#3e546d}.key{letter-spacing:2px;font-size:20px;font-weight:bold}</style>
-<rect width="1600" height="1940" rx="24" fill="#f2f6fb"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2050" viewBox="0 0 1600 2050" role="img" aria-labelledby="title desc">
+<title id="title">Digital Wallet • PostgreSQL 18 entity relationship diagram (Flyway V1–V27 + Notification V1)</title>
+<desc id="desc">All 33 tables across the wallet PostgreSQL 18 database (Flyway V1 through V27, 30 tables across module schemas) and the separate notification service database (Flyway V1, 3 tables). Arrows run from referenced primary keys to the 35 foreign keys. Includes V24 keyed PII encryption, V25 monthly range partitioning on ledger_entries and audit_logs, V26 CDC outbox publication, and V27 refresh_tokens.session_started_at.</desc>
+<style>
+  text{font-family:Arial,sans-serif;fill:#122b48;font-size:21px}
+  .name{font-family:Consolas,monospace;font-size:21px;font-weight:bold}
+  .sub{font-family:Consolas,monospace;font-size:18px;fill:#3e546d}
+  .schema{font-family:Consolas,monospace;font-size:14px;fill:#627891;font-weight:bold}
+  .badge{font-family:Consolas,monospace;font-size:13px;font-weight:bold}
+  .key{letter-spacing:2px;font-size:19px;font-weight:bold}
+</style>
+<rect width="1600" height="2050" rx="24" fill="#f2f6fb"/>
 <rect width="1600" height="164" rx="20" fill="#102841"/>
-<text x="34" y="42" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   POSTGRESQL 18   /   FLYWAY V1–V23</text>
+<text x="34" y="42" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   POSTGRESQL 18   /   FLYWAY V1–V27 + NOTIFICATION V1</text>
 <text x="32" y="98" style="fill:white;font-size:44px;font-weight:bold">Entity relationships</text>
-<text x="1560" y="96" text-anchor="end" style="fill:white;font-size:32px">32 tables   ·   35 foreign keys</text>
-<text x="34" y="139" style="fill:#dce9fb">Parent → child     /     0..*  many possible children     /     0..1  at most one child     /     ?  nullable foreign key     /     PK  primary key</text>
-<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1957b4"/></marker></defs>
-<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#007363"/></marker></defs>
-<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a34d09"/></marker></defs>
-<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#763d9f"/></marker></defs>
-<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#455c76"/></marker></defs>
-<g data-table="users"><title>users&#10;id  uuid NOT NULL PK&#10;email  character varying(255) NOT NULL&#10;password_hash  character varying(255) NOT NULL&#10;full_name  character varying(120) NOT NULL&#10;role  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL&#10;failed_login_count  integer NOT NULL&#10;locked_until  timestamp with time zone&#10;first_name  character varying(80)&#10;last_name  character varying(80)&#10;nickname  character varying(60)&#10;avatar_url  text</title><rect x="30" y="198" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="228" class="name" style="fill:#1957b4">users</text>
-<text x="47" y="256" class="sub" style="fill:#1957b4">PK  id   ·   uuid</text>
+<text x="1564" y="96" text-anchor="end" style="fill:white;font-size:30px">33 tables   ·   35 foreign keys</text>
+<text x="34" y="139" style="fill:#dce9fb;font-size:19px">Parent → child  /  0..* many  /  0..1 at most one  /  ? nullable FK  /  [P] monthly partition (V25)  /  [E] v2 keyed encryption (V24)</text>
+<defs>
+  <marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1957b4"/></marker>
+  <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#007363"/></marker>
+  <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a34d09"/></marker>
+  <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#763d9f"/></marker>
+  <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#455c76"/></marker>
+</defs>
+
+<!-- Top roots: identity.users & ledger.wallets -->
+<g data-table="identity.users"><title>identity.users&#10;id  uuid NOT NULL PK&#10;email  character varying(255) NOT NULL&#10;password_hash  character varying(255) NOT NULL&#10;full_name  character varying(120) NOT NULL&#10;role  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL&#10;failed_login_count  integer NOT NULL&#10;locked_until  timestamp with time zone&#10;first_name  character varying(80)&#10;last_name  character varying(80)&#10;nickname  character varying(60)&#10;avatar_url  text</title>
+  <rect x="30" y="198" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="228" class="name" style="fill:#1957b4">users</text>
+  <text x="404" y="224" text-anchor="end" class="schema">identity</text>
+  <text x="47" y="256" class="sub" style="fill:#1957b4">PK  id   ·   uuid</text>
 </g>
-<g data-table="wallets"><title>wallets&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;balance  numeric(19,2) NOT NULL&#10;currency  character(3) NOT NULL&#10;status  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL&#10;daily_transfer_limit  numeric(19,2)</title><rect x="1180" y="198" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1197" y="228" class="name" style="fill:#007363">wallets</text>
-<text x="1197" y="256" class="sub" style="fill:#007363">PK  id   ·   uuid</text>
+
+<g data-table="ledger.wallets"><title>ledger.wallets&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;balance  numeric(19,2) NOT NULL&#10;currency  character(3) NOT NULL&#10;status  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL&#10;daily_transfer_limit  numeric(19,2)</title>
+  <rect x="1180" y="198" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1197" y="228" class="name" style="fill:#007363">wallets</text>
+  <text x="1554" y="224" text-anchor="end" class="schema">ledger</text>
+  <text x="1197" y="256" class="sub" style="fill:#007363">PK  id   ·   uuid</text>
 </g>
+
 <text x="612" y="222" class="key" style="fill:#1957b4">One wallet per user at most</text>
 <path data-fk="wallets.user_id" data-parent="users.id" d="M420 236H1178" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<text x="665" y="268" class="sub" style="fill:#1957b4">0..1  user_id</text>
-<path d="M225 274V300H460V1372" fill="none" stroke="#1957b4" stroke-width="4"/><path d="M1375 274V300H1140V1030" fill="none" stroke="#007363" stroke-width="4"/><circle cx="460" cy="360" r="6" fill="#1957b4"/><path data-fk="refresh_tokens.user_id" data-parent="users.id" d="M460 360H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="refresh_tokens"><title>refresh_tokens&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;revoked_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;replaced_by  uuid</title><rect x="30" y="322" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="352" class="name" style="fill:#1957b4">refresh_tokens</text>
-<text x="47" y="380" class="sub" style="fill:#1957b4">0..*  user_id</text>
+<text x="680" y="268" class="sub" style="fill:#1957b4">0..1  user_id</text>
+
+<!-- Vertical trunks for users.id (blue) and wallets.id (green) -->
+<path d="M225 274V300H460V1192" fill="none" stroke="#1957b4" stroke-width="4"/>
+<path d="M1375 274V300H1140V1207" fill="none" stroke="#007363" stroke-width="4"/>
+
+<!-- LEFT COLUMN: children of identity.users -->
+<circle cx="460" cy="360" r="6" fill="#1957b4"/><path data-fk="refresh_tokens.user_id" data-parent="users.id" d="M460 360H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="identity.refresh_tokens"><title>identity.refresh_tokens&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;revoked_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;replaced_by  uuid&#10;session_started_at  timestamp with time zone NOT NULL (V27)</title>
+  <rect x="30" y="322" width="390" height="98" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="350" class="name" style="fill:#1957b4">refresh_tokens</text>
+  <text x="404" y="346" text-anchor="end" class="schema">identity</text>
+  <text x="47" y="377" class="sub" style="fill:#1957b4">0..*  user_id</text>
+  <text x="47" y="403" class="sub" style="fill:#3e546d">+ session_started_at (V27)</text>
 </g>
-<circle cx="460" cy="452" r="6" fill="#1957b4"/><path data-fk="user_totp.user_id" data-parent="users.id" d="M460 452H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="user_totp"><title>user_totp&#10;user_id  uuid NOT NULL PK → users.id&#10;secret_ciphertext  text NOT NULL&#10;enabled_at  timestamp with time zone&#10;last_used_step  bigint&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="414" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="444" class="name" style="fill:#1957b4">user_totp</text>
-<text x="47" y="472" class="sub" style="fill:#1957b4">0..1  user_id  PK</text>
+
+<circle cx="460" cy="472" r="6" fill="#1957b4"/><path data-fk="user_totp.user_id" data-parent="users.id" d="M460 472H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="identity.user_totp"><title>identity.user_totp&#10;user_id  uuid NOT NULL PK → identity.users.id&#10;secret_ciphertext  text NOT NULL&#10;enabled_at  timestamp with time zone&#10;last_used_step  bigint&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="434" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="464" class="name" style="fill:#1957b4">user_totp</text>
+  <text x="404" y="460" text-anchor="end" class="schema">identity</text>
+  <text x="47" y="492" class="sub" style="fill:#1957b4">0..1  user_id  PK</text>
 </g>
-<circle cx="460" cy="544" r="6" fill="#1957b4"/><path data-fk="totp_recovery_codes.user_id" data-parent="users.id" d="M460 544H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="totp_recovery_codes"><title>totp_recovery_codes&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;code_hash  character varying(64) NOT NULL&#10;used_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="506" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="536" class="name" style="fill:#1957b4">totp_recovery_codes</text>
-<text x="47" y="564" class="sub" style="fill:#1957b4">0..*  user_id</text>
+
+<circle cx="460" cy="562" r="6" fill="#1957b4"/><path data-fk="totp_recovery_codes.user_id" data-parent="users.id" d="M460 562H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="identity.totp_recovery_codes"><title>identity.totp_recovery_codes&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;code_hash  character varying(64) NOT NULL&#10;used_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="524" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="554" class="name" style="fill:#1957b4">totp_recovery_codes</text>
+  <text x="404" y="550" text-anchor="end" class="schema">identity</text>
+  <text x="47" y="582" class="sub" style="fill:#1957b4">0..*  user_id</text>
 </g>
-<circle cx="460" cy="636" r="6" fill="#1957b4"/><path data-fk="mfa_challenges.user_id" data-parent="users.id" d="M460 636H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="mfa_challenges"><title>mfa_challenges&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;attempts  integer NOT NULL&#10;consumed_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="598" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="628" class="name" style="fill:#1957b4">mfa_challenges</text>
-<text x="47" y="656" class="sub" style="fill:#1957b4">0..*  user_id</text>
+
+<circle cx="460" cy="652" r="6" fill="#1957b4"/><path data-fk="mfa_challenges.user_id" data-parent="users.id" d="M460 652H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="identity.mfa_challenges"><title>identity.mfa_challenges&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;token_hash  character varying(64) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;attempts  integer NOT NULL&#10;consumed_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="614" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="644" class="name" style="fill:#1957b4">mfa_challenges</text>
+  <text x="404" y="640" text-anchor="end" class="schema">identity</text>
+  <text x="47" y="672" class="sub" style="fill:#1957b4">0..*  user_id</text>
 </g>
-<circle cx="460" cy="728" r="6" fill="#1957b4"/><path data-fk="transfer_otp_challenges.user_id" data-parent="users.id" d="M460 728H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="transfer_otp_challenges"><title>transfer_otp_challenges&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;code_hash  character varying(64) NOT NULL&#10;fingerprint  character varying(64) NOT NULL&#10;reference  character varying(8) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;attempts  integer NOT NULL&#10;consumed_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="690" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="720" class="name" style="fill:#1957b4">transfer_otp_challenges</text>
-<text x="47" y="748" class="sub" style="fill:#1957b4">0..*  user_id</text>
+
+<circle cx="460" cy="742" r="6" fill="#1957b4"/><path data-fk="transfer_otp_challenges.user_id" data-parent="users.id" d="M460 742H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="transfer.transfer_otp_challenges"><title>transfer.transfer_otp_challenges&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;code_hash  character varying(64) NOT NULL&#10;fingerprint  character varying(64) NOT NULL&#10;reference  character varying(8) NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;attempts  integer NOT NULL&#10;consumed_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="704" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="734" class="name" style="fill:#1957b4">transfer_otp_challenges</text>
+  <text x="404" y="730" text-anchor="end" class="schema">transfer</text>
+  <text x="47" y="762" class="sub" style="fill:#1957b4">0..*  user_id</text>
 </g>
-<g data-table="mock_emails"><title>mock_emails&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL&#10;to_email  character varying(255) NOT NULL&#10;subject  character varying(200) NOT NULL&#10;body  text NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="782" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="812" class="name" style="fill:#1957b4">mock_emails</text>
-<text x="47" y="840" class="sub" style="fill:#1957b4">own database, no foreign key</text>
+
+<circle cx="460" cy="832" r="6" fill="#1957b4"/><path data-fk="saved_recipients.owner_user_id" data-parent="users.id" d="M460 832H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="recipient.saved_recipients"><title>recipient.saved_recipients&#10;id  uuid NOT NULL PK&#10;owner_user_id  uuid NOT NULL → identity.users.id&#10;recipient_type  character varying(20) NOT NULL&#10;bank_code  character(3)&#10;recipient_value  character varying(255) NOT NULL (v2 keyed encryption, V24)&#10;recipient_value_hash  character varying(64)&#10;nickname  character varying(60) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="794" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="824" class="name" style="fill:#1957b4">saved_recipients [E]</text>
+  <text x="404" y="820" text-anchor="end" class="schema">recipient</text>
+  <text x="47" y="852" class="sub" style="fill:#1957b4">0..*  owner_user_id</text>
 </g>
-<g data-table="notifications"><title>notifications&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL&#10;type  character varying(40) NOT NULL&#10;title  character varying(120) NOT NULL&#10;body  character varying(255) NOT NULL&#10;reference_id  uuid&#10;read_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="874" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="904" class="name" style="fill:#1957b4">notifications</text>
-<text x="47" y="932" class="sub" style="fill:#1957b4">own database, no foreign key</text>
+
+<circle cx="460" cy="922" r="6" fill="#1957b4"/><path data-fk="favorite_transfers.owner_user_id" data-parent="users.id" d="M460 922H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="transfer.favorite_transfers"><title>transfer.favorite_transfers&#10;id  uuid NOT NULL PK&#10;owner_user_id  uuid NOT NULL → identity.users.id&#10;recipient_type  character varying(20) NOT NULL&#10;bank_code  character(3)&#10;recipient_value  character varying(255) NOT NULL (v2 keyed encryption, V24)&#10;recipient_name  character varying(120) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;note  character varying(255)&#10;nickname  character varying(60) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="884" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="914" class="name" style="fill:#1957b4">favorite_transfers [E]</text>
+  <text x="404" y="910" text-anchor="end" class="schema">transfer</text>
+  <text x="47" y="942" class="sub" style="fill:#1957b4">0..*  owner_user_id</text>
 </g>
-<circle cx="460" cy="1004" r="6" fill="#1957b4"/><path data-fk="saved_recipients.owner_user_id" data-parent="users.id" d="M460 1004H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="saved_recipients"><title>saved_recipients&#10;id  uuid NOT NULL PK&#10;owner_user_id  uuid NOT NULL → users.id&#10;recipient_type  character varying(20) NOT NULL&#10;bank_code  character(3)&#10;recipient_value  character varying(255) NOT NULL&#10;nickname  character varying(60) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="966" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="996" class="name" style="fill:#1957b4">saved_recipients</text>
-<text x="47" y="1024" class="sub" style="fill:#1957b4">0..*  owner_user_id</text>
+
+<circle cx="460" cy="1012" r="6" fill="#1957b4"/><path data-fk="scheduled_transfers.owner_user_id" data-parent="users.id" d="M460 1012H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="scheduling.scheduled_transfers"><title>scheduling.scheduled_transfers&#10;id  uuid NOT NULL PK&#10;owner_user_id  uuid NOT NULL → identity.users.id&#10;recipient_value  character varying(255) NOT NULL (v2 keyed encryption, V24)&#10;amount  numeric(19,2) NOT NULL&#10;note  character varying(255)&#10;frequency  character varying(10) NOT NULL&#10;start_at  timestamp with time zone NOT NULL&#10;next_run_at  timestamp with time zone&#10;status  character varying(10) NOT NULL&#10;run_count  integer NOT NULL&#10;last_run_at  timestamp with time zone&#10;last_error_code  character varying(50)&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL&#10;recipient_type  character varying(20) NOT NULL&#10;recipient_bank_code  character(3)</title>
+  <rect x="30" y="974" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="1004" class="name" style="fill:#1957b4">scheduled_transfers [E]</text>
+  <text x="404" y="1000" text-anchor="end" class="schema">scheduling</text>
+  <text x="47" y="1032" class="sub" style="fill:#1957b4">0..*  owner_user_id</text>
 </g>
-<circle cx="460" cy="1096" r="6" fill="#1957b4"/><path data-fk="favorite_transfers.owner_user_id" data-parent="users.id" d="M460 1096H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="favorite_transfers"><title>favorite_transfers&#10;id  uuid NOT NULL PK&#10;owner_user_id  uuid NOT NULL → users.id&#10;recipient_type  character varying(20) NOT NULL&#10;bank_code  character(3)&#10;recipient_value  character varying(255) NOT NULL&#10;recipient_name  character varying(120) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;note  character varying(255)&#10;nickname  character varying(60) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="1058" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="1088" class="name" style="fill:#1957b4">favorite_transfers</text>
-<text x="47" y="1116" class="sub" style="fill:#1957b4">0..*  owner_user_id</text>
+
+<circle cx="460" cy="1102" r="6" fill="#1957b4"/><path data-fk="saved_cards.user_id" data-parent="users.id" d="M460 1102H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="payment.saved_cards"><title>payment.saved_cards&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;card_token  character varying(64) NOT NULL&#10;brand  character varying(20) NOT NULL&#10;last4  character(4) NOT NULL&#10;exp_month  smallint NOT NULL&#10;exp_year  smallint NOT NULL&#10;holder_name  character varying(120) NOT NULL&#10;nickname  character varying(60)&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="30" y="1064" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="1094" class="name" style="fill:#1957b4">saved_cards</text>
+  <text x="404" y="1090" text-anchor="end" class="schema">payment</text>
+  <text x="47" y="1122" class="sub" style="fill:#1957b4">0..*  user_id</text>
 </g>
-<circle cx="460" cy="1188" r="6" fill="#1957b4"/><path data-fk="scheduled_transfers.owner_user_id" data-parent="users.id" d="M460 1188H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="scheduled_transfers"><title>scheduled_transfers&#10;id  uuid NOT NULL PK&#10;owner_user_id  uuid NOT NULL → users.id&#10;recipient_value  character varying(255) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;note  character varying(255)&#10;frequency  character varying(10) NOT NULL&#10;start_at  timestamp with time zone NOT NULL&#10;next_run_at  timestamp with time zone&#10;status  character varying(10) NOT NULL&#10;run_count  integer NOT NULL&#10;last_run_at  timestamp with time zone&#10;last_error_code  character varying(50)&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL&#10;recipient_type  character varying(20) NOT NULL&#10;recipient_bank_code  character(3)</title><rect x="30" y="1150" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="1180" class="name" style="fill:#1957b4">scheduled_transfers</text>
-<text x="47" y="1208" class="sub" style="fill:#1957b4">0..*  owner_user_id</text>
+
+<circle cx="460" cy="1192" r="6" fill="#1957b4"/><path data-fk="audit_logs.actor_user_id" data-parent="users.id" d="M460 1192H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
+<g data-table="audit.audit_logs"><title>audit.audit_logs [PARTITION BY RANGE (created_at) - V25]&#10;id  uuid NOT NULL PK (with created_at)&#10;actor_user_id  uuid → identity.users.id&#10;action  character varying(50) NOT NULL&#10;entity_type  character varying(50) NOT NULL&#10;entity_id  uuid NOT NULL&#10;request_id  character varying(64)&#10;metadata  jsonb NOT NULL&#10;created_at  timestamp with time zone NOT NULL PK&#10;chain_seq  bigint (UNIQUE with created_at)&#10;prev_hash  bytea&#10;row_hash  bytea</title>
+  <rect x="30" y="1154" width="390" height="104" rx="12" fill="white" stroke="#1957b4" stroke-width="2"/>
+  <text x="47" y="1183" class="name" style="fill:#1957b4">audit_logs [P]</text>
+  <text x="404" y="1179" text-anchor="end" class="schema">audit</text>
+  <text x="47" y="1210" class="sub" style="fill:#1957b4">0..*  actor_user_id?</text>
+  <text x="47" y="1237" class="sub" style="fill:#3e546d">PK (id, created_at) · monthly</text>
 </g>
-<circle cx="460" cy="1280" r="6" fill="#1957b4"/><path data-fk="saved_cards.user_id" data-parent="users.id" d="M460 1280H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="saved_cards"><title>saved_cards&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;card_token  character varying(64) NOT NULL&#10;brand  character varying(20) NOT NULL&#10;last4  character(4) NOT NULL&#10;exp_month  smallint NOT NULL&#10;exp_year  smallint NOT NULL&#10;holder_name  character varying(120) NOT NULL&#10;nickname  character varying(60)&#10;created_at  timestamp with time zone NOT NULL</title><rect x="30" y="1242" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="1272" class="name" style="fill:#1957b4">saved_cards</text>
-<text x="47" y="1300" class="sub" style="fill:#1957b4">0..*  user_id</text>
-</g>
-<circle cx="460" cy="1372" r="6" fill="#1957b4"/><path data-fk="audit_logs.actor_user_id" data-parent="users.id" d="M460 1372H422" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="audit_logs"><title>audit_logs&#10;id  uuid NOT NULL PK&#10;actor_user_id  uuid → users.id&#10;action  character varying(50) NOT NULL&#10;entity_type  character varying(50) NOT NULL&#10;entity_id  uuid NOT NULL&#10;request_id  character varying(64)&#10;metadata  jsonb NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;chain_seq  bigint&#10;prev_hash  bytea&#10;row_hash  bytea</title><rect x="30" y="1334" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="1364" class="name" style="fill:#1957b4">audit_logs</text>
-<text x="47" y="1392" class="sub" style="fill:#1957b4">0..*  actor_user_id?</text>
-</g>
+
+<!-- MIDDLE COLUMN: cross-links between users, wallets, transfers, payments -->
 <circle cx="460" cy="373" r="6" fill="#1957b4"/><path data-fk="monthly_statements.user_id" data-parent="users.id" d="M460 373H548" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
 <circle cx="1140" cy="402" r="6" fill="#007363"/><path data-fk="monthly_statements.wallet_id" data-parent="wallets.id" d="M1140 402H1052" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
-<g data-table="monthly_statements"><title>monthly_statements&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → wallets.id&#10;user_id  uuid NOT NULL → users.id&#10;statement_month  date NOT NULL&#10;total_in  numeric(19,2) NOT NULL&#10;total_out  numeric(19,2) NOT NULL&#10;entry_count  bigint NOT NULL&#10;pdf  bytea NOT NULL&#10;job_execution_id  bigint&#10;created_at  timestamp with time zone NOT NULL</title><rect x="550" y="322" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="352" class="name" style="fill:#007363">monthly_statements</text>
-<text x="567" y="380" class="sub" style="fill:#1957b4">0..*  user_id</text>
-<text x="567" y="409" class="sub" style="fill:#007363">0..*  wallet_id</text>
+<g data-table="reporting.monthly_statements"><title>reporting.monthly_statements&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → ledger.wallets.id&#10;user_id  uuid NOT NULL → identity.users.id&#10;statement_month  date NOT NULL&#10;total_in  numeric(19,2) NOT NULL&#10;total_out  numeric(19,2) NOT NULL&#10;entry_count  bigint NOT NULL&#10;pdf  bytea NOT NULL&#10;job_execution_id  bigint&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="550" y="322" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="352" class="name" style="fill:#007363">monthly_statements</text>
+  <text x="1034" y="348" text-anchor="end" class="schema">reporting</text>
+  <text x="567" y="380" class="sub" style="fill:#1957b4">0..*  user_id</text>
+  <text x="567" y="409" class="sub" style="fill:#007363">0..*  wallet_id</text>
 </g>
+
 <circle cx="460" cy="509" r="6" fill="#1957b4"/><path data-fk="risk_alerts.user_id" data-parent="users.id" d="M460 509H548" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
 <circle cx="460" cy="538" r="6" fill="#1957b4"/><path data-fk="risk_alerts.resolved_by" data-parent="users.id" d="M460 538H548" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
 <circle cx="1140" cy="567" r="6" fill="#007363"/><path data-fk="risk_alerts.wallet_id" data-parent="wallets.id" d="M1140 567H1052" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
 <path data-fk="risk_alerts.transfer_id" data-parent="transfers.id" d="M800 672V623" fill="none" stroke="#a34d09" stroke-width="4" marker-end="url(#a2)"/>
-<g data-table="risk_alerts"><title>risk_alerts&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → users.id&#10;wallet_id  uuid NOT NULL → wallets.id&#10;transfer_id  uuid → transfers.id&#10;rule_code  character varying(40) NOT NULL&#10;severity  character varying(16) NOT NULL&#10;summary  character varying(255) NOT NULL&#10;status  character varying(20) NOT NULL&#10;resolved_by  uuid → users.id&#10;resolved_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title><rect x="550" y="458" width="500" height="163" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="488" class="name" style="fill:#a34d09">risk_alerts</text>
-<text x="567" y="516" class="sub" style="fill:#1957b4">0..*  user_id</text>
-<text x="567" y="545" class="sub" style="fill:#1957b4">0..*  resolved_by?</text>
-<text x="567" y="574" class="sub" style="fill:#007363">0..*  wallet_id</text>
-<text x="567" y="603" class="sub" style="fill:#a34d09">0..*  transfer_id?</text>
+<g data-table="risk.risk_alerts"><title>risk.risk_alerts&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL → identity.users.id&#10;wallet_id  uuid NOT NULL → ledger.wallets.id&#10;transfer_id  uuid → transfer.transfers.id&#10;rule_code  character varying(40) NOT NULL&#10;severity  character varying(16) NOT NULL&#10;summary  character varying(255) NOT NULL&#10;status  character varying(20) NOT NULL&#10;resolved_by  uuid → identity.users.id&#10;resolved_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="550" y="458" width="500" height="163" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="488" class="name" style="fill:#a34d09">risk_alerts</text>
+  <text x="1034" y="484" text-anchor="end" class="schema">risk</text>
+  <text x="567" y="516" class="sub" style="fill:#1957b4">0..*  user_id</text>
+  <text x="567" y="545" class="sub" style="fill:#1957b4">0..*  resolved_by?</text>
+  <text x="567" y="574" class="sub" style="fill:#007363">0..*  wallet_id</text>
+  <text x="567" y="603" class="sub" style="fill:#a34d09">0..*  transfer_id?</text>
 </g>
+
 <circle cx="1140" cy="723" r="6" fill="#007363"/><path data-fk="transfers.from_wallet_id" data-parent="wallets.id" d="M1140 723H1052" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
 <circle cx="1140" cy="752" r="6" fill="#007363"/><path data-fk="transfers.to_wallet_id" data-parent="wallets.id" d="M1140 752H1052" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
-<g data-table="transfers"><title>transfers&#10;id  uuid NOT NULL PK&#10;from_wallet_id  uuid NOT NULL → wallets.id&#10;to_wallet_id  uuid NOT NULL → wallets.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;note  character varying(255)&#10;status  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;recipient_display  character varying(100)&#10;recipient_type  character varying(20)&#10;recipient_bank_code  character(3)&#10;recipient_value  character varying(255)</title><rect x="550" y="672" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="702" class="name" style="fill:#a34d09">transfers</text>
-<text x="567" y="730" class="sub" style="fill:#007363">0..*  from_wallet_id</text>
-<text x="567" y="759" class="sub" style="fill:#007363">0..*  to_wallet_id</text>
+<g data-table="transfer.transfers"><title>transfer.transfers&#10;id  uuid NOT NULL PK&#10;from_wallet_id  uuid NOT NULL → ledger.wallets.id&#10;to_wallet_id  uuid NOT NULL → ledger.wallets.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;note  character varying(255)&#10;status  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL&#10;recipient_display  character varying(100)&#10;recipient_type  character varying(20)&#10;recipient_bank_code  character(3)&#10;recipient_value  character varying(255) (v2 keyed encryption, V24)</title>
+  <rect x="550" y="672" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="702" class="name" style="fill:#a34d09">transfers [E]</text>
+  <text x="1034" y="698" text-anchor="end" class="schema">transfer</text>
+  <text x="567" y="730" class="sub" style="fill:#007363">0..*  from_wallet_id</text>
+  <text x="567" y="759" class="sub" style="fill:#007363">0..*  to_wallet_id</text>
 </g>
+
 <path data-fk="transfer_reversals.transfer_id" data-parent="transfers.id" d="M800 777V826" fill="none" stroke="#a34d09" stroke-width="4" marker-end="url(#a2)"/>
 <circle cx="460" cy="908" r="6" fill="#1957b4"/><path data-fk="transfer_reversals.admin_user_id" data-parent="users.id" d="M460 908H548" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
-<g data-table="transfer_reversals"><title>transfer_reversals&#10;id  uuid NOT NULL PK&#10;transfer_id  uuid NOT NULL → transfers.id&#10;admin_user_id  uuid NOT NULL → users.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;reason  character varying(255) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="550" y="828" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="858" class="name" style="fill:#a34d09">transfer_reversals</text>
-<text x="567" y="886" class="sub" style="fill:#a34d09">0..1  transfer_id</text>
-<text x="567" y="915" class="sub" style="fill:#1957b4">0..*  admin_user_id</text>
+<g data-table="transfer.transfer_reversals"><title>transfer.transfer_reversals&#10;id  uuid NOT NULL PK&#10;transfer_id  uuid NOT NULL → transfer.transfers.id&#10;admin_user_id  uuid NOT NULL → identity.users.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;reason  character varying(255) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="550" y="828" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="858" class="name" style="fill:#a34d09">transfer_reversals</text>
+  <text x="1034" y="854" text-anchor="end" class="schema">transfer</text>
+  <text x="567" y="886" class="sub" style="fill:#a34d09">0..1  transfer_id</text>
+  <text x="567" y="915" class="sub" style="fill:#1957b4">0..*  admin_user_id</text>
 </g>
+
 <circle cx="1140" cy="1030" r="6" fill="#007363"/><path data-fk="topups.wallet_id" data-parent="wallets.id" d="M1140 1030H1052" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
-<g data-table="topups"><title>topups&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → wallets.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;status  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="550" y="975" width="500" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="1005" class="name" style="fill:#a34d09">topups</text>
-<text x="567" y="1033" class="sub" style="fill:#007363">0..*  wallet_id</text>
+<g data-table="payment.topups"><title>payment.topups&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → ledger.wallets.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;status  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="550" y="975" width="500" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="1005" class="name" style="fill:#a34d09">topups</text>
+  <text x="1034" y="1001" text-anchor="end" class="schema">payment</text>
+  <text x="567" y="1033" class="sub" style="fill:#007363">0..*  wallet_id</text>
 </g>
+
 <path data-fk="card_topup_intents.topup_id" data-parent="topups.id" d="M800 1051V1096" fill="none" stroke="#a34d09" stroke-width="4" marker-end="url(#a2)"/>
 <circle cx="460" cy="1178" r="6" fill="#1957b4"/><path data-fk="card_topup_intents.user_id" data-parent="users.id" d="M460 1178H548" fill="none" stroke="#1957b4" stroke-width="4" marker-end="url(#a0)"/>
 <circle cx="1140" cy="1207" r="6" fill="#007363"/><path data-fk="card_topup_intents.wallet_id" data-parent="wallets.id" d="M1140 1207H1052" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
-<g data-table="card_topup_intents"><title>card_topup_intents&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → wallets.id&#10;user_id  uuid NOT NULL → users.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;card_brand  character varying(20) NOT NULL&#10;card_last4  character(4) NOT NULL&#10;exp_month  smallint NOT NULL&#10;exp_year  smallint NOT NULL&#10;holder_name  character varying(120) NOT NULL&#10;save_card  boolean NOT NULL&#10;card_nickname  character varying(60)&#10;otp_hash  character varying(64) NOT NULL&#10;otp_ref  character varying(8) NOT NULL&#10;otp_attempts  integer NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;status  character varying(20) NOT NULL&#10;provider_event_id  character varying(128)&#10;failure_reason  character varying(255)&#10;topup_id  uuid → topups.id&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL</title><rect x="550" y="1098" width="500" height="134" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="1128" class="name" style="fill:#a34d09">card_topup_intents</text>
-<text x="567" y="1156" class="sub" style="fill:#a34d09">0..*  topup_id?</text>
-<text x="567" y="1185" class="sub" style="fill:#1957b4">0..*  user_id</text>
-<text x="567" y="1214" class="sub" style="fill:#007363">0..*  wallet_id</text>
+<g data-table="payment.card_topup_intents"><title>payment.card_topup_intents&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → ledger.wallets.id&#10;user_id  uuid NOT NULL → identity.users.id&#10;idempotency_key  character varying(128) NOT NULL&#10;request_hash  character varying(64) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;card_brand  character varying(20) NOT NULL&#10;card_last4  character(4) NOT NULL&#10;exp_month  smallint NOT NULL&#10;exp_year  smallint NOT NULL&#10;holder_name  character varying(120) NOT NULL&#10;save_card  boolean NOT NULL&#10;card_nickname  character varying(60)&#10;otp_hash  character varying(64) NOT NULL&#10;otp_ref  character varying(8) NOT NULL&#10;otp_attempts  integer NOT NULL&#10;expires_at  timestamp with time zone NOT NULL&#10;status  character varying(20) NOT NULL&#10;provider_event_id  character varying(128)&#10;failure_reason  character varying(255)&#10;topup_id  uuid → payment.topups.id&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL</title>
+  <rect x="550" y="1098" width="500" height="134" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="1128" class="name" style="fill:#a34d09">card_topup_intents</text>
+  <text x="1034" y="1124" text-anchor="end" class="schema">payment</text>
+  <text x="567" y="1156" class="sub" style="fill:#a34d09">0..*  topup_id?</text>
+  <text x="567" y="1185" class="sub" style="fill:#1957b4">0..*  user_id</text>
+  <text x="567" y="1214" class="sub" style="fill:#007363">0..*  wallet_id</text>
 </g>
-<path d="M1140 1030V1207" stroke="#007363" stroke-width="4"/><path data-fk="webhook_deliveries.intent_id" data-parent="card_topup_intents.id" d="M800 1232V1278" fill="none" stroke="#a34d09" stroke-width="4" marker-end="url(#a2)"/>
-<g data-table="webhook_deliveries"><title>webhook_deliveries&#10;id  uuid NOT NULL PK&#10;intent_id  uuid NOT NULL → card_topup_intents.id&#10;event_id  character varying(128) NOT NULL&#10;event_type  character varying(64) NOT NULL&#10;http_status  integer NOT NULL&#10;delivery_status  character varying(20) NOT NULL&#10;attempt_count  integer NOT NULL&#10;error_message  character varying(255)&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL</title><rect x="550" y="1280" width="500" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="1310" class="name" style="fill:#a34d09">webhook_deliveries</text>
-<text x="567" y="1338" class="sub" style="fill:#a34d09">0..*  intent_id</text>
+
+<path data-fk="webhook_deliveries.intent_id" data-parent="card_topup_intents.id" d="M800 1232V1278" fill="none" stroke="#a34d09" stroke-width="4" marker-end="url(#a2)"/>
+<g data-table="payment.webhook_deliveries"><title>payment.webhook_deliveries&#10;id  uuid NOT NULL PK&#10;intent_id  uuid NOT NULL → payment.card_topup_intents.id&#10;event_id  character varying(128) NOT NULL&#10;event_type  character varying(64) NOT NULL&#10;http_status  integer NOT NULL&#10;delivery_status  character varying(20) NOT NULL&#10;attempt_count  integer NOT NULL&#10;error_message  character varying(255)&#10;created_at  timestamp with time zone NOT NULL&#10;updated_at  timestamp with time zone NOT NULL</title>
+  <rect x="550" y="1280" width="500" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="1310" class="name" style="fill:#a34d09">webhook_deliveries</text>
+  <text x="1034" y="1306" text-anchor="end" class="schema">payment</text>
+  <text x="567" y="1338" class="sub" style="fill:#a34d09">0..*  intent_id</text>
 </g>
-<circle cx="1140" cy="373" r="6" fill="#007363"/><path data-fk="payment_aliases.wallet_id" data-parent="wallets.id" d="M1140 373H1178" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
-<g data-table="payment_aliases"><title>payment_aliases&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → wallets.id&#10;alias_type  character varying(20) NOT NULL&#10;bank_code  character(3)&#10;alias_value  character varying(20) NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="1180" y="322" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1197" y="352" class="name" style="fill:#007363">payment_aliases</text>
-<text x="1197" y="380" class="sub" style="fill:#007363">0..*  wallet_id</text>
+
+<!-- RIGHT COLUMN: children of ledger.wallets + shared event storage + legend -->
+<circle cx="1140" cy="360" r="6" fill="#007363"/><path data-fk="payment_aliases.wallet_id" data-parent="wallets.id" d="M1140 360H1178" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
+<g data-table="recipient.payment_aliases"><title>recipient.payment_aliases&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → ledger.wallets.id&#10;alias_type  character varying(20) NOT NULL&#10;bank_code  character(3)&#10;alias_value  character varying(255) NOT NULL (v2 keyed encryption, V24)&#10;alias_value_hash  character varying(64)&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="1180" y="322" width="390" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1197" y="352" class="name" style="fill:#007363">payment_aliases [E]</text>
+  <text x="1554" y="348" text-anchor="end" class="schema">recipient</text>
+  <text x="1197" y="380" class="sub" style="fill:#007363">0..*  wallet_id</text>
 </g>
+
 <circle cx="1140" cy="478" r="6" fill="#007363"/><path data-fk="daily_wallet_summaries.wallet_id" data-parent="wallets.id" d="M1140 478H1178" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
-<g data-table="daily_wallet_summaries"><title>daily_wallet_summaries&#10;wallet_id  uuid NOT NULL PK → wallets.id&#10;summary_date  date NOT NULL PK&#10;total_in  numeric(19,2) NOT NULL&#10;total_out  numeric(19,2) NOT NULL&#10;transfer_count  integer NOT NULL&#10;updated_at  timestamp with time zone NOT NULL</title><rect x="1180" y="427" width="390" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1197" y="457" class="name" style="fill:#007363">daily_wallet_summaries</text>
-<text x="1197" y="485" class="sub" style="fill:#007363">0..*  wallet_id  PK</text>
-<text x="1197" y="514" class="sub" style="fill:#007363">PK  + summary_date</text>
+<g data-table="reporting.daily_wallet_summaries"><title>reporting.daily_wallet_summaries&#10;wallet_id  uuid NOT NULL PK → ledger.wallets.id&#10;summary_date  date NOT NULL PK&#10;total_in  numeric(19,2) NOT NULL&#10;total_out  numeric(19,2) NOT NULL&#10;transfer_count  integer NOT NULL&#10;updated_at  timestamp with time zone NOT NULL</title>
+  <rect x="1180" y="427" width="390" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1197" y="457" class="name" style="fill:#007363">daily_wallet_summaries</text>
+  <text x="1554" y="453" text-anchor="end" class="schema">reporting</text>
+  <text x="1197" y="485" class="sub" style="fill:#007363">0..*  wallet_id  PK</text>
+  <text x="1197" y="514" class="sub" style="fill:#007363">PK  + summary_date</text>
 </g>
+
 <circle cx="1140" cy="613" r="6" fill="#007363"/><path data-fk="ledger_entries.wallet_id" data-parent="wallets.id" d="M1140 613H1178" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
 <circle cx="1140" cy="642" r="6" fill="#007363"/><path data-fk="ledger_entries.counterparty_wallet_id" data-parent="wallets.id" d="M1140 642H1178" fill="none" stroke="#007363" stroke-width="4" marker-end="url(#a1)"/>
-<g data-table="ledger_entries"><title>ledger_entries&#10;id  uuid NOT NULL PK&#10;wallet_id  uuid NOT NULL → wallets.id&#10;counterparty_wallet_id  uuid → wallets.id&#10;entry_type  character varying(20) NOT NULL&#10;direction  character varying(10) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;balance_after  numeric(19,2) NOT NULL&#10;reference_type  character varying(20) NOT NULL&#10;reference_id  uuid NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title><rect x="1180" y="562" width="390" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1197" y="592" class="name" style="fill:#007363">ledger_entries</text>
-<text x="1197" y="620" class="sub" style="fill:#007363">0..*  wallet_id</text>
-<text x="1197" y="649" class="sub" style="fill:#007363">0..*  counterparty_wallet_id?</text>
+<g data-table="ledger.ledger_entries"><title>ledger.ledger_entries [PARTITION BY RANGE (created_at) - V25]&#10;id  uuid NOT NULL PK (with created_at)&#10;wallet_id  uuid NOT NULL → ledger.wallets.id&#10;counterparty_wallet_id  uuid → ledger.wallets.id&#10;entry_type  character varying(20) NOT NULL&#10;direction  character varying(10) NOT NULL&#10;amount  numeric(19,2) NOT NULL&#10;balance_after  numeric(19,2) NOT NULL&#10;reference_type  character varying(20) NOT NULL&#10;reference_id  uuid NOT NULL&#10;created_at  timestamp with time zone NOT NULL PK</title>
+  <rect x="1180" y="562" width="390" height="132" rx="12" fill="white" stroke="#007363" stroke-width="2"/>
+  <text x="1197" y="592" class="name" style="fill:#007363">ledger_entries [P]</text>
+  <text x="1554" y="588" text-anchor="end" class="schema">ledger</text>
+  <text x="1197" y="620" class="sub" style="fill:#007363">0..*  wallet_id</text>
+  <text x="1197" y="649" class="sub" style="fill:#007363">0..*  counterparty_wallet_id?</text>
+  <text x="1197" y="677" class="sub" style="fill:#3e546d">PK (id, created_at) · monthly</text>
 </g>
-<text x="1180" y="742" class="key" style="fill:#455c76">EVENT STORAGE</text>
-<g data-table="outbox_events"><title>outbox_events&#10;id  uuid NOT NULL PK&#10;aggregate_type  character varying(50) NOT NULL&#10;aggregate_id  uuid NOT NULL&#10;event_type  character varying(100) NOT NULL&#10;payload  jsonb NOT NULL&#10;published_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;trace_parent  character varying(64)</title><rect x="1180" y="768" width="390" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1197" y="798" class="name" style="fill:#455c76">outbox_events</text>
-<text x="1197" y="826" class="sub" style="fill:#455c76">PK  id</text>
-<text x="1197" y="855" class="sub" style="fill:#455c76">aggregate_type, aggregate_id</text>
+
+<text x="1180" y="742" class="key" style="fill:#455c76">EVENT STORAGE (shared)</text>
+<g data-table="shared.outbox_events"><title>shared.outbox_events [PUBLICATION wallet_outbox WHERE published_at IS NOT NULL (insert) - V26]&#10;id  uuid NOT NULL PK&#10;aggregate_type  character varying(50) NOT NULL&#10;aggregate_id  uuid NOT NULL&#10;event_type  character varying(100) NOT NULL&#10;payload  jsonb NOT NULL&#10;published_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;trace_parent  character varying(64)</title>
+  <rect x="1180" y="764" width="390" height="126" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1197" y="794" class="name" style="fill:#455c76">outbox_events</text>
+  <text x="1554" y="790" text-anchor="end" class="schema">shared</text>
+  <text x="1197" y="822" class="sub" style="fill:#455c76">PK id · aggregate_type, id</text>
+  <text x="1197" y="850" class="sub" style="fill:#007363">CDC pub: wallet_outbox (V26)</text>
+  <text x="1197" y="875" class="sub" style="fill:#627891">insert WHERE published_at NOT NULL</text>
 </g>
-<g data-table="processed_events"><title>processed_events&#10;consumer_group  character varying(100) NOT NULL PK&#10;event_id  uuid NOT NULL PK&#10;processed_at  timestamp with time zone NOT NULL</title><rect x="1180" y="899" width="390" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1197" y="929" class="name" style="fill:#455c76">processed_events</text>
-<text x="1197" y="957" class="sub" style="fill:#455c76">PK  consumer_group,</text>
-<text x="1197" y="986" class="sub" style="fill:#455c76">    event_id</text>
+
+<g data-table="shared.processed_events"><title>shared.processed_events&#10;consumer_group  character varying(100) NOT NULL PK&#10;event_id  uuid NOT NULL PK&#10;processed_at  timestamp with time zone NOT NULL</title>
+  <rect x="1180" y="908" width="390" height="96" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1197" y="938" class="name" style="fill:#455c76">processed_events</text>
+  <text x="1554" y="934" text-anchor="end" class="schema">shared</text>
+  <text x="1197" y="966" class="sub" style="fill:#455c76">PK (consumer_group, event_id)</text>
+  <text x="1197" y="990" class="sub" style="fill:#627891">No FK between event tables</text>
 </g>
-<text x="1180" y="1051" class="sub" style="fill:#455c76">No FK between event tables.</text>
-<text x="1180" y="1132" class="key" style="fill:#455c76">READING THE MAP</text>
-<path d="M1180 1180h46" stroke="#1957b4" stroke-width="5"/><text x="1240" y="1187" class="sub" style="fill:#1957b4">users.id</text>
-<path d="M1180 1229h46" stroke="#007363" stroke-width="5"/><text x="1240" y="1236" class="sub" style="fill:#007363">wallets.id</text>
-<path d="M1180 1278h46" stroke="#a34d09" stroke-width="5"/><text x="1240" y="1285" class="sub" style="fill:#a34d09">Payment keys</text>
-<path d="M1180 1327h46" stroke="#763d9f" stroke-width="5"/><text x="1240" y="1334" class="sub" style="fill:#763d9f">Spring Batch keys</text>
-<text x="32" y="1463" class="key" style="fill:#763d9f">SPRING BATCH   /   EXECUTION METADATA</text>
-<g data-table="batch_job_instance"><title>batch_job_instance&#10;job_instance_id  bigint NOT NULL PK&#10;version  bigint&#10;job_name  character varying(100) NOT NULL&#10;job_key  character varying(32) NOT NULL</title><rect x="30" y="1510" width="430" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="1540" class="name" style="fill:#763d9f">batch_job_instance</text>
-<text x="47" y="1568" class="sub" style="fill:#455c76">PK  job_instance_id</text>
+
+<text x="1180" y="1062" class="key" style="fill:#455c76">READING THE MAP</text>
+<path d="M1180 1106h46" stroke="#1957b4" stroke-width="5"/><text x="1240" y="1113" class="sub" style="fill:#1957b4">identity.users.id</text>
+<path d="M1180 1152h46" stroke="#007363" stroke-width="5"/><text x="1240" y="1159" class="sub" style="fill:#007363">ledger.wallets.id</text>
+<path d="M1180 1198h46" stroke="#a34d09" stroke-width="5"/><text x="1240" y="1205" class="sub" style="fill:#a34d09">Transfer / Payment keys</text>
+<path d="M1180 1244h46" stroke="#763d9f" stroke-width="5"/><text x="1240" y="1251" class="sub" style="fill:#763d9f">Spring Batch keys (public)</text>
+<path d="M1180 1290h46" stroke="#007363" stroke-width="3" stroke-dasharray="7 5"/><text x="1240" y="1297" class="sub" style="fill:#007363">Separate notification DB</text>
+<text x="1180" y="1340" class="sub" style="fill:#455c76">[P] Monthly range partition (V25)</text>
+
+<!-- SEPARATE NOTIFICATION SERVICE DATABASE -->
+<rect x="30" y="1392" width="1540" height="172" rx="16" fill="#e8f6f2" stroke="#007363" stroke-width="2" stroke-dasharray="10 6"/>
+<text x="52" y="1426" class="key" style="fill:#007363">NOTIFICATION DATABASE   /   SEPARATE POSTGRESQL 18 INSTANCE (:5441)   /   FLYWAY V1   (NO CROSS-DB FKS)</text>
+
+<g data-table="notification.notifications"><title>notification.notifications (notification-postgres)&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL (logical ref, no FK)&#10;type  character varying(40) NOT NULL&#10;title  character varying(120) NOT NULL&#10;body  character varying(255) NOT NULL&#10;reference_id  uuid&#10;read_at  timestamp with time zone&#10;created_at  timestamp with time zone NOT NULL&#10;UNIQUE NULLS NOT DISTINCT (user_id, type, reference_id)</title>
+  <rect x="52" y="1448" width="474" height="92" rx="12" fill="white" stroke="#83cbbc" stroke-width="2"/>
+  <text x="69" y="1478" class="name" style="fill:#007363">notifications</text>
+  <text x="510" y="1474" text-anchor="end" class="schema">notification</text>
+  <text x="69" y="1505" class="sub" style="fill:#3e546d">PK id · user_id (logical ref)</text>
+  <text x="69" y="1529" class="sub" style="fill:#627891">UQ (user_id, type, reference_id)</text>
 </g>
-<path data-fk="batch_job_execution.job_instance_id" data-parent="batch_job_instance.job_instance_id" d="M460 1550H548" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
-<g data-table="batch_job_execution"><title>batch_job_execution&#10;job_execution_id  bigint NOT NULL PK&#10;version  bigint&#10;job_instance_id  bigint NOT NULL → batch_job_instance.job_instance_id&#10;create_time  timestamp without time zone NOT NULL&#10;start_time  timestamp without time zone&#10;end_time  timestamp without time zone&#10;status  character varying(10)&#10;exit_code  character varying(2500)&#10;exit_message  character varying(2500)&#10;last_updated  timestamp without time zone</title><rect x="550" y="1510" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="1540" class="name" style="fill:#763d9f">batch_job_execution</text>
-<text x="567" y="1568" class="sub" style="fill:#455c76">PK  job_execution_id</text>
-<text x="567" y="1597" class="sub" style="fill:#763d9f">0..*  job_instance_id</text>
+
+<g data-table="notification.mock_emails"><title>notification.mock_emails (notification-postgres)&#10;id  uuid NOT NULL PK&#10;user_id  uuid NOT NULL (logical ref, no FK)&#10;to_email  character varying(255) NOT NULL&#10;subject  character varying(200) NOT NULL&#10;body  text NOT NULL&#10;created_at  timestamp with time zone NOT NULL</title>
+  <rect x="563" y="1448" width="474" height="92" rx="12" fill="white" stroke="#83cbbc" stroke-width="2"/>
+  <text x="580" y="1478" class="name" style="fill:#007363">mock_emails</text>
+  <text x="1021" y="1474" text-anchor="end" class="schema">notification</text>
+  <text x="580" y="1505" class="sub" style="fill:#3e546d">PK id · user_id (logical ref)</text>
+  <text x="580" y="1529" class="sub" style="fill:#627891">Decrypted from Kafka email events</text>
 </g>
-<path data-fk="batch_step_execution.job_execution_id" data-parent="batch_job_execution.job_execution_id" d="M1050 1550H1138" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
-<g data-table="batch_step_execution"><title>batch_step_execution&#10;step_execution_id  bigint NOT NULL PK&#10;version  bigint NOT NULL&#10;step_name  character varying(100) NOT NULL&#10;job_execution_id  bigint NOT NULL → batch_job_execution.job_execution_id&#10;create_time  timestamp without time zone NOT NULL&#10;start_time  timestamp without time zone&#10;end_time  timestamp without time zone&#10;status  character varying(10)&#10;commit_count  bigint&#10;read_count  bigint&#10;filter_count  bigint&#10;write_count  bigint&#10;read_skip_count  bigint&#10;write_skip_count  bigint&#10;process_skip_count  bigint&#10;rollback_count  bigint&#10;exit_code  character varying(2500)&#10;exit_message  character varying(2500)&#10;last_updated  timestamp without time zone</title><rect x="1140" y="1510" width="430" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1157" y="1540" class="name" style="fill:#763d9f">batch_step_execution</text>
-<text x="1157" y="1568" class="sub" style="fill:#455c76">PK  step_execution_id</text>
-<text x="1157" y="1597" class="sub" style="fill:#763d9f">0..*  job_execution_id</text>
+
+<g data-table="notification.processed_events"><title>notification.processed_events (notification-postgres)&#10;consumer_group  character varying(100) NOT NULL PK&#10;event_id  uuid NOT NULL PK&#10;processed_at  timestamp with time zone NOT NULL</title>
+  <rect x="1074" y="1448" width="474" height="92" rx="12" fill="white" stroke="#83cbbc" stroke-width="2"/>
+  <text x="1091" y="1478" class="name" style="fill:#007363">processed_events</text>
+  <text x="1532" y="1474" text-anchor="end" class="schema">notification</text>
+  <text x="1091" y="1505" class="sub" style="fill:#3e546d">PK (consumer_group, event_id)</text>
+  <text x="1091" y="1529" class="sub" style="fill:#627891">Kafka consumer deduplication</text>
 </g>
-<path data-fk="batch_job_execution_params.job_execution_id" data-parent="batch_job_execution.job_execution_id" d="M650 1615V1660H245V1703" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
-<g data-table="batch_job_execution_params"><title>batch_job_execution_params&#10;job_execution_id  bigint NOT NULL → batch_job_execution.job_execution_id&#10;parameter_name  character varying(100) NOT NULL&#10;parameter_type  character varying(100) NOT NULL&#10;parameter_value  character varying(2500)&#10;identifying  character(1) NOT NULL</title><rect x="30" y="1705" width="430" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="47" y="1735" class="name" style="fill:#763d9f">batch_job_execution_params</text>
-<text x="47" y="1763" class="sub" style="fill:#763d9f">0..*  job_execution_id</text>
-<text x="47" y="1792" class="sub" style="fill:#455c76">No primary key</text>
+
+<!-- SPRING BATCH EXECUTION METADATA -->
+<text x="32" y="1616" class="key" style="fill:#763d9f">SPRING BATCH   /   EXECUTION METADATA (public schema)</text>
+
+<g data-table="public.batch_job_instance"><title>public.batch_job_instance&#10;job_instance_id  bigint NOT NULL PK&#10;version  bigint&#10;job_name  character varying(100) NOT NULL&#10;job_key  character varying(32) NOT NULL</title>
+  <rect x="30" y="1644" width="430" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="1674" class="name" style="fill:#763d9f">batch_job_instance</text>
+  <text x="444" y="1670" text-anchor="end" class="schema">public</text>
+  <text x="47" y="1702" class="sub" style="fill:#455c76">PK  job_instance_id</text>
 </g>
-<path data-fk="batch_job_execution_context.job_execution_id" data-parent="batch_job_execution.job_execution_id" d="M800 1615V1703" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
-<g data-table="batch_job_execution_context"><title>batch_job_execution_context&#10;job_execution_id  bigint NOT NULL PK → batch_job_execution.job_execution_id&#10;short_context  character varying(2500) NOT NULL&#10;serialized_context  text</title><rect x="550" y="1705" width="500" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="567" y="1735" class="name" style="fill:#763d9f">batch_job_execution_context</text>
-<text x="567" y="1763" class="sub" style="fill:#763d9f">0..1  job_execution_id  PK</text>
+<path data-fk="batch_job_execution.job_instance_id" data-parent="batch_job_instance.job_instance_id" d="M460 1684H548" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
+
+<g data-table="public.batch_job_execution"><title>public.batch_job_execution&#10;job_execution_id  bigint NOT NULL PK&#10;version  bigint&#10;job_instance_id  bigint NOT NULL → public.batch_job_instance.job_instance_id&#10;create_time  timestamp without time zone NOT NULL&#10;start_time  timestamp without time zone&#10;end_time  timestamp without time zone&#10;status  character varying(10)&#10;exit_code  character varying(2500)&#10;exit_message  character varying(2500)&#10;last_updated  timestamp without time zone</title>
+  <rect x="550" y="1644" width="500" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="1674" class="name" style="fill:#763d9f">batch_job_execution</text>
+  <text x="1034" y="1670" text-anchor="end" class="schema">public</text>
+  <text x="567" y="1702" class="sub" style="fill:#455c76">PK  job_execution_id</text>
+  <text x="567" y="1731" class="sub" style="fill:#763d9f">0..*  job_instance_id</text>
 </g>
-<path data-fk="batch_step_execution_context.step_execution_id" data-parent="batch_step_execution.step_execution_id" d="M1355 1615V1703" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
-<g data-table="batch_step_execution_context"><title>batch_step_execution_context&#10;step_execution_id  bigint NOT NULL PK → batch_step_execution.step_execution_id&#10;short_context  character varying(2500) NOT NULL&#10;serialized_context  text</title><rect x="1140" y="1705" width="430" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
-<text x="1157" y="1735" class="name" style="fill:#763d9f">batch_step_execution_context</text>
-<text x="1157" y="1763" class="sub" style="fill:#763d9f">0..1  step_execution_id  PK</text>
+<path data-fk="batch_step_execution.job_execution_id" data-parent="batch_job_execution.job_execution_id" d="M1050 1684H1138" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
+
+<g data-table="public.batch_step_execution"><title>public.batch_step_execution&#10;step_execution_id  bigint NOT NULL PK&#10;version  bigint NOT NULL&#10;step_name  character varying(100) NOT NULL&#10;job_execution_id  bigint NOT NULL → public.batch_job_execution.job_execution_id&#10;create_time  timestamp without time zone NOT NULL&#10;start_time  timestamp without time zone&#10;end_time  timestamp without time zone&#10;status  character varying(10)&#10;commit_count  bigint&#10;read_count  bigint&#10;filter_count  bigint&#10;write_count  bigint&#10;read_skip_count  bigint&#10;write_skip_count  bigint&#10;process_skip_count  bigint&#10;rollback_count  bigint&#10;exit_code  character varying(2500)&#10;exit_message  character varying(2500)&#10;last_updated  timestamp without time zone</title>
+  <rect x="1140" y="1644" width="430" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1157" y="1674" class="name" style="fill:#763d9f">batch_step_execution</text>
+  <text x="1554" y="1670" text-anchor="end" class="schema">public</text>
+  <text x="1157" y="1702" class="sub" style="fill:#455c76">PK  step_execution_id</text>
+  <text x="1157" y="1731" class="sub" style="fill:#763d9f">0..*  job_execution_id</text>
 </g>
-<text x="32" y="1871" class="sub" style="fill:#455c76">Application tables use id as their primary key unless marked otherwise. Each arrow identifies one child foreign key.</text>
-<text x="32" y="1907" class="sub" style="fill:#455c76">Only declared foreign keys are drawn. References stored in event payloads and polymorphic IDs are maintained by the application.</text>
+
+<path data-fk="batch_job_execution_params.job_execution_id" data-parent="batch_job_execution.job_execution_id" d="M650 1749V1794H245V1837" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
+<g data-table="public.batch_job_execution_params"><title>public.batch_job_execution_params&#10;job_execution_id  bigint NOT NULL → public.batch_job_execution.job_execution_id&#10;parameter_name  character varying(100) NOT NULL&#10;parameter_type  character varying(100) NOT NULL&#10;parameter_value  character varying(2500)&#10;identifying  character(1) NOT NULL</title>
+  <rect x="30" y="1839" width="430" height="105" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="47" y="1869" class="name" style="fill:#763d9f">batch_job_execution_params</text>
+  <text x="444" y="1865" text-anchor="end" class="schema">public</text>
+  <text x="47" y="1897" class="sub" style="fill:#763d9f">0..*  job_execution_id</text>
+  <text x="47" y="1926" class="sub" style="fill:#455c76">No primary key</text>
+</g>
+
+<path data-fk="batch_job_execution_context.job_execution_id" data-parent="batch_job_execution.job_execution_id" d="M800 1749V1837" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
+<g data-table="public.batch_job_execution_context"><title>public.batch_job_execution_context&#10;job_execution_id  bigint NOT NULL PK → public.batch_job_execution.job_execution_id&#10;short_context  character varying(2500) NOT NULL&#10;serialized_context  text</title>
+  <rect x="550" y="1839" width="500" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="567" y="1869" class="name" style="fill:#763d9f">batch_job_execution_context</text>
+  <text x="1034" y="1865" text-anchor="end" class="schema">public</text>
+  <text x="567" y="1897" class="sub" style="fill:#763d9f">0..1  job_execution_id  PK</text>
+</g>
+
+<path data-fk="batch_step_execution_context.step_execution_id" data-parent="batch_step_execution.step_execution_id" d="M1355 1749V1837" fill="none" stroke="#763d9f" stroke-width="4" marker-end="url(#a3)"/>
+<g data-table="public.batch_step_execution_context"><title>public.batch_step_execution_context&#10;step_execution_id  bigint NOT NULL PK → public.batch_step_execution.step_execution_id&#10;short_context  character varying(2500) NOT NULL&#10;serialized_context  text</title>
+  <rect x="1140" y="1839" width="430" height="76" rx="12" fill="white" stroke="#c8d7e7" stroke-width="2"/>
+  <text x="1157" y="1869" class="name" style="fill:#763d9f">batch_step_execution_context</text>
+  <text x="1554" y="1865" text-anchor="end" class="schema">public</text>
+  <text x="1157" y="1897" class="sub" style="fill:#763d9f">0..1  step_execution_id  PK</text>
+</g>
+
+<text x="32" y="1988" class="sub" style="fill:#455c76">Application tables use id as PK unless noted. Hover any table in SVG to inspect full columns. [E] v2:&lt;key-id&gt; encrypted value check (V24).</text>
+<text x="32" y="2018" class="sub" style="fill:#455c76">Only declared foreign keys are drawn. Polymorphic ledger references, event payloads and cross-DB user_id links are maintained by the application.</text>
 </svg>

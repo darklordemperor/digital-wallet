@@ -227,6 +227,7 @@ digital-wallet/
 
 | คำถาม | เริ่มต้นที่นี่ |
 | --- | --- |
+| บริการ Docker Compose, overlay และระบบ Observability เชื่อมกันอย่างไร? | [โครงสร้าง Infrastructure และ Docker Compose](#docker-compose-infrastructure) |
 | ตาราง PostgreSQL มีความสัมพันธ์กันอย่างไร? | [แผนภาพความสัมพันธ์ของฐานข้อมูล](#database-er-diagram) |
 | หน้าเว็บได้รับข้อมูลจากที่ไหน? | [โครงสร้างโครงการ Angular](#angular-project-structure) |
 | อะไรทำงานอยู่ภายใน backend? | [การแบ่งโมดูลใน Spring Boot](#spring-boot-modular-monolith) |
@@ -234,13 +235,21 @@ digital-wallet/
 | แอปพลิเคชันทั้งสองตัวนำไปใช้ Clean Architecture อย่างไร? | [เส้นทางการโอนเงินตามแนวทาง Clean Architecture](#clean-architecture-across-a-transfer) |
 | เกิดอะไรขึ้นหลังจาก commit? | [บริการที่ต้องใช้ขณะรัน](#runtime-dependencies) และ [ลำดับการโอน](#transfer-one-transaction-then-asynchronous-side-effects) |
 
+<a id="docker-compose-infrastructure"></a>
+
+### โครงสร้าง Infrastructure และ Docker Compose
+
+[เปิดแผนภาพ Infrastructure ขนาดเต็ม](docs/architecture/infrastructure.svg) เพื่อดูโครงสร้างคอนเทนเนอร์ทั้งหมดตั้งแต่ชุดเริ่มต้น (`--profile app`), overlay เสริม (`docker-compose.cdc.yml`, `docker-compose.kafka-cluster.yml`, `docker-compose.replica.yml`, `docker-compose.pitr.yml`, `docker-compose.backup.yml`, `docker-compose.analytics.yml`) ไปจนถึงชุด Observability (`--profile observability` + `docker-compose.monitoring.yml`) โดย Frontend RUM (Core Web Vitals, page views และ browser errors) ส่งผ่าน nginx `/telemetry/faro` เข้า Alloy `faro.receiver` → Loki → Grafana และชุด ClickHouse OLAP (`docker-compose.analytics.yml`) อ่าน event จาก Kafka โดยตรงเข้า Grafana โดยไม่เพิ่มเครื่องมือซ้ำซ้อน
+
+[![แผนภาพโครงสร้าง Infrastructure ของ Docker Compose ครอบคลุมบริการหลัก CDC Kafka cluster PostgreSQL replica PITR backup และ Observability](docs/architecture/infrastructure.svg)](docs/architecture/infrastructure.svg)
+
 <a id="database-er-diagram"></a>
 
 ### แผนภาพความสัมพันธ์ของฐานข้อมูล
 
-[เปิดแผนภาพ PostgreSQL ขนาดเต็ม](docs/architecture/postgresql-erd.svg) เพื่อตรวจสอบ **32 ตารางและ 35 foreign keys ที่แสดงในแผนภาพ V23** Backend ปัจจุบันรวม [V24](backend/src/main/resources/db/migration/V24__encrypted_values_with_key_id.sql) ซึ่งเปลี่ยนการตรวจสอบ encrypted-value การย้ายเพิ่มเติมในภายหลังเพิ่ม partition รายเดือน (V25) [เงื่อนไขการเผยแพร่เหตุการณ์จาก Outbox](docs/th/concepts/outbox-routing.md) (V26) และการติดตามการเริ่มต้นเซสชัน (V27) [ฐานข้อมูลการแจ้งเตือน](notification-service/src/main/resources/db/migration/V1__inbox_and_mailbox.sql) ยังเป็นเจ้าของบันทึก processed-event ของตัวเองและประวัติ Flyway แผนภาพเป็นมุมมองที่เลือกของ schema
+[เปิดแผนภาพ PostgreSQL ขนาดเต็ม](docs/architecture/postgresql-erd.svg) เพื่อตรวจสอบ **33 ตารางและ 35 foreign keys ครบทุก migration ตั้งแต่ Flyway V1–V27 และฐานข้อมูลของ notification-service (V1)** โดยระบุรายละเอียดการเข้ารหัส PII แบบระบุ key ID ใน V24 (`[E]`), การแบ่ง partition รายเดือนของ `ledger.ledger_entries` และ `audit.audit_logs` ใน V25 (`[P]` พร้อม composite PK `(id, created_at)`), CDC publication `wallet_outbox` บน `shared.outbox_events` ใน V26, คอลัมน์ `session_started_at` บน `identity.refresh_tokens` ใน V27 และแยกขอบเขต [ฐานข้อมูลการแจ้งเตือน](notification-service/src/main/resources/db/migration/V1__inbox_and_mailbox.sql) (`notification.notifications`, `notification.mock_emails`, `notification.processed_events`) อย่างชัดเจน
 
-[![ความสัมพันธ์ของผู้ใช้ กระเป๋าเงิน รายการโอน การคืนเงิน และบัญชีใน PostgreSQL](docs/architecture/postgresql-erd.svg)](docs/architecture/postgresql-erd.svg)
+[![ความสัมพันธ์ของผู้ใช้ กระเป๋าเงิน รายการโอน การคืนเงิน บัญชี ฐานข้อมูลแจ้งเตือน และ Spring Batch ใน PostgreSQL](docs/architecture/postgresql-erd.svg)](docs/architecture/postgresql-erd.svg)
 
 อ่านลูกศรแต่ละอันจากพ่อแม่ที่อ้างอิงไปยังลูก ชื่อป้ายบอก foreign key ของลูก `0..1` หมายความว่าพ่อแม่สามารถมีลูกที่ตรงกันมากที่สุดหนึ่งตัว ในขณะที่ `0..*` อนุญาตให้มีหลายตัว `?` ที่ท้ายสุดหมายความว่าลูกสามารถละเว้นการอ้างอิงนั้นได้ แผนภาพเน้นที่คีย์ เปิด SVG โดยตรงและเลื่อนเมาส์เหนือตารางเพื่อดูรายการคอลัมน์ที่สมบูรณ์
 

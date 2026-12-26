@@ -115,7 +115,7 @@ Trace a visit to [History on a phone](docs/en/concepts.md#angular-frontend), or 
 | Kafka operations | [Kafka brokers and KRaft controllers](docs/en/concepts/kafka-kraft.md) · [Kafka partitions, keys and ordering](docs/en/concepts/kafka-partitions.md) · [Kafka replication and in-sync replicas](docs/en/concepts/kafka-replication.md) · [Consumer offsets and reassignment](docs/en/concepts/kafka-offsets.md) · [Outbox publisher coordination](docs/en/concepts/publisher-coordination.md) · [Event retention and bounded cleanup](docs/en/concepts/event-retention.md) |
 | Backup and recovery | [Logical backups with pg_dump](docs/en/concepts/logical-backups.md) · [Scratch restores and consistency checks](docs/en/concepts/restore-validation.md) · [Write-ahead logs and archiving](docs/en/concepts/wal-archiving.md) · [Physical base backups and retention](docs/en/concepts/base-backups.md) · [Point-in-time recovery](docs/en/concepts/pitr.md) |
 
-[Database diagram](docs/architecture/postgresql-erd.svg) · [Backup commands](#backup-and-restore) · [Operations](#operations)
+[Database diagram](docs/architecture/postgresql-erd.svg) · [Infrastructure diagram](docs/architecture/infrastructure.svg) · [Backup commands](#backup-and-restore) · [Operations](#operations)
 
 ---
 
@@ -201,6 +201,7 @@ There are three applications: the Angular SPA, the Spring Boot backend and the [
 
 | Question | Start here |
 | --- | --- |
+| How are Docker Compose services, overlays and observability wired? | [Docker Compose infrastructure](#docker-compose-infrastructure) |
 | How do the PostgreSQL tables relate? | [Database ER diagram](#database-er-diagram) |
 | Where does a page get its data? | [Angular project structure](#angular-project-structure) |
 | What runs inside the backend? | [Spring Boot modular monolith](#spring-boot-modular-monolith) |
@@ -208,11 +209,17 @@ There are three applications: the Angular SPA, the Spring Boot backend and the [
 | How do the two applications implement Clean Architecture? | [Clean Architecture across a transfer](#clean-architecture-across-a-transfer) |
 | What happens after commit? | [Runtime dependencies](#runtime-dependencies) and [transfer sequence](#transfer-one-transaction-then-asynchronous-side-effects) |
 
+### Docker Compose infrastructure
+
+[Open the full-size infrastructure diagram](docs/architecture/infrastructure.svg) for the complete container topology across the default stack (`--profile app`), optional overlays (`docker-compose.cdc.yml`, `docker-compose.kafka-cluster.yml`, `docker-compose.replica.yml`, `docker-compose.pitr.yml`, `docker-compose.backup.yml`, `docker-compose.analytics.yml`), and the observability stack (`--profile observability` + `docker-compose.monitoring.yml`). Frontend RUM (Core Web Vitals, route views and browser errors) flows through nginx `/telemetry/faro` into Alloy `faro.receiver` → Loki → Grafana, and the optional ClickHouse overlay ingests Kafka transfer events directly for OLAP dashboards in Grafana — with zero duplicate monitoring or BI tools.
+
+[![Docker Compose infrastructure topology covering core services, app profile, CDC, Kafka 3-broker cluster, PostgreSQL replica, PITR, backups and observability](docs/architecture/infrastructure.svg)](docs/architecture/infrastructure.svg)
+
 ### Database ER diagram
 
-[Open the full-size PostgreSQL diagram](docs/architecture/postgresql-erd.svg) to inspect the **32 tables and 35 foreign keys shown in the V23 diagram**. The backend now includes [V24](backend/src/main/resources/db/migration/V24__encrypted_values_with_key_id.sql), which changes encrypted-value checks. Later migrations add monthly partitions (V25), [the CDC publication](docs/en/concepts/outbox-routing.md) (V26) and session start tracking (V27). The [notification database](notification-service/src/main/resources/db/migration/V1__inbox_and_mailbox.sql) also owns its own processed-event records and Flyway history. The diagram is a selected view of the schema.
+[Open the full-size PostgreSQL diagram](docs/architecture/postgresql-erd.svg) to inspect all **33 tables and 35 foreign keys across Flyway V1–V27 and the notification service V1 migration**. The diagram marks V24 keyed PII encryption (`[E]`), V25 monthly range partitions on `ledger.ledger_entries` and `audit.audit_logs` (`[P]` with composite `(id, created_at)` primary keys), the V26 `wallet_outbox` CDC publication on `shared.outbox_events`, V27 `session_started_at` on `identity.refresh_tokens`, and the separate [notification database](notification-service/src/main/resources/db/migration/V1__inbox_and_mailbox.sql) (`notification.notifications`, `notification.mock_emails`, `notification.processed_events`).
 
-[![PostgreSQL ER diagram showing user and wallet ownership, transfers, reversals, top-ups, ledger entries, event storage and Spring Batch metadata](docs/architecture/postgresql-erd.svg)](docs/architecture/postgresql-erd.svg)
+[![PostgreSQL ER diagram showing user and wallet ownership, transfers, reversals, top-ups, ledger entries, event storage, notification database and Spring Batch metadata](docs/architecture/postgresql-erd.svg)](docs/architecture/postgresql-erd.svg)
 
 Read each arrow from the referenced parent to the child. The label names the child's foreign key. `0..1` means the parent can have at most one matching child, while `0..*` allows many. A trailing `?` means the child can omit that reference. The diagram focuses on keys. Open the SVG directly and hover over a table for its complete column list.
 

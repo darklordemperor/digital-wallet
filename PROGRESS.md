@@ -1,7 +1,34 @@
 # Digital Wallet — Project Progress
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 Repository root: `C:\projects\digital-wallet`
+
+## Frontend Image Optimization & Page Latency E2E Spec (2026-12-25)
+
+- Resized and optimized all 15 bank PNG icons in `frontend/public/banks/` from `200×200` to `64×64` in-place (`263.9 KB -> 68.6 KB`, **74.0% reduction** while preserving `.png` paths and canvas receipt compatibility).
+- Added `loading="lazy" decoding="async"` and explicit dimensions on list/picker `<img>` tags (`FavoritesComponent`, `LinkedAccountsComponent`, `ScheduledTransfersComponent`, `TransferComponent`, `RecipientAutocompleteComponent`, `RecipientFieldsComponent`) and enabled `gzip` compression in [nginx.conf](frontend/nginx.conf).
+- Added [frontend/e2e/latency.spec.ts](frontend/e2e/latency.spec.ts) to measure `TTFB`, `DCL`, `Load`, `LCP`, `CLS`, and time-to-ready across all guest, user, and optional admin routes with configurable budgets and Markdown report attachment.
+
+## Frontend RUM & ClickHouse OLAP Analytics (2026-12-25)
+
+- Added zero-dependency Faro-compatible [FrontendTelemetryService](frontend/src/app/core/observability/frontend-telemetry.service.ts) (Core Web Vitals: TTFB/LCP/CLS/INP, route `page_view` events, and PII-redacted uncaught exceptions from `GlobalErrorHandler`) + [unit tests](frontend/src/app/core/observability/frontend-telemetry.service.spec.ts).
+- Enabled Grafana Alloy `faro.receiver` (`:12347` → Loki) in [config.alloy](infra/alloy/config.alloy) and lazy-resolved nginx `/telemetry/faro` proxy in [nginx.conf](frontend/nginx.conf) (returns `204` cleanly when observability is off, zero CSP relaxation).
+- Added optional [docker-compose.analytics.yml](docker-compose.analytics.yml) + [infra/clickhouse/init.sql](infra/clickhouse/init.sql) (ClickHouse native Kafka Engine consuming `wallet.transfer.completed` & `wallet.transfer.reversed` into `ReplacingMergeTree` and hourly `SummingMergeTree` rollups without PII or ETL services).
+- Provisioned [clickhouse-datasource.yml](infra/grafana/analytics/clickhouse-datasource.yml) and two Grafana dashboards: [digital-wallet-frontend.json](infra/grafana/dashboards/digital-wallet-frontend.json) and [digital-wallet-analytics.json](infra/grafana/dashboards/digital-wallet-analytics.json) (zero duplicate monitoring or BI tools).
+
+## Frontend skeleton loading across all pages (2026-12-25)
+
+- Added reusable accessible [SkeletonComponent](frontend/src/app/shared/ui/skeleton.component.ts) (`app-skeleton`) with `list`, `cards`, `table`, `receipt`, `form`, `strip`, `balance`, and `inline` variants plus [unit tests](frontend/src/app/shared/ui/skeleton.component.spec.ts).
+- Replaced plain `Loading…` text with skeletons while preserving existing `i18n` markers for screen readers across 8 components: `MailboxComponent`, `ReceiptComponent`, `ScheduledTransfersComponent`, `AdminWalletsComponent`, `AdminTransactionsComponent`, `AdminRiskAlertsComponent`, `AdminWebhooksComponent`, and `AdminAuditLogComponent`.
+- Added skeleton loading states to 6 components that previously had no loading UI: `FavoritesComponent`, `TransferComponent` (balance strip), `ProfileComponent`, `LinkedAccountsComponent`, `TwoFactorComponent`, and `StatementJobsComponent`.
+- Standardized existing `animate-pulse` placeholders in `DashboardComponent` and `HistoryComponent` to use `app-skeleton`.
+- Verified: `npm run lint` (pass), Prettier check on all 18 changed files (pass), `npm run api:check`, `npm test -- --watch=false` (55 files / 242 tests passed), and `npm run build` (exit 0).
+
+## Architecture diagrams update (2026-12-25)
+
+- Updated [postgresql-erd.svg](docs/architecture/postgresql-erd.svg) from Flyway V23 to **Flyway V1–V27 + Notification V1** (33 tables, 35 foreign keys): added module schema labels, V24 keyed encryption markers (`[E]`), V25 monthly range partition metadata and composite `(id, created_at)` PKs on `ledger.ledger_entries` and `audit.audit_logs` (`[P]`), V26 `wallet_outbox` CDC publication on `shared.outbox_events`, V27 `session_started_at` on `identity.refresh_tokens`, and a dedicated separate-database group for `notification-postgres` (`notifications`, `mock_emails`, `processed_events`).
+- Added [infrastructure.svg](docs/architecture/infrastructure.svg) detailing the Docker Compose topology across core + `--profile app`, optional overlays (`cdc`, `kafka-cluster`, `replica`, `pitr`, `backup`), and `--profile observability` + `docker-compose.monitoring.yml` exporters.
+- Embedded and linked both diagrams in [README.en.md](README.en.md) and [README.th.md](README.th.md). No application code or migrations were changed.
 
 ## Bilingual documentation (2026-12-24)
 

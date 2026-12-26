@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1420" viewBox="0 0 1600 1420" role="img" aria-labelledby="title desc">
+<title id="title">Digital Wallet • Docker Compose infrastructure, overlays and observability</title>
+<desc id="desc">Detailed Docker Compose topology for Digital Wallet showing the default data services and app profile (nginx frontend, scalable backend and notification services, two PostgreSQL 18 databases, Kafka KRaft, Redis), four optional Compose overlays (Debezium CDC, 3-broker Kafka cluster, PostgreSQL streaming replica, PITR and scheduled backups), and the observability profile with Prometheus, Alertmanager, Loki, Alloy, Jaeger, Grafana and monitoring exporters.</desc>
+<defs>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#1957b4"/></marker>
+  <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#007363"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b45309"/></marker>
+</defs>
+<style>
+  text{font-family:Arial,sans-serif;fill:#122b48;font-size:17px}
+  .key{font-size:16px;letter-spacing:1.8px;font-weight:bold;fill:#1957b4}
+  .name{font-size:21px;font-weight:bold;fill:#102841}
+  .mono{font-family:Consolas,monospace;font-size:15px;fill:#35506d}
+  .sub{font-size:15px;fill:#3e546d}
+  .lbl{font-size:14px;font-weight:bold;fill:#1957b4}
+  .lbl-teal{font-size:14px;font-weight:bold;fill:#007363}
+  .box{fill:white;stroke:#c5d5e8;stroke-width:1.8}
+  .call{fill:none;stroke:#1957b4;stroke-width:2.6;marker-end:url(#arr-blue)}
+  .async{fill:none;stroke:#007363;stroke-width:2.6;stroke-dasharray:7 5;marker-end:url(#arr-teal)}
+  .alert{fill:none;stroke:#b45309;stroke-width:2.6;marker-end:url(#arr-amber)}
+</style>
+
+<!-- Canvas & Header -->
+<rect width="1600" height="1420" rx="22" fill="#f2f6fb"/>
+<rect width="1600" height="136" rx="20" fill="#102841"/>
+<text x="34" y="38" class="key" style="fill:#72e2cd">DIGITAL WALLET   /   DOCKER COMPOSE INFRASTRUCTURE</text>
+<text x="32" y="84" style="fill:white;font-size:38px;font-weight:bold">Runtime topology, optional overlays and observability</text>
+<text x="34" y="116" style="fill:#dce9fb;font-size:17px">Core services + --profile app   ·   CDC, Kafka cluster, PostgreSQL replica, PITR &amp; backup overlays   ·   --profile observability + monitoring exporters</text>
+
+<!-- ==================== TIER 1: CORE + APP PROFILE ==================== -->
+<rect x="30" y="156" width="1540" height="454" rx="16" fill="#eaf1fb" stroke="#9fbde4" stroke-width="2"/>
+<text x="52" y="190" class="key">DEFAULT DATA SERVICES + --profile app   (docker-compose.yml)</text>
+
+<!-- Column 1: Browser & Frontend (nginx) -->
+<rect class="box" x="52" y="214" width="256" height="92" rx="12"/>
+<text x="70" y="246" class="name">Browser / Client</text>
+<text x="70" y="272" class="mono">http://localhost:8088</text>
+<text x="70" y="294" class="sub">REST + JWT + SSE stream</text>
+
+<path class="call" d="M180 306V344"/>
+
+<rect class="box" x="52" y="346" width="256" height="240" rx="12"/>
+<text x="70" y="378" class="name">frontend (nginx)</text>
+<text x="70" y="404" class="mono">port 8088 → :8080</text>
+<text x="70" y="434" class="sub">• Serves Angular 22 SPA</text>
+<text x="70" y="458" class="sub">  (/en/ and /th/ builds)</text>
+<text x="70" y="486" class="sub">• Reverse proxies /api/*</text>
+<text x="70" y="510" class="sub">  to backend:8080</text>
+<text x="70" y="538" class="sub">• Unbuffered SSE proxy</text>
+<text x="70" y="562" class="sub">  to notification:8090</text>
+<text x="70" y="581" class="mono" style="font-size:13px;fill:#007363">/telemetry/faro → alloy:12347</text>
+
+<!-- Column 2: Spring Boot Applications -->
+<rect x="384" y="214" width="356" height="172" rx="12" fill="#dceafe" stroke="#1957b4" stroke-width="2"/>
+<text x="404" y="246" class="name" style="fill:#102841">backend</text>
+<text x="722" y="244" text-anchor="end" class="mono" style="fill:#1957b4">expose :8080</text>
+<text x="404" y="272" class="mono">Spring Boot 4.2 · Java 21 · replicas: N</text>
+<text x="404" y="302" class="sub">• 12-module monolith (JdbcClient, no JPA)</text>
+<text x="404" y="326" class="sub">• Advisory-lock outbox publisher (or CDC)</text>
+<text x="404" y="350" class="sub">• /.well-known/jwks.json · /actuator/prometheus</text>
+<text x="404" y="374" class="sub">• Graceful shutdown (40s) for rolling updates</text>
+
+<rect x="384" y="416" width="356" height="170" rx="12" fill="#d8f3ec" stroke="#007363" stroke-width="2"/>
+<text x="404" y="448" class="name" style="fill:#102841">notification</text>
+<text x="722" y="446" text-anchor="end" class="mono" style="fill:#007363">expose :8090</text>
+<text x="404" y="474" class="mono">Spring Boot 4.2 · Java 21 · replicas: 1–3</text>
+<text x="404" y="504" class="sub">• Inbox, live SSE push &amp; mock mailbox</text>
+<text x="404" y="528" class="sub">• Consumes Kafka events (3 partitions)</text>
+<text x="404" y="552" class="sub">• Decrypts wallet.email.requested</text>
+<text x="404" y="576" class="sub">• Verifies JWT via backend JWKS public key</text>
+
+<!-- Arrows: Frontend -> Backend / Notification & JWKS -->
+<path class="call" d="M308 426H346V296H382"/>
+<text x="346" y="286" text-anchor="middle" class="lbl">/api/*</text>
+<path class="call" d="M308 502H382"/>
+<text x="345" y="492" text-anchor="middle" class="lbl">SSE</text>
+<path class="async" d="M562 416V388"/>
+<text x="612" y="407" text-anchor="middle" class="lbl-teal">GET JWKS</text>
+
+<!-- Column 3: Data & Messaging (2x2 grid) -->
+<rect class="box" x="826" y="214" width="352" height="172" rx="12"/>
+<text x="844" y="246" class="name">postgres (wallet DB)</text>
+<text x="1160" y="244" text-anchor="end" class="mono">:5439→:5432</text>
+<text x="844" y="272" class="mono">postgres:18-alpine · vol: postgres_data</text>
+<text x="844" y="302" class="sub">• 10 module schemas + public (Flyway V1–V27)</text>
+<text x="844" y="326" class="sub">• Monthly partitions: ledger &amp; audit (V25)</text>
+<text x="844" y="350" class="sub">• Outbox table + wallet_outbox pub (V26)</text>
+<text x="844" y="374" class="sub">• Row locks: FOR NO KEY UPDATE</text>
+
+<rect class="box" x="1198" y="214" width="350" height="172" rx="12"/>
+<text x="1216" y="246" class="name">redis</text>
+<text x="1530" y="244" text-anchor="end" class="mono">:6379</text>
+<text x="1216" y="272" class="mono">redis:8-alpine</text>
+<text x="1216" y="302" class="sub">• Distributed token-bucket rate limits</text>
+<text x="1216" y="326" class="sub">• Closed-month report cache (cache-aside)</text>
+<text x="1216" y="350" class="sub">• Pub/Sub fan-out for multi-replica SSE</text>
+<text x="1216" y="374" class="sub">• Circuit breaker + local/DB fallback</text>
+
+<rect class="box" x="826" y="416" width="352" height="170" rx="12"/>
+<text x="844" y="448" class="name">notification-postgres</text>
+<text x="1160" y="446" text-anchor="end" class="mono">:5441→:5432</text>
+<text x="844" y="474" class="mono">postgres:18-alpine · own volume</text>
+<text x="844" y="504" class="sub">• Dedicated DB per service (Flyway V1)</text>
+<text x="844" y="528" class="sub">• notification.notifications &amp; mock_emails</text>
+<text x="844" y="552" class="sub">• notification.processed_events dedupe</text>
+<text x="844" y="576" class="sub">• Independent lifecycle from wallet DB</text>
+
+<rect class="box" x="1198" y="416" width="350" height="170" rx="12"/>
+<text x="1216" y="448" class="name">kafka (KRaft)</text>
+<text x="1530" y="446" text-anchor="end" class="mono">:9092 / :29092</text>
+<text x="1216" y="474" class="mono">apache/kafka:3.9.0 · 3 partitions</text>
+<text x="1216" y="504" class="sub">• wallet.transfer.completed / reversed</text>
+<text x="1216" y="528" class="sub">• wallet.notification.requested</text>
+<text x="1216" y="552" class="sub">• wallet.email.requested (encrypted)</text>
+<text x="1216" y="576" class="sub">• Retries + .DLT dead-letter topics</text>
+
+<!-- Arrows: Apps <-> Data & Messaging -->
+<path class="call" d="M740 278H824"/>
+<text x="782" y="269" text-anchor="middle" class="lbl">JDBC</text>
+<path class="call" d="M740 502H824"/>
+<text x="782" y="493" text-anchor="middle" class="lbl">JDBC</text>
+<!-- Backend -> Redis (top rail) -->
+<path class="call" d="M680 214V198H1373V212"/>
+<text x="1030" y="192" text-anchor="middle" class="lbl">Rate limits + report cache (Redis)</text>
+<!-- Backend <-> Kafka & Notification <-> Kafka/Redis (center rail at y=401) -->
+<path class="async" d="M740 354H786V401H1330V414"/>
+<path class="async" d="M1373 416V401H786V444H742"/>
+<text x="1188" y="396" text-anchor="middle" class="lbl-teal">Kafka events (publish &amp; consume)</text>
+<path class="async" d="M1373 386V401H1480V401" style="marker-end:none;stroke:none"/>
+<!-- Notification <-> Redis note line -->
+<path class="async" d="M740 564H784V598H1560V300H1550"/>
+<text x="1188" y="594" text-anchor="middle" class="lbl-teal">Redis Pub/Sub + rate limits</text>
+
+<!-- ==================== TIER 2: OPTIONAL COMPOSE OVERLAYS ==================== -->
+<rect x="30" y="636" width="1540" height="308" rx="16" fill="#f6f8fc" stroke="#8ea3be" stroke-width="2" stroke-dasharray="10 6"/>
+<text x="52" y="670" class="key" style="fill:#455c76">OPTIONAL COMPOSE OVERLAYS   (-f docker-compose.yml -f docker-compose.&lt;overlay&gt;.yml)</text>
+
+<!-- Overlay 1: CDC -->
+<rect class="box" x="52" y="692" width="358" height="232" rx="12" style="stroke:#007363"/>
+<text x="70" y="722" class="name" style="fill:#007363">1. CDC Outbox</text>
+<text x="70" y="746" class="mono">docker-compose.cdc.yml</text>
+<text x="70" y="776" class="sub">• postgres: wal_level=logical</text>
+<text x="70" y="800" class="sub">• cdc-slot &amp; cdc-grant init containers</text>
+<text x="70" y="824" class="sub">• connect: Debezium 3.4 (:8083 internal)</text>
+<text x="70" y="848" class="sub">• cdc-connector: wallet_outbox → Kafka</text>
+<text x="70" y="872" class="sub">• backend: OUTBOX_PUBLISHER=cdc</text>
+<text x="70" y="902" class="mono" style="fill:#b45309">Note: not combined with pitr / replica</text>
+
+<!-- Overlay 2: Kafka Cluster -->
+<rect class="box" x="432" y="692" width="358" height="232" rx="12" style="stroke:#1957b4"/>
+<text x="450" y="722" class="name" style="fill:#1957b4">2. Kafka 3-Broker Cluster</text>
+<text x="450" y="746" class="mono">docker-compose.kafka-cluster.yml</text>
+<text x="450" y="776" class="sub">• kafka + kafka-2 + kafka-3 (KRaft)</text>
+<text x="450" y="800" class="sub">• 3-node controller quorum (:9093)</text>
+<text x="450" y="824" class="sub">• replication_factor=3, min ISR=2</text>
+<text x="450" y="848" class="sub">• Survives 1 broker outage seamlessly</text>
+<text x="450" y="872" class="sub">• Internal Docker network only (:29092)</text>
+<text x="450" y="902" class="mono" style="fill:#35506d">Updates bootstrap servers on both apps</text>
+
+<!-- Overlay 3: PostgreSQL Replica -->
+<rect class="box" x="812" y="692" width="358" height="232" rx="12" style="stroke:#a34d09"/>
+<text x="830" y="722" class="name" style="fill:#a34d09">3. PostgreSQL Replica</text>
+<text x="830" y="746" class="mono">docker-compose.replica.yml</text>
+<text x="830" y="776" class="sub">• postgres → postgres-replica (WAL)</text>
+<text x="830" y="800" class="sub">• replication-role init container</text>
+<text x="830" y="824" class="sub">• backend: targetServerType=primary</text>
+<text x="830" y="848" class="sub">• Adds postgres-replica-exporter</text>
+<text x="830" y="872" class="sub">• Manual failover &amp; rejoin drills:</text>
+<text x="830" y="902" class="mono" style="fill:#35506d">scripts/postgres-replica.ps1</text>
+
+<!-- Overlay 4: PITR & Backup -->
+<rect class="box" x="1192" y="692" width="356" height="232" rx="12" style="stroke:#763d9f"/>
+<text x="1210" y="722" class="name" style="fill:#763d9f">4. PITR &amp; Backups</text>
+<text x="1210" y="746" class="mono">.pitr.yml  +  .backup.yml</text>
+<text x="1210" y="776" class="sub">• pitr: archive_mode=on, timeout=60s</text>
+<text x="1210" y="800" class="sub">• Volume pitr_archive (/wal, /base)</text>
+<text x="1210" y="824" class="sub">• backup: pg_dump both DBs (6h, keep 14)</text>
+<text x="1210" y="848" class="sub">• backup-metrics: nginx exporter</text>
+<text x="1210" y="872" class="sub">• Verified restore &amp; PITR drills:</text>
+<text x="1210" y="902" class="mono" style="fill:#35506d">pitr-restore.ps1 · restore-db.ps1</text>
+
+<!-- ==================== TIER 3: OBSERVABILITY & MONITORING ==================== -->
+<rect x="30" y="970" width="1540" height="394" rx="16" fill="#e8f6f2" stroke="#7cc4b4" stroke-width="2"/>
+<text x="52" y="1004" class="key" style="fill:#007363">OBSERVABILITY STACK   (--profile observability  +  -f docker-compose.monitoring.yml)</text>
+
+<!-- Column 1: Sources & Collectors -->
+<rect class="box" x="52" y="1026" width="468" height="122" rx="12"/>
+<text x="70" y="1056" class="name">Metrics Sources &amp; Exporters</text>
+<text x="70" y="1082" class="sub">• App Actuator: backend:8080, notification:8090</text>
+<text x="70" y="1106" class="sub">• monitoring.yml: postgres-exporter (×2), kafka-exporter,</text>
+<text x="70" y="1130" class="sub">  redis-exporter, postgres-replica-exporter, backup-metrics</text>
+
+<rect class="box" x="52" y="1166" width="468" height="84" rx="12"/>
+<text x="70" y="1196" class="name">Grafana Alloy</text>
+<text x="502" y="1194" text-anchor="end" class="mono">v1.11.3 · :12347</text>
+<text x="70" y="1222" class="sub">• Container ECS logs + Faro RUM (Web Vitals &amp; errors)</text>
+
+<rect class="box" x="52" y="1266" width="468" height="78" rx="12"/>
+<text x="70" y="1296" class="name">Spring Boot OTLP Export</text>
+<text x="502" y="1294" text-anchor="end" class="mono">HTTP :4318</text>
+<text x="70" y="1322" class="sub">• Distributed spans across HTTP, outbox &amp; Kafka</text>
+
+<!-- Column 2: Storage Backends -->
+<rect class="box" x="606" y="1026" width="372" height="122" rx="12"/>
+<text x="624" y="1056" class="name">Prometheus</text>
+<text x="960" y="1054" text-anchor="end" class="mono">:9091→:9090</text>
+<text x="624" y="1082" class="mono">v3.2.1 · 35d TSDB retention</text>
+<text x="624" y="1108" class="sub">• Scrapes targets &amp; evaluates alerts.yml</text>
+<text x="624" y="1132" class="sub">• Multi-window SLO burn-rate rules</text>
+
+<rect class="box" x="606" y="1166" width="372" height="84" rx="12"/>
+<text x="624" y="1196" class="name">Loki</text>
+<text x="960" y="1194" text-anchor="end" class="mono">:3100 internal</text>
+<text x="624" y="1222" class="sub">• grafana/loki:3.5.8 · LogQL &amp; trace IDs</text>
+
+<rect class="box" x="606" y="1266" width="372" height="78" rx="12"/>
+<text x="624" y="1296" class="name">Jaeger</text>
+<text x="960" y="1294" text-anchor="end" class="mono">:16686 / :4318</text>
+<text x="624" y="1322" class="sub">• jaegertracing/jaeger:2.20.0 · Trace UI</text>
+
+<!-- Column 3: Alerting & Grafana -->
+<rect x="1064" y="1026" width="484" height="122" rx="12" fill="#fff7ed" stroke="#d97706" stroke-width="2"/>
+<text x="1082" y="1056" class="name" style="fill:#9a3412">Alertmanager → alert-inbox</text>
+<text x="1530" y="1054" text-anchor="end" class="mono" style="fill:#9a3412">:9093 → :9099</text>
+<text x="1082" y="1082" class="mono" style="fill:#9a3412">v0.28.1 + node:24-alpine webhook sink</text>
+<text x="1082" y="1108" class="sub">• Severity routing, inhibition &amp; silences</text>
+<text x="1082" y="1132" class="sub">• 41 alerts mapped to docs/observability/runbook.md</text>
+
+<rect x="1064" y="1166" width="484" height="178" rx="12" fill="#d8f3ec" stroke="#007363" stroke-width="2"/>
+<text x="1082" y="1200" class="name" style="fill:#007363">Grafana</text>
+<text x="1530" y="1198" text-anchor="end" class="mono" style="fill:#007363">:3006→:3000</text>
+<text x="1082" y="1226" class="mono" style="fill:#007363">grafana:11.5.2 · auto-provisioned</text>
+<text x="1082" y="1256" class="sub">• Unified Explore: Prometheus, Loki, Jaeger &amp; ClickHouse</text>
+<text x="1082" y="1282" class="sub">• 8 dashboards (payments, DB, Kafka, SLO, RUM, OLAP)</text>
+<text x="1082" y="1308" class="sub">• Analytics overlay: ClickHouse (:8123) ← Kafka Engine</text>
+
+<!-- Observability Arrows -->
+<path class="call" d="M520 1087H604"/>
+<text x="562" y="1078" text-anchor="middle" class="lbl">scrape</text>
+<path class="call" d="M520 1208H604"/>
+<text x="562" y="1199" text-anchor="middle" class="lbl">push</text>
+<path class="call" d="M520 1305H604"/>
+<text x="562" y="1296" text-anchor="middle" class="lbl">OTLP</text>
+
+<path class="alert" d="M978 1087H1062"/>
+<text x="1020" y="1078" text-anchor="middle" class="lbl" style="fill:#b45309">alerts</text>
+
+<path class="async" d="M978 1128H1020V1198H1062"/>
+<path class="async" d="M978 1226H1062"/>
+<path class="async" d="M978 1305H1062"/>
+<text x="1020" y="1256" text-anchor="middle" class="lbl-teal">query</text>
+
+<!-- Footer -->
+<text x="34" y="1398" class="sub">Host → container ports are shown where mapped. backend (:8080), notification (:8090), connect (:8083) and loki (:3100) stay internal to the Docker network.</text>
+</svg>
