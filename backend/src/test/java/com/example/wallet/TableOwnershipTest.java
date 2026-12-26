@@ -31,7 +31,7 @@ class TableOwnershipTest {
     /** Each module and the tables it owns, in the schema with the module's name. Add new tables here. */
     static final Map<String, Set<String>> OWNED_TABLES = Map.ofEntries(
             entry("shared", Set.of("outbox_events", "processed_events")),
-            entry("audit", Set.of("audit_logs")),
+            entry("audit", Set.of("audit_logs", "audit_archives")),
             entry("ledger", Set.of("wallets", "ledger_entries")),
             entry(
                     "identity",

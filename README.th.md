@@ -239,7 +239,7 @@ digital-wallet/
 
 ### โครงสร้าง Infrastructure และ Docker Compose
 
-[เปิดแผนภาพ Infrastructure ขนาดเต็ม](docs/architecture/infrastructure.svg) เพื่อดูโครงสร้างคอนเทนเนอร์ทั้งหมดตั้งแต่ชุดเริ่มต้น (`--profile app`), overlay เสริม (`docker-compose.cdc.yml`, `docker-compose.kafka-cluster.yml`, `docker-compose.replica.yml`, `docker-compose.pitr.yml`, `docker-compose.backup.yml`, `docker-compose.analytics.yml`) ไปจนถึงชุด Observability (`--profile observability` + `docker-compose.monitoring.yml`) โดย Frontend RUM (Core Web Vitals, page views และ browser errors) ส่งผ่าน nginx `/telemetry/faro` เข้า Alloy `faro.receiver` → Loki → Grafana และชุด ClickHouse OLAP (`docker-compose.analytics.yml`) อ่าน event จาก Kafka โดยตรงเข้า Grafana โดยไม่เพิ่มเครื่องมือซ้ำซ้อน
+[เปิดแผนภาพ Infrastructure ขนาดเต็ม](docs/architecture/infrastructure.svg) เพื่อดูโครงสร้างคอนเทนเนอร์ทั้งหมดตั้งแต่ชุดเริ่มต้น (`--profile app`), overlay เสริม (`docker-compose.cdc.yml`, `docker-compose.kafka-cluster.yml`, `docker-compose.replica.yml`, `docker-compose.pitr.yml`, `docker-compose.backup.yml`, `docker-compose.analytics.yml`, `docker-compose.archive.yml`) ไปจนถึงชุด Observability (`--profile observability` + `docker-compose.monitoring.yml`) โดย Frontend RUM (Core Web Vitals, page views และ browser errors) ส่งผ่าน nginx `/telemetry/faro` เข้า Alloy `faro.receiver` → Loki → Grafana และชุด ClickHouse OLAP (`docker-compose.analytics.yml`) อ่าน event จาก Kafka โดยตรงเข้า Grafana โดยไม่เพิ่มเครื่องมือซ้ำซ้อน
 
 [![แผนภาพโครงสร้าง Infrastructure ของ Docker Compose ครอบคลุมบริการหลัก CDC Kafka cluster PostgreSQL replica PITR backup และ Observability](docs/architecture/infrastructure.svg)](docs/architecture/infrastructure.svg)
 
@@ -558,6 +558,8 @@ Backend ใช้ Redis นับโควตาคำขอร่วมกั�
 | `GET /api/v1/admin/wallets` | `ADMIN` | `200`, `403` — `?email=&status=&page=&size=` |
 | `PATCH /api/v1/admin/wallets/{id}/status` | `ADMIN` | `200`, `400`, `403`, `404` — `{ "status": "FROZEN", "reason": "..." }` |
 | `GET /api/v1/admin/audit-logs` | `ADMIN` | `200`, `403` — `?action=&entityId=&from=&to=&page=&size=` |
+| `GET /api/v1/admin/audit-archives` | `ADMIN` | `200` — เดือนที่ย้ายไป object storage แล้ว |
+| `GET /api/v1/admin/audit-archives/{month}` | `ADMIN` | `200`, `404`, `503` — ตรวจและอ่านหนึ่งเดือน, `?entityId=&limit=` |
 | `PUT /api/v1/admin/wallets/{id}/daily-limit` | `ADMIN` | `200` — `{ "dailyLimit": 20000.00 \| null, "reason": "..." }` |
 | `POST /api/v1/admin/transfers/{id}/reversal` | `ADMIN` + `Idempotency-Key` | `201`, `409`, `422` — รายการบัญชีชดเชย; ครั้งเดียวต่อการโอน |
 | `POST /api/v1/admin/reconciliation` | `ADMIN` | `200` — ยอดเงินในกระเป๋าดิจิทัลเทียบกับบัญชีคู่และกฎ invariants (`invariants[]`, `totalWalletBalance`, `totalTopups`) |
@@ -720,6 +722,7 @@ docker compose --profile observability up -d   # Prometheus :9091, Alertmanager 
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | งบประมาณ login/register ต่อ IP (E2E stacks เพิ่มขึ้น) |
 | `RATE_LIMIT_REFRESH_PER_MINUTE` | `60` | การต่ออายุ session ต่อ IP; ทุกครั้งโหลดหน้าเว็บต้องการหนึ่งครั้ง |
 | `SESSION_MAX_SECONDS` | `43200` | หลังจากเวลานี้ผู้ใช้ต้องลงชื่อเข้าใช้อีกครั้งไม่ว่าจะ active อยู่หรือไม่ |
+| `AUDIT_ARCHIVE_KEEP_MONTHS`, `AUDIT_ARCHIVE_RETENTION`, `AUDIT_ARCHIVE_CRON` | `12`, `P5Y`, `0 30 4 * * *` | ใช้กับ `docker-compose.archive.yml`: จำนวนเดือนของ audit log ที่อยู่ใน PostgreSQL ต่อ, ระยะเวลาที่ห้ามลบไฟล์ และเวลาที่ job ทำงาน |
 | `PUBLIC_URL` | `http://localhost:8088` | ที่อยู่ของเว็บที่ใช้ในลิงก์ของอีเมล |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server ที่ notification service ใช้ส่งอีเมลจริง |
 | `MAILPIT_PORT` | `8025` | Compose: หน้าอ่านอีเมลเหล่านั้น http://localhost:8025 |

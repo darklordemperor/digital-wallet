@@ -121,6 +121,80 @@
         },
         "type" : "object"
       },
+      "ArchiveContent" : {
+        "properties" : {
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ArchiveEntry"
+            },
+            "type" : "array"
+          },
+          "intact" : {
+            "type" : "boolean"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "rowsChecked" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ArchiveEntry" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actorUserId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "entityId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "entityType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "metadata" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ArchiveMonth" : {
+        "properties" : {
+          "archivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sizeBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "AuditChainVerification" : {
         "properties" : {
           "brokenAtSeq" : {
@@ -818,7 +892,7 @@
         "properties" : {
           "code" : {
             "description" : "Machine-readable error code; branch on this, not on detail",
-            "enum" : [ "VALIDATION_ERROR", "MISSING_HEADER", "MISSING_PARAMETER", "UNAUTHORIZED", "INVALID_CREDENTIALS", "INVALID_REFRESH_TOKEN", "SESSION_NOT_FOUND", "INVALID_MFA_CHALLENGE", "FORBIDDEN", "MFA_REQUIRED", "MFA_INVALID", "INVALID_MFA_CODE", "OTP_REQUIRED", "OTP_INVALID", "OTP_EXPIRED", "NOT_FOUND", "USER_NOT_FOUND", "WALLET_NOT_FOUND", "STATEMENT_NOT_FOUND", "RECIPIENT_NOT_FOUND", "TRANSFER_NOT_FOUND", "ALIAS_NOT_FOUND", "SAVED_RECIPIENT_NOT_FOUND", "FAVORITE_NOT_FOUND", "SCHEDULED_TRANSFER_NOT_FOUND", "CARD_NOT_FOUND", "TOPUP_INTENT_NOT_FOUND", "WEBHOOK_NOT_FOUND", "RISK_ALERT_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "CONFLICT", "EMAIL_ALREADY_EXISTS", "IDEMPOTENCY_KEY_CONFLICT", "ALIAS_ALREADY_LINKED", "TRANSFER_ALREADY_REVERSED", "INSUFFICIENT_BALANCE", "SELF_TRANSFER_NOT_ALLOWED", "WALLET_FROZEN", "DAILY_LIMIT_EXCEEDED", "INVALID_RECIPIENT", "CURRENT_PASSWORD_INCORRECT", "EMAIL_LINK_INVALID", "PASSWORD_UNCHANGED", "MFA_ALREADY_ENABLED", "MFA_NOT_ENABLED", "MFA_SETUP_REQUIRED", "ALIAS_LIMIT_REACHED", "SAVED_RECIPIENT_LIMIT_REACHED", "FAVORITE_LIMIT_REACHED", "SCHEDULE_LIMIT_REACHED", "SCHEDULE_INVALID_STATE", "SCHEDULE_NOT_CANCELLABLE", "SCHEDULE_EXPIRED", "REVERSAL_INSUFFICIENT_BALANCE", "ACCOUNT_LOCKED", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE", "DATABASE_BUSY" ],
+            "enum" : [ "VALIDATION_ERROR", "MISSING_HEADER", "MISSING_PARAMETER", "UNAUTHORIZED", "INVALID_CREDENTIALS", "INVALID_REFRESH_TOKEN", "SESSION_NOT_FOUND", "INVALID_MFA_CHALLENGE", "FORBIDDEN", "MFA_REQUIRED", "MFA_INVALID", "INVALID_MFA_CODE", "OTP_REQUIRED", "OTP_INVALID", "OTP_EXPIRED", "NOT_FOUND", "USER_NOT_FOUND", "WALLET_NOT_FOUND", "STATEMENT_NOT_FOUND", "RECIPIENT_NOT_FOUND", "TRANSFER_NOT_FOUND", "ALIAS_NOT_FOUND", "SAVED_RECIPIENT_NOT_FOUND", "FAVORITE_NOT_FOUND", "SCHEDULED_TRANSFER_NOT_FOUND", "CARD_NOT_FOUND", "TOPUP_INTENT_NOT_FOUND", "WEBHOOK_NOT_FOUND", "ARCHIVE_NOT_FOUND", "RISK_ALERT_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "CONFLICT", "EMAIL_ALREADY_EXISTS", "IDEMPOTENCY_KEY_CONFLICT", "ALIAS_ALREADY_LINKED", "TRANSFER_ALREADY_REVERSED", "INSUFFICIENT_BALANCE", "SELF_TRANSFER_NOT_ALLOWED", "WALLET_FROZEN", "DAILY_LIMIT_EXCEEDED", "INVALID_RECIPIENT", "CURRENT_PASSWORD_INCORRECT", "EMAIL_LINK_INVALID", "PASSWORD_UNCHANGED", "MFA_ALREADY_ENABLED", "MFA_NOT_ENABLED", "MFA_SETUP_REQUIRED", "ALIAS_LIMIT_REACHED", "SAVED_RECIPIENT_LIMIT_REACHED", "FAVORITE_LIMIT_REACHED", "SCHEDULE_LIMIT_REACHED", "SCHEDULE_INVALID_STATE", "SCHEDULE_NOT_CANCELLABLE", "SCHEDULE_EXPIRED", "REVERSAL_INSUFFICIENT_BALANCE", "ACCOUNT_LOCKED", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE", "DATABASE_BUSY" ],
             "example" : "VALIDATION_ERROR",
             "type" : "string"
           },
@@ -1765,6 +1839,205 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/admin/audit-archives" : {
+      "get" : {
+        "operationId" : "listAuditArchives",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ArchiveMonth"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "Months of the audit log that were moved to object storage",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/audit-archives/{month}" : {
+      "get" : {
+        "description" : "Checks the whole file and every row's hash first. If anything was changed, intact is false.",
+        "operationId" : "readAuditArchive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "entityId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 100,
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ArchiveContent"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Resource not found"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "Read an archived month (yyyy-MM), newest rows first",
+        "tags" : [ "Admin" ]
+      }
+    },
     "/api/v1/admin/audit-chain/verify" : {
       "post" : {
         "description" : "Walks every sealed row in one snapshot and reports the first broken link, if any.",

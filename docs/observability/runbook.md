@@ -34,7 +34,8 @@ The check has not finished for an hour, so nobody knows whether the balances are
 
 ### AuditChainBroken
 A sealed audit row was changed or deleted, or `AUDIT_CHAIN_KEY` / `TOTP_ENCRYPTION_KEY` changed. First rule out the key.
-Otherwise keep the database as evidence: take a backup before anything else.
+Otherwise keep the database as evidence: take a backup before anything else. `ARCHIVE_SEAL_MISMATCH` means that an entry
+of `audit.audit_archives` was changed; the archived file itself has the rows and its SHA-256 as the name.
 
 ### AuditChainSealingStalled
 New audit rows are not protected yet. Look for errors of `AuditChainJob`.

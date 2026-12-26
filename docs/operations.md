@@ -81,6 +81,38 @@ counts the rows instead.
 `V25` copies both tables while they are locked. That is fine here. A large table is attached as one old partition
 instead.
 
+## Old audit months in object storage
+
+`docker-compose.archive.yml` adds a storage server with the S3 API. Every night `AuditArchiveJob` takes each month older
+than `AUDIT_ARCHIVE_KEEP_MONTHS` (12) out of `audit.audit_logs`:
+
+1. Check every row's hash and write the rows to a compressed file, one JSON object per line.
+2. Upload it under its own SHA-256 as the name, with object lock: nobody can delete it for `AUDIT_ARCHIVE_RETENTION`
+   (5 years), not even with our access key.
+3. Download it again and check it like a stranger's file.
+4. In one transaction: detach the partition, compare the number of rows, record the month in `audit.audit_archives`,
+   drop the partition.
+
+A crash before step 4 loses nothing; the next run starts again. `DETACH` needs the table for itself for a moment, so it
+gives up after 200 ms instead of making transfers wait. Dropping a partition returns the space at once; `DELETE` would
+leave it to autovacuum, and the trigger forbids it for sealed rows anyway.
+
+```bash
+GET /api/v1/admin/audit-archives                        # which months
+GET /api/v1/admin/audit-archives/2025-11?entityId=...   # reads and checks the whole file, then filters
+```
+
+- Reading is slower: the file has no index, so one row costs as much as all. 40,000 rows took 3 seconds the first time.
+  Tools like Parquet with Athena or DuckDB read only the columns they need.
+- The hash chain continues over the gap. The entry in `audit_archives` has the last hash of the month and is signed with
+  the key of the chain, so deleted rows cannot be passed off as archived (`ARCHIVE_SEAL_MISMATCH`). The hourly
+  verification does not read the files. Reading one does.
+- The storage is one container on the same disk here. A real one is in another place, or is copied there.
+- `ledger_entries` stays in the database: the history and the balance check of every wallet read all of it. To move old
+  entries, each wallet first needs an opening balance per month.
+- Backups: a restore from before the move brings the partition back, and the next run moves it
+  again under the same name. The files are not part of `docker-compose.backup.yml`.
+
 ## Debezium instead of the outbox publisher
 
 ```powershell

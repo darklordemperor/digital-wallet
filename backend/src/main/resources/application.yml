@@ -195,6 +195,19 @@ wallet:
     # Key of the lookup hashes. Blank = the first encryption key. Once set, never change it: numbers would no longer
     # be found, and two people could register the same one.
     index-key: ${PII_INDEX_KEY:}
+  audit-archive:
+    # Moves old months of the audit log to object storage: docker-compose.archive.yml.
+    enabled: ${AUDIT_ARCHIVE_ENABLED:false}
+    # Whole months that stay in the database besides the current one.
+    keep-months: ${AUDIT_ARCHIVE_KEEP_MONTHS:12}
+    # For so long nobody can delete an archive.
+    retention: ${AUDIT_ARCHIVE_RETENTION:P5Y}
+    cron: ${AUDIT_ARCHIVE_CRON:0 30 4 * * *}
+    s3:
+      endpoint: ${AUDIT_ARCHIVE_S3_ENDPOINT:http://localhost:7070}
+      bucket: ${AUDIT_ARCHIVE_S3_BUCKET:wallet-archive}
+      access-key: ${AUDIT_ARCHIVE_S3_ACCESS_KEY:}
+      secret-key: ${AUDIT_ARCHIVE_S3_SECRET_KEY:}
   partitions:
     # Looks for missing partitions of the coming three months.
     delay: PT12H

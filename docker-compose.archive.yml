@@ -1,0 +1,55 @@
+# Object storage (S3 API) for old months of the audit log.
+#   docker compose -f docker-compose.yml -f docker-compose.archive.yml --profile app up -d --build
+# A month that is older than AUDIT_ARCHIVE_KEEP_MONTHS leaves PostgreSQL every night at 04:30 UTC. See
+# "Old audit months in object storage" in docs/operations.md.
+# Versity Gateway, because the community images of MinIO are no longer published. It keeps the objects as plain files.
+services:
+  object-storage:
+    image: versity/versitygw:v1.12.0
+    environment: &storage-key
+      ROOT_ACCESS_KEY: ${AUDIT_ARCHIVE_S3_ACCESS_KEY:-wallet}
+      ROOT_SECRET_KEY: ${AUDIT_ARCHIVE_S3_SECRET_KEY:-wallet-archive-local}
+    # Object lock needs versions: a new upload under the same name never replaces the old one.
+    entrypoint:
+      - sh
+      - -c
+      - mkdir -p /data/buckets /data/versions && exec versitygw --port :7070 --health /health posix --versioning-dir
+        /data/versions /data/buckets
+    volumes:
+      - object_storage_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  # Object lock can only be switched on when a bucket is created.
+  object-storage-bucket:
+    image: curlimages/curl:8.17.0
+    depends_on:
+      object-storage:
+        condition: service_healthy
+    environment: *storage-key
+    entrypoint:
+      - sh
+      - -c
+      - |
+        s3() { curl -s -o /dev/null -w '%{http_code}' --aws-sigv4 aws:amz:us-east-1:s3 \
+          --user "$$ROOT_ACCESS_KEY:$$ROOT_SECRET_KEY" "$$@" http://object-storage:7070/wallet-archive; }
+        [ "$$(s3 -I)" = 200 ] || [ "$$(s3 -X PUT -H 'x-amz-bucket-object-lock-enabled: true')" = 200 ]
+
+  backend:
+    depends_on:
+      object-storage-bucket:
+        condition: service_completed_successfully
+    environment:
+      AUDIT_ARCHIVE_ENABLED: "true"
+      AUDIT_ARCHIVE_KEEP_MONTHS: ${AUDIT_ARCHIVE_KEEP_MONTHS:-12}
+      AUDIT_ARCHIVE_RETENTION: ${AUDIT_ARCHIVE_RETENTION:-P5Y}
+      AUDIT_ARCHIVE_CRON: ${AUDIT_ARCHIVE_CRON:-0 30 4 * * *}
+      AUDIT_ARCHIVE_S3_ENDPOINT: http://object-storage:7070
+      AUDIT_ARCHIVE_S3_ACCESS_KEY: ${AUDIT_ARCHIVE_S3_ACCESS_KEY:-wallet}
+      AUDIT_ARCHIVE_S3_SECRET_KEY: ${AUDIT_ARCHIVE_S3_SECRET_KEY:-wallet-archive-local}
+
+volumes:
+  object_storage_data:

@@ -18,11 +18,11 @@ public class JdbcAuditChainRepository implements AuditChainRepository {
     /** Arbitrary constant key for pg_try_advisory_xact_lock (one sealer across all backend instances). */
     private static final long SEALER_LOCK_KEY = 0x41554449543031L;
 
-    private static final String SELECT = """
+    static final String COLUMNS = """
             SELECT id, chain_seq, actor_user_id, action, entity_type, entity_id, request_id,
                    metadata::text AS metadata, created_at, prev_hash, row_hash
-            FROM audit.audit_logs
             """;
+    private static final String SELECT = COLUMNS + " FROM audit.audit_logs";
 
     private final JdbcClient jdbcClient;
 
@@ -101,7 +101,7 @@ public class JdbcAuditChainRepository implements AuditChainRepository {
                 .single();
     }
 
-    private static AuditChainRow map(ResultSet rs, int rowNum) throws SQLException {
+    static AuditChainRow map(ResultSet rs, int rowNum) throws SQLException {
         return new AuditChainRow(
                 rs.getObject("id", UUID.class),
                 rs.getObject("chain_seq", Long.class),

@@ -4,6 +4,7 @@ import com.example.wallet.admin.application.usecase.AdminQueryUseCase;
 import com.example.wallet.admin.domain.model.AdminTransactionView;
 import com.example.wallet.admin.domain.model.AdminWalletView;
 import com.example.wallet.admin.domain.model.AuditLogView;
+import com.example.wallet.audit.api.AuditArchive;
 import com.example.wallet.audit.api.AuditChain;
 import com.example.wallet.audit.api.AuditChainVerification;
 import com.example.wallet.ledger.api.LedgerReconciliation;
@@ -34,8 +35,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.MDC;
@@ -71,6 +74,7 @@ public class AdminController {
     private final WebhookDeliveries webhookDeliveries;
     private final RiskAlerts riskAlerts;
     private final AuditChain auditChain;
+    private final AuditArchive auditArchive;
     private final MonthlySummaryEviction monthlySummaryEviction;
 
     public AdminController(
@@ -82,6 +86,7 @@ public class AdminController {
             WebhookDeliveries webhookDeliveries,
             RiskAlerts riskAlerts,
             AuditChain auditChain,
+            AuditArchive auditArchive,
             MonthlySummaryEviction monthlySummaryEviction) {
         this.transferReversals = transferReversals;
         this.ledgerReconciliation = ledgerReconciliation;
@@ -91,6 +96,7 @@ public class AdminController {
         this.webhookDeliveries = webhookDeliveries;
         this.riskAlerts = riskAlerts;
         this.auditChain = auditChain;
+        this.auditArchive = auditArchive;
         this.monthlySummaryEviction = monthlySummaryEviction;
     }
 
@@ -223,6 +229,24 @@ public class AdminController {
     public AuditChainVerification verifyAuditChain() {
         auditChain.sealPending(Integer.MAX_VALUE);
         return auditChain.verify();
+    }
+
+    @GetMapping("/audit-archives")
+    @Operation(summary = "Months of the audit log that were moved to object storage")
+    public List<AuditArchive.ArchiveMonth> listAuditArchives() {
+        return auditArchive.months();
+    }
+
+    @GetMapping("/audit-archives/{month}")
+    @Operation(
+            summary = "Read an archived month (yyyy-MM), newest rows first",
+            description = "Checks the whole file and every row's hash first. If anything was changed, intact is false.")
+    public AuditArchive.ArchiveContent readAuditArchive(
+            @PathVariable YearMonth month,
+            @RequestParam(required = false) UUID entityId,
+            @RequestParam(defaultValue = "100") @Min(1) @Max(1000) int limit)
+            throws IOException {
+        return auditArchive.read(month, entityId, limit);
     }
 
     @GetMapping("/audit-logs")

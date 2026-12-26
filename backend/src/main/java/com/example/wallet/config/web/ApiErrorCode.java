@@ -38,6 +38,7 @@ public enum ApiErrorCode {
     CARD_NOT_FOUND(404, "Saved card not found"),
     TOPUP_INTENT_NOT_FOUND(404, "Card top-up intent not found"),
     WEBHOOK_NOT_FOUND(404, "Webhook delivery not found"),
+    ARCHIVE_NOT_FOUND(404, "This month of the audit log is not archived"),
     RISK_ALERT_NOT_FOUND(404, "Risk alert not found"),
     // 405 / 415
     METHOD_NOT_ALLOWED(405, "HTTP method not supported for the path"),

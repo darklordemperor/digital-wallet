@@ -648,3 +648,11 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - A new password ends all sessions, removes the lock after wrong passwords and keeps 2FA on.
 - Still visible: registering tells that an address is taken, and only an existing account can answer "locked". Both are limited to 10 calls a minute per address. Closing the first needs a registration that continues in the email.
 - An unconfirmed address blocks nothing; the account page asks for it.
+
+### Step 50: Old audit months in object storage (2026-12-26) — DONE
+
+- `docker-compose.archive.yml`, `AuditArchiveJob`, `V30` `audit.audit_archives`. A month older than 12 months becomes one compressed file with object lock; its partition is dropped only after the file was read back and checked. The hash chain steps over the gap with a signed entry. Two admin endpoints list and read the months.
+- The storage is Versity Gateway and not MinIO: the community images of MinIO can no longer be pulled. The code uses only the S3 API.
+- Tried on the running stack with 40,000 old rows: 32 MB before, 13 MB after, file 3.3 MB, chain intact; storage stopped: the endpoint answers `503`.
+- Found by running it with two backends: both did the job at the same time, and the second one logged an error each time. Now it notices that the month is gone.
+- `ledger_entries` is not archived; `docs/operations.md` says why and lists the other limits.

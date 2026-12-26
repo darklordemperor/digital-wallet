@@ -2,13 +2,19 @@ package com.example.wallet.audit.application.usecase;
 
 import com.example.wallet.audit.api.AuditChain;
 import com.example.wallet.audit.api.AuditChainVerification;
+import com.example.wallet.audit.application.port.out.AuditArchiveRepository;
+import com.example.wallet.audit.application.port.out.AuditArchiveRepository.Sealed;
 import com.example.wallet.audit.application.port.out.AuditChainHasher;
 import com.example.wallet.audit.application.port.out.AuditChainRepository;
 import com.example.wallet.audit.domain.model.AuditChainRow;
+import com.example.wallet.audit.domain.model.ChainRange;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,9 +32,18 @@ public class AuditChainUseCase implements AuditChain {
     private final AuditChainHasher hasher;
     private final WalletMetrics walletMetrics;
     private final Clock clock;
+    private final AuditArchiveRepository archives;
+    private final ArchiveSeals archiveSeals;
 
     public AuditChainUseCase(
-            AuditChainRepository repository, AuditChainHasher hasher, WalletMetrics walletMetrics, Clock clock) {
+            AuditChainRepository repository,
+            AuditChainHasher hasher,
+            WalletMetrics walletMetrics,
+            Clock clock,
+            AuditArchiveRepository archives,
+            ArchiveSeals archiveSeals) {
+        this.archives = archives;
+        this.archiveSeals = archiveSeals;
         this.repository = repository;
         this.hasher = hasher;
         this.walletMetrics = walletMetrics;
@@ -44,6 +59,15 @@ public class AuditChainUseCase implements AuditChain {
         AuditChainRow head = repository.findHead().orElse(null);
         long seq = head == null ? 0 : head.chainSeq();
         byte[] prev = head == null ? null : head.rowHash();
+        // The end of the chain can be in an archive, if nothing happened since.
+        for (Sealed archive : archives.findAll()) {
+            for (ChainRange range : archive.month().ranges()) {
+                if (range.last() > seq) {
+                    seq = range.last();
+                    prev = HexFormat.of().parseHex(range.lastHash());
+                }
+            }
+        }
         int sealed = 0;
         while (sealed < maxRows) {
             List<AuditChainRow> batch = repository.findUnsealed(Math.min(BATCH_SIZE, maxRows - sealed));
@@ -69,13 +93,29 @@ public class AuditChainUseCase implements AuditChain {
         byte[] prev = null;
         Long brokenAt = null;
         String reason = null;
+        // Positions that were moved to object storage. Their hashes connect the rows around them; the files themselves
+        // are
+        // checked when somebody reads them.
+        Map<Long, ChainRange> archived = new HashMap<>();
+        for (Sealed archive : archives.findAll()) {
+            if (!archiveSeals.isValid(archive)) {
+                brokenAt = archive.month().ranges().getFirst().first();
+                reason = "ARCHIVE_SEAL_MISMATCH";
+            }
+            archive.month().ranges().forEach(range -> archived.put(range.first(), range));
+        }
         outer:
-        while (true) {
+        while (brokenAt == null) {
             List<AuditChainRow> batch = repository.findSealedAfter(expectedSeq - 1, BATCH_SIZE);
             if (batch.isEmpty()) {
                 break;
             }
             for (AuditChainRow row : batch) {
+                ChainRange skipped;
+                while (row.chainSeq() != expectedSeq && (skipped = archived.remove(expectedSeq)) != null) {
+                    prev = HexFormat.of().parseHex(skipped.lastHash());
+                    expectedSeq = skipped.last() + 1;
+                }
                 if (row.chainSeq() != expectedSeq) {
                     brokenAt = expectedSeq;
                     reason = "SEQUENCE_GAP";

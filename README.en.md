@@ -211,7 +211,7 @@ There are three applications: the Angular SPA, the Spring Boot backend and the [
 
 ### Docker Compose infrastructure
 
-[Open the full-size infrastructure diagram](docs/architecture/infrastructure.svg) for the complete container topology across the default stack (`--profile app`), optional overlays (`docker-compose.cdc.yml`, `docker-compose.kafka-cluster.yml`, `docker-compose.replica.yml`, `docker-compose.pitr.yml`, `docker-compose.backup.yml`, `docker-compose.analytics.yml`), and the observability stack (`--profile observability` + `docker-compose.monitoring.yml`). Frontend RUM (Core Web Vitals, route views and browser errors) flows through nginx `/telemetry/faro` into Alloy `faro.receiver` → Loki → Grafana, and the optional ClickHouse overlay ingests Kafka transfer events directly for OLAP dashboards in Grafana — with zero duplicate monitoring or BI tools.
+[Open the full-size infrastructure diagram](docs/architecture/infrastructure.svg) for the complete container topology across the default stack (`--profile app`), optional overlays (`docker-compose.cdc.yml`, `docker-compose.kafka-cluster.yml`, `docker-compose.replica.yml`, `docker-compose.pitr.yml`, `docker-compose.backup.yml`, `docker-compose.analytics.yml`, `docker-compose.archive.yml`), and the observability stack (`--profile observability` + `docker-compose.monitoring.yml`). Frontend RUM (Core Web Vitals, route views and browser errors) flows through nginx `/telemetry/faro` into Alloy `faro.receiver` → Loki → Grafana, and the optional ClickHouse overlay ingests Kafka transfer events directly for OLAP dashboards in Grafana — with zero duplicate monitoring or BI tools.
 
 [![Docker Compose infrastructure topology covering core services, app profile, CDC, Kafka 3-broker cluster, PostgreSQL replica, PITR, backups and observability](docs/architecture/infrastructure.svg)](docs/architecture/infrastructure.svg)
 
@@ -508,6 +508,8 @@ The backend can use Redis for shared request budgets and monthly report caching.
 | `GET /api/v1/admin/wallets` | `ADMIN` | `200`, `403` — `?email=&status=&page=&size=` |
 | `PATCH /api/v1/admin/wallets/{id}/status` | `ADMIN` | `200`, `400`, `403`, `404` — `{ "status": "FROZEN", "reason": "..." }` |
 | `GET /api/v1/admin/audit-logs` | `ADMIN` | `200`, `403` — `?action=&entityId=&from=&to=&page=&size=` |
+| `GET /api/v1/admin/audit-archives` | `ADMIN` | `200` — months in object storage |
+| `GET /api/v1/admin/audit-archives/{month}` | `ADMIN` | `200`, `404`, `503` — checks and reads one, `?entityId=&limit=` |
 | `PUT /api/v1/admin/wallets/{id}/daily-limit` | `ADMIN` | `200` — `{ "dailyLimit": 20000.00 \| null, "reason": "..." }` |
 | `POST /api/v1/admin/transfers/{id}/reversal` | `ADMIN` + `Idempotency-Key` | `201`, `409`, `422` — compensating ledger entries; once per transfer |
 | `POST /api/v1/admin/reconciliation` | `ADMIN` | `200` — wallet balances vs ledger + double-entry invariants (`invariants[]`, `totalWalletBalance`, `totalTopups`) |
@@ -650,6 +652,7 @@ See [k6/README.md](k6/README.md) to run opposite-direction concurrent transfers,
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | login/register budget per IP (E2E stacks raise it) |
 | `RATE_LIMIT_REFRESH_PER_MINUTE` | `60` | session renewals per IP; every page load needs one |
 | `SESSION_MAX_SECONDS` | `43200` | after this time the user signs in again, however active |
+| `AUDIT_ARCHIVE_KEEP_MONTHS`, `AUDIT_ARCHIVE_RETENTION`, `AUDIT_ARCHIVE_CRON` | `12`, `P5Y`, `0 30 4 * * *` | with `docker-compose.archive.yml`: months of the audit log that stay in PostgreSQL, how long an archive cannot be deleted, when the job runs |
 | `PUBLIC_URL` | `http://localhost:8088` | address of the site in the links of emails |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server of the notification service for real emails |
 | `MAILPIT_PORT` | `8025` | Compose: where to read those emails, http://localhost:8025 |
