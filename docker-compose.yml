@@ -34,6 +34,16 @@ services:
       timeout: 5s
       retries: 10
 
+  # Takes the real emails and delivers none: read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: digital-wallet-mailpit
+    ports:
+      # This computer only: the emails hold links that open accounts.
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    mem_limit: 128m
+
   kafka:
     image: apache/kafka:3.9.0
     container_name: digital-wallet-kafka
@@ -100,6 +110,8 @@ services:
       JWT_OTHER_PUBLIC_KEYS: ${JWT_OTHER_PUBLIC_KEYS:-}
       TOTP_OTHER_KEYS: ${TOTP_OTHER_KEYS:-}
       PII_OTHER_KEYS: ${PII_OTHER_KEYS:-}
+      # Links in emails lead here.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8088}
       # Encrypts emails for the notification service; both sides need the same key.
       MESSAGE_ENCRYPTION_KEY: ${MESSAGE_ENCRYPTION_KEY:-}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
@@ -146,6 +158,11 @@ services:
       JWKS_URI: http://backend:8080/.well-known/jwks.json
       MESSAGE_ENCRYPTION_KEY: ${MESSAGE_ENCRYPTION_KEY:-}
       MESSAGE_OTHER_KEYS: ${MESSAGE_OTHER_KEYS:-}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@digital-wallet.local}
       # Request budgets and live updates shared by all instances.
       REDIS_ENABLED: "true"
       REDIS_HOST: redis

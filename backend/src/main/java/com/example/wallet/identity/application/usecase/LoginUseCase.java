@@ -40,6 +40,7 @@ public class LoginUseCase {
     private final int maxFailedAttempts;
     private final Duration lockDuration;
     private final SecureRandom random = new SecureRandom();
+    private final String unknownUserHash;
 
     public LoginUseCase(
             UserRepository userRepository,
@@ -64,6 +65,7 @@ public class LoginUseCase {
         this.mfaRepository = mfaRepository;
         this.mfaVerifier = mfaVerifier;
         this.passwordHasher = passwordHasher;
+        this.unknownUserHash = passwordHasher.hash(randomToken());
         this.tokenService = tokenService;
         this.clock = clock;
         this.maxFailedAttempts = maxFailedAttempts;
@@ -75,7 +77,12 @@ public class LoginUseCase {
     @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
     public LoginOutcome execute(String email, String rawPassword, String userAgent, String requestId) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmail(normalizedEmail).orElseThrow(InvalidCredentialsException::new);
+        User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+        if (user == null) {
+            // As slow as a wrong password. Otherwise the time would tell which emails have an account.
+            passwordHasher.matches(rawPassword, unknownUserHash);
+            throw new InvalidCredentialsException();
+        }
         Instant now = Instant.now(clock);
         requireNotLocked(user, now);
 

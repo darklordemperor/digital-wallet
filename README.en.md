@@ -478,6 +478,10 @@ The backend can use Redis for shared request budgets and monthly report caching.
 | `POST /api/v1/auth/login` | Public | `200`, `401`, `423` — JWT in the body + refresh token in an `HttpOnly` cookie, or `{ mfaRequired, challengeToken }` when 2FA is on; 5 wrong passwords lock the account 15 min |
 | `POST /api/v1/auth/login/mfa` | Public | `200`, `401`, `423` — second step: `{ challengeToken, code }` (TOTP or recovery code; 5 tries, 5 min) |
 | `POST /api/v1/auth/refresh` | Public | `200`, `401`, `403` — rotates the refresh token cookie with `FOR UPDATE` lock; needs `X-XSRF-TOKEN`; reuse revokes all sessions |
+| `POST /api/v1/auth/password/forgot` | Public | `202` in any case — sends a link if the email has an account |
+| `POST /api/v1/auth/password/reset` | Public | `204`, `422` — new password with the token of the link; signs out all devices |
+| `POST /api/v1/auth/email/verify` | Public | `204`, `422` — confirms the email address with the token of the link |
+| `POST /api/v1/me/email/verification` | Bearer | `202` — sends that link again, at most once a minute |
 | `POST /api/v1/auth/logout` | Public | `204`, `403` — revokes the refresh token and clears its cookie (idempotent); needs `X-XSRF-TOKEN` |
 | `GET /api/v1/me/sessions` | Bearer | `200` — the devices the user is signed in on |
 | `DELETE /api/v1/me/sessions/{id}` | Bearer | `204`, `404` — signs one device out |
@@ -646,6 +650,9 @@ See [k6/README.md](k6/README.md) to run opposite-direction concurrent transfers,
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | login/register budget per IP (E2E stacks raise it) |
 | `RATE_LIMIT_REFRESH_PER_MINUTE` | `60` | session renewals per IP; every page load needs one |
 | `SESSION_MAX_SECONDS` | `43200` | after this time the user signs in again, however active |
+| `PUBLIC_URL` | `http://localhost:8088` | address of the site in the links of emails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server of the notification service for real emails |
+| `MAILPIT_PORT` | `8025` | Compose: where to read those emails, http://localhost:8025 |
 | `SESSION_IDLE` | `PT15M` | a session without activity ends after this time; the page has the same limit |
 | `SECURE_COOKIES` | `true` | `Secure` flag on the session cookies; set `false` only for plain HTTP on a host other than localhost |
 | `RATE_LIMIT_REDIS_FAILURE_THRESHOLD` / `RATE_LIMIT_REDIS_OPEN_DURATION` | `3` / `PT30S` | Redis limiter circuit breaker |

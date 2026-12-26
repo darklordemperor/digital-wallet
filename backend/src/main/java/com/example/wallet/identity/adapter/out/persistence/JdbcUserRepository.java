@@ -130,6 +130,15 @@ public class JdbcUserRepository implements UserRepository {
     }
 
     @Override
+    public void markEmailVerified(UUID userId, Instant now) {
+        jdbcClient
+                .sql("UPDATE identity.users SET email_verified_at = coalesce(email_verified_at, :now) WHERE id = :id")
+                .param("id", userId)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .update();
+    }
+
+    @Override
     public void updatePasswordHash(UUID userId, String passwordHash) {
         jdbcClient
                 .sql("UPDATE identity.users SET password_hash = :passwordHash, updated_at = NOW() WHERE id = :id")
@@ -141,7 +150,8 @@ public class JdbcUserRepository implements UserRepository {
     @Override
     public Optional<UserProfile> findProfileById(UUID userId) {
         return jdbcClient.sql("""
-                        SELECT id, email, first_name, last_name, nickname, full_name, avatar_url
+                        SELECT id, email, first_name, last_name, nickname, full_name, avatar_url,
+                            email_verified_at IS NOT NULL AS email_verified
                         FROM identity.users
                         WHERE id = :id
                         """).param("id", userId).query(this::mapProfile).optional();
@@ -160,7 +170,8 @@ public class JdbcUserRepository implements UserRepository {
                             avatar_url = :avatarUrl,
                             updated_at = NOW()
                         WHERE id = :id
-                        RETURNING id, email, first_name, last_name, nickname, full_name, avatar_url
+                        RETURNING id, email, first_name, last_name, nickname, full_name, avatar_url,
+                            email_verified_at IS NOT NULL AS email_verified
                         """)
                 .param("id", userId)
                 .param("firstName", firstName)
@@ -180,7 +191,8 @@ public class JdbcUserRepository implements UserRepository {
                 rs.getString("last_name"),
                 rs.getString("nickname"),
                 rs.getString("full_name"),
-                rs.getString("avatar_url"));
+                rs.getString("avatar_url"),
+                rs.getBoolean("email_verified"));
     }
 
     private User mapUser(ResultSet rs, int rowNum) throws SQLException {

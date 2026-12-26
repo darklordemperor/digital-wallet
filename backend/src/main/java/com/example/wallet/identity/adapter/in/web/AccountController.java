@@ -4,6 +4,7 @@ import com.example.wallet.identity.application.usecase.ChangePasswordUseCase;
 import com.example.wallet.identity.application.usecase.ManageMfaUseCase;
 import com.example.wallet.identity.application.usecase.ManageProfileUseCase;
 import com.example.wallet.identity.application.usecase.ManageSessionsUseCase;
+import com.example.wallet.identity.application.usecase.VerifyEmailUseCase;
 import com.example.wallet.identity.domain.model.UserProfile;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
@@ -36,12 +37,15 @@ public class AccountController {
     private final ManageMfaUseCase manageMfaUseCase;
     private final ManageProfileUseCase manageProfileUseCase;
     private final ManageSessionsUseCase manageSessionsUseCase;
+    private final VerifyEmailUseCase verifyEmailUseCase;
 
     public AccountController(
             ChangePasswordUseCase changePasswordUseCase,
             ManageMfaUseCase manageMfaUseCase,
             ManageProfileUseCase manageProfileUseCase,
-            ManageSessionsUseCase manageSessionsUseCase) {
+            ManageSessionsUseCase manageSessionsUseCase,
+            VerifyEmailUseCase verifyEmailUseCase) {
+        this.verifyEmailUseCase = verifyEmailUseCase;
         this.manageSessionsUseCase = manageSessionsUseCase;
         this.manageMfaUseCase = manageMfaUseCase;
         this.manageProfileUseCase = manageProfileUseCase;
@@ -73,6 +77,13 @@ public class AccountController {
     public void changePassword(
             @AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody ChangePasswordRequest request) {
         changePasswordUseCase.execute(user.userId(), request.currentPassword(), request.newPassword(), requestId());
+    }
+
+    @PostMapping("/email/verification")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(summary = "Send the link that confirms the email address again (at most one a minute)")
+    public void sendVerification(@AuthenticationPrincipal AuthenticatedUser user) {
+        verifyEmailUseCase.sendLink(user.userId());
     }
 
     @GetMapping("/sessions")

@@ -137,7 +137,8 @@ export class FrontendTelemetryService {
     const sub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe((event) => {
-        const cleanPath = event.urlAfterRedirects.split('?')[0] || '/';
+        // Links from emails have a secret behind the #.
+        const cleanPath = event.urlAfterRedirects.split(/[?#]/)[0] || '/';
         this.recordEvent('page_view', { path: cleanPath });
       });
     this.destroyRef.onDestroy(() => sub.unsubscribe());

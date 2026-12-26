@@ -32,6 +32,9 @@ public interface UserRepository {
 
     void resetFailedLogins(UUID userId);
 
+    /** Keeps the first time if the address is verified already. */
+    void markEmailVerified(UUID userId, Instant now);
+
     void updatePasswordHash(UUID userId, String passwordHash);
 
     Optional<UserProfile> findProfileById(UUID userId);

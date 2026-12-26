@@ -3,6 +3,7 @@ package com.example.notification.adapter.in.kafka;
 import com.example.notification.adapter.in.web.LiveUpdates.LiveUpdate;
 import com.example.notification.application.NotificationsUseCase;
 import com.example.notification.application.port.MockMailboxRepository;
+import com.example.notification.application.port.OutsideMail;
 import com.example.notification.application.port.ProcessedEventRepository;
 import com.example.notification.config.KafkaConfig;
 import com.example.notification.domain.Notification;
@@ -36,6 +37,7 @@ public class NotificationConsumers {
     private final ProcessedEventRepository processedEventRepository;
     private final NotificationsUseCase notificationsUseCase;
     private final MockMailboxRepository mailbox;
+    private final OutsideMail outsideMail;
     private final ApplicationEventPublisher events;
     private final EmailCipher emailCipher;
     private final ObjectMapper objectMapper;
@@ -44,12 +46,14 @@ public class NotificationConsumers {
             ProcessedEventRepository processedEventRepository,
             NotificationsUseCase notificationsUseCase,
             MockMailboxRepository mailbox,
+            OutsideMail outsideMail,
             ApplicationEventPublisher events,
             EmailCipher emailCipher,
             ObjectMapper objectMapper) {
         this.processedEventRepository = processedEventRepository;
         this.notificationsUseCase = notificationsUseCase;
         this.mailbox = mailbox;
+        this.outsideMail = outsideMail;
         this.events = events;
         this.emailCipher = emailCipher;
         this.objectMapper = objectMapper;
@@ -88,7 +92,12 @@ public class NotificationConsumers {
         EmailRequested event = objectMapper.readValue(record.value(), EmailRequested.class);
         if (isNew(record, null)) {
             Email email = objectMapper.readValue(emailCipher.decrypt(event.userId(), event.content()), Email.class);
-            mailbox.store(event.userId(), email.toEmail(), email.subject(), email.body());
+            if (Boolean.TRUE.equals(email.outside())) {
+                // SMTP knows no transactions. If the commit fails after this, the user gets the email twice.
+                outsideMail.send(email.toEmail(), email.subject(), email.body());
+            } else {
+                mailbox.store(event.userId(), email.toEmail(), email.subject(), email.body());
+            }
         }
     }
 
@@ -110,7 +119,8 @@ public class NotificationConsumers {
 
     record EmailRequested(UUID userId, String content) {}
 
-    record Email(String toEmail, String subject, String body) {}
+    /** @param outside true: only as a real email; missing in emails of the previous version of the wallet */
+    record Email(String toEmail, String subject, String body, Boolean outside) {}
 
     /** SSE payload. No emails: the recipient may have been paid by account number or phone. */
     record LiveNotification(

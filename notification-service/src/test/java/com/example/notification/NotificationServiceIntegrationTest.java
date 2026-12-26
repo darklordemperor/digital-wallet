@@ -20,6 +20,10 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -73,6 +77,9 @@ class NotificationServiceIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Value("${test.mailpit-url}")
+    private String mailpitUrl;
 
     @Autowired
     private KafkaTemplate<String, String> kafkaTemplate;
@@ -179,6 +186,26 @@ class NotificationServiceIntegrationTest {
                 .andExpect(jsonPath("$[1].body").value("Line 1\nLine 2"));
         mockMvc.perform(get("/api/v1/mailbox").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void emailForOutsideShouldLeaveOnceAndNeverShowInTheMailbox() throws Exception {
+        UUID user = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        String subject = "Set a new password " + user;
+        String event = emailRequested(user, subject, true);
+        send(EMAIL_REQUESTED, eventId, event);
+        send(EMAIL_REQUESTED, eventId, event);
+        // On the same partition, so the two before it are done.
+        send(EMAIL_REQUESTED, UUID.randomUUID(), emailRequested(user, "After"));
+        waitUntil(() -> count("mock_emails", user) == 1);
+
+        HttpResponse<String> sent = HttpClient.newHttpClient()
+                .send(
+                        HttpRequest.newBuilder(URI.create(mailpitUrl + "/api/v1/messages?limit=200"))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+        assertThat(sent.body()).containsOnlyOnce(subject);
     }
 
     @Test
@@ -310,9 +337,13 @@ class NotificationServiceIntegrationTest {
 
     /** Encrypts as the wallet does. */
     private String emailRequested(UUID userId, String subject) throws Exception {
+        return emailRequested(userId, subject, false);
+    }
+
+    private String emailRequested(UUID userId, String subject, boolean outside) throws Exception {
         String email = """
-                {"toEmail":"user@example.com","subject":"%s","body":"Line 1\\nLine 2"}
-                """.formatted(subject);
+                {"toEmail":"user@example.com","subject":"%s","body":"Line 1\\nLine 2"%s}
+                """.formatted(subject, outside ? ",\"outside\":true" : "");
         byte[] nonce = new byte[12];
         new SecureRandom().nextBytes(nonce);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");

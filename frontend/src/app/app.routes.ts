@@ -3,6 +3,17 @@ import { adminGuard, authGuard, guestGuard, userOnlyGuard } from './core/guards/
 import { AppShellComponent } from './layout/app-shell.component';
 
 export const routes: Routes = [
+  // Links from emails work for everybody, signed in or not.
+  {
+    path: 'auth/reset',
+    loadComponent: () =>
+      import('./features/auth/reset-password.component').then((m) => m.ResetPasswordComponent),
+  },
+  {
+    path: 'auth/verify',
+    loadComponent: () =>
+      import('./features/auth/verify-email.component').then((m) => m.VerifyEmailComponent),
+  },
   {
     path: 'auth',
     canActivate: [guestGuard],
@@ -16,6 +27,13 @@ export const routes: Routes = [
         path: 'register',
         loadComponent: () =>
           import('./features/auth/register.component').then((m) => m.RegisterComponent),
+      },
+      {
+        path: 'forgot',
+        loadComponent: () =>
+          import('./features/auth/forgot-password.component').then(
+            (m) => m.ForgotPasswordComponent,
+          ),
       },
       { path: '', pathMatch: 'full', redirectTo: 'login' },
     ],

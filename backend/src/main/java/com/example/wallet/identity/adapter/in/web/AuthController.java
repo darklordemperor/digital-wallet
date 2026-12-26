@@ -7,6 +7,8 @@ import com.example.wallet.identity.application.usecase.LogoutUseCase;
 import com.example.wallet.identity.application.usecase.RefreshResult;
 import com.example.wallet.identity.application.usecase.RefreshTokenUseCase;
 import com.example.wallet.identity.application.usecase.RegisterUseCase;
+import com.example.wallet.identity.application.usecase.ResetPasswordUseCase;
+import com.example.wallet.identity.application.usecase.VerifyEmailUseCase;
 import com.example.wallet.identity.domain.exception.InvalidRefreshTokenException;
 import com.example.wallet.shared.config.RequestIdFilter;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +25,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -39,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirements
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private static final String CSRF_HEADER = "X-XSRF-TOKEN";
     private static final String IDLE_HEADER = "X-Idle-Seconds";
 
@@ -47,13 +54,22 @@ public class AuthController {
     private final RefreshTokenUseCase refreshTokenUseCase;
     private final LogoutUseCase logoutUseCase;
     private final RefreshTokenCookie refreshTokenCookie;
+    private final ResetPasswordUseCase resetPasswordUseCase;
+    private final VerifyEmailUseCase verifyEmailUseCase;
+    private final AsyncTaskExecutor background;
 
     public AuthController(
             RegisterUseCase registerUseCase,
             LoginUseCase loginUseCase,
             RefreshTokenUseCase refreshTokenUseCase,
             LogoutUseCase logoutUseCase,
-            RefreshTokenCookie refreshTokenCookie) {
+            RefreshTokenCookie refreshTokenCookie,
+            ResetPasswordUseCase resetPasswordUseCase,
+            VerifyEmailUseCase verifyEmailUseCase,
+            @Qualifier("applicationTaskExecutor") AsyncTaskExecutor background) {
+        this.resetPasswordUseCase = resetPasswordUseCase;
+        this.verifyEmailUseCase = verifyEmailUseCase;
+        this.background = background;
         this.registerUseCase = registerUseCase;
         this.loginUseCase = loginUseCase;
         this.refreshTokenUseCase = refreshTokenUseCase;
@@ -143,6 +159,48 @@ public class AuthController {
         refreshTokenCookie.write(result.refreshToken(), httpRequest, httpResponse);
         return new RefreshResponse(result.accessToken(), result.tokenType(), result.expiresIn());
     }
+
+    @PostMapping("/password/forgot")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(
+            summary = "Send a link for a new password, if the email has an account",
+            description = "The answer is the same in any case, so it does not tell which emails have an account.")
+    public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        // After the answer: only an account that exists causes work, and that must not be measurable.
+        background.execute(() -> {
+            try {
+                resetPasswordUseCase.request(request.email(), requestId);
+            } catch (RuntimeException ex) {
+                log.error("The link for a new password was not sent, request {}", requestId, ex);
+            }
+        });
+    }
+
+    @PostMapping("/password/reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Set a new password with the token of the link; signs out all devices")
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        resetPasswordUseCase.reset(request.token(), request.newPassword(), MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+    }
+
+    // POST, although it is a link in an email: programs that check emails open links, and would use this one up.
+    @PostMapping("/email/verify")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Confirm an email address with the token of the link")
+    public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        verifyEmailUseCase.confirm(request.token(), MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+    }
+
+    public record ForgotPasswordRequest(
+            @NotBlank @Email @Size(max = 255) String email) {}
+
+    public record ResetPasswordRequest(
+            @NotBlank @Size(max = 128) String token,
+            @NotBlank @Size(min = 8, max = 128) String newPassword) {}
+
+    public record VerifyEmailRequest(
+            @NotBlank @Size(max = 128) String token) {}
 
     private static String userAgent(HttpServletRequest request) {
         return request.getHeader(HttpHeaders.USER_AGENT);

@@ -15,6 +15,18 @@ spring:
       connection-init-sql: "SET statement_timeout = '30s'; SET lock_timeout = '5s'"
   flyway:
     schemas: notification
+  mail:
+    # Links that must not be in the in-app mailbox go out as real emails. Default: Mailpit from docker-compose.yml.
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      # Without these a silent mail server would hold a consumer thread for ever.
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 3000
+      mail.smtp.starttls.enable: true
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -69,6 +81,9 @@ management:
       export:
         enabled: false
   health:
+    mail:
+      # Without a mail server everything else still works.
+      enabled: false
     redis:
       # The service works without Redis, so a Redis outage must not mark it as down.
       enabled: false
@@ -92,6 +107,7 @@ management:
           include: readinessState,db
 
 notification:
+  mail-from: ${MAIL_FROM:no-reply@digital-wallet.local}
   # The same as in the wallet: whichever application starts first creates the topics.
   kafka-replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
   # Public keys of the wallet, which signs the access tokens.

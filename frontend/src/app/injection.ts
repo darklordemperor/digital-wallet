@@ -56,6 +56,7 @@ import { StartMfaSetupUseCase } from './domain/usecases/account/start-mfa-setup.
 import { UpdateProfileUseCase } from './domain/usecases/account/update-profile.use-case';
 import { EndSessionUseCase } from './domain/usecases/account/end-session.use-case';
 import { ListSessionsUseCase } from './domain/usecases/account/list-sessions.use-case';
+import { SendEmailVerificationUseCase } from './domain/usecases/account/send-email-verification.use-case';
 import { ViewMfaStatusUseCase } from './domain/usecases/account/view-mfa-status.use-case';
 import { ViewProfileUseCase } from './domain/usecases/account/view-profile.use-case';
 import { CountUnreadNotificationsUseCase } from './domain/usecases/notification/count-unread-notifications.use-case';
@@ -140,6 +141,7 @@ function useCases(): Provider[] {
     useCase(UpdateProfileUseCase, AccountRepository),
     useCase(ViewMfaStatusUseCase, AccountRepository),
     useCase(ListSessionsUseCase, AccountRepository),
+    useCase(SendEmailVerificationUseCase, AccountRepository),
     useCase(EndSessionUseCase, AccountRepository),
     useCase(ViewProfileUseCase, AccountRepository),
     // notification

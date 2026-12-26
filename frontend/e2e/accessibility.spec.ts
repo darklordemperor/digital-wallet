@@ -64,6 +64,9 @@ test.describe('Accessibility (axe, WCAG 2.1 AA)', () => {
     await page.goto('/auth/register');
     await expect(page.getByRole('button', { name: /create account/i })).toBeVisible();
     await expectAccessible(page, 'register');
+    await page.goto('/auth/forgot');
+    await expect(page.getByLabel('Email address')).toBeVisible();
+    await expectAccessible(page, 'forgotten password');
   });
 
   test('user screens: dashboard, transfer confirm + OTP modal, history, account', async ({

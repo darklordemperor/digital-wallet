@@ -46,9 +46,18 @@ public class OutboxNotificationRequests implements UserNotifier, EmailSender {
 
     @Override
     public void send(UUID userId, String toEmail, String subject, String body) {
+        request(userId, toEmail, subject, body, false);
+    }
+
+    @Override
+    public void sendOutside(UUID userId, String toEmail, String subject, String body) {
+        request(userId, toEmail, subject, body, true);
+    }
+
+    private void request(UUID userId, String toEmail, String subject, String body, boolean outside) {
         String email = "{\"toEmail\":\"" + escape(toEmail)
                 + "\",\"subject\":\"" + escape(subject)
-                + "\",\"body\":\"" + escape(body) + "\"}";
+                + "\",\"body\":\"" + escape(body) + "\",\"outside\":" + outside + "}";
         // One-time codes must not be readable in the outbox, its backups or Kafka. Bound to the user it is for.
         String content = emailCipher.encrypt(
                 email.getBytes(StandardCharsets.UTF_8), userId.toString().getBytes(StandardCharsets.UTF_8));

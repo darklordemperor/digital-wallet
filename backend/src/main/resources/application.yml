@@ -208,6 +208,8 @@ wallet:
   payment-gateway:
     # No default: HMAC-SHA256 signing secret (>= 32 bytes) for card top-up webhooks. The dev profile supplies one.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+  # Where users open the site. Links in emails lead there.
+  public-url: ${PUBLIC_URL:http://localhost:8088}
   security:
     # No default: the app refuses to start without JWT_PRIVATE_KEY (RSA, PKCS#8, base64). It signs the access tokens;
     # other services check them with the public key from /.well-known/jwks.json. To replace it without

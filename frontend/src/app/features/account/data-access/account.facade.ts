@@ -13,6 +13,7 @@ import { DisableMfaUseCase } from '../../../domain/usecases/account/disable-mfa.
 import { EnableMfaUseCase } from '../../../domain/usecases/account/enable-mfa.use-case';
 import { EndSessionUseCase } from '../../../domain/usecases/account/end-session.use-case';
 import { ListSessionsUseCase } from '../../../domain/usecases/account/list-sessions.use-case';
+import { SendEmailVerificationUseCase } from '../../../domain/usecases/account/send-email-verification.use-case';
 import { StartMfaSetupUseCase } from '../../../domain/usecases/account/start-mfa-setup.use-case';
 import { UpdateProfileUseCase } from '../../../domain/usecases/account/update-profile.use-case';
 import { ViewMfaStatusUseCase } from '../../../domain/usecases/account/view-mfa-status.use-case';
@@ -25,6 +26,7 @@ export class AccountFacade {
   private readonly updateProfileUseCase = inject(UpdateProfileUseCase);
   private readonly changePasswordUseCase = inject(ChangePasswordUseCase);
   private readonly viewMfaStatus = inject(ViewMfaStatusUseCase);
+  private readonly sendVerification = inject(SendEmailVerificationUseCase);
   private readonly listSessions = inject(ListSessionsUseCase);
   private readonly endSessionUseCase = inject(EndSessionUseCase);
   private readonly startMfaSetup = inject(StartMfaSetupUseCase);
@@ -41,6 +43,10 @@ export class AccountFacade {
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.changePasswordUseCase.execute({ currentPassword, newPassword }).pipe(foldOrThrow());
+  }
+
+  sendEmailVerification(): Observable<void> {
+    return this.sendVerification.execute().pipe(foldOrThrow());
   }
 
   sessions(): Observable<readonly SessionEntity[]> {

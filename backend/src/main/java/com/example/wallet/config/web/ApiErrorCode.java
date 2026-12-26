@@ -55,6 +55,7 @@ public enum ApiErrorCode {
     DAILY_LIMIT_EXCEEDED(422, "Daily transfer limit exceeded"),
     INVALID_RECIPIENT(422, "Recipient account, phone or bank is invalid"),
     CURRENT_PASSWORD_INCORRECT(422, "Current password is wrong"),
+    EMAIL_LINK_INVALID(422, "Link from an email is unknown, expired or used"),
     PASSWORD_UNCHANGED(422, "New password equals the current one"),
     MFA_ALREADY_ENABLED(422, "2FA is already on"),
     MFA_NOT_ENABLED(422, "2FA is not on"),

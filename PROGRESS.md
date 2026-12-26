@@ -638,3 +638,13 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Access tokens carry the session (`sid`), and the backend looks it up at every request: one more indexed query. Signing out a device therefore works at once, except in the notification service (at most 15 minutes).
 - Bug fixed on the way: a device that was signed out, for example by a password change, and then asked for a new token was taken for a thief, which ended all sessions of the user, the new one included. Only a token that was replaced counts as stolen now.
 - The chaos test found that a database outage gave `500` from the new check in the filter; it is `503` now.
+
+### Step 49: Forgotten password and email confirmation (2026-12-26) — DONE
+
+- `V29` `identity.email_links`: links that work once (30 minutes for a password, one day for an address). Only the hash is stored. Check and use are one `UPDATE`, so of four calls at the same time one succeeds.
+- These emails are real (SMTP, locally [Mailpit](http://localhost:8025)) and never in the in-app Mailbox: whoever holds a signed-in phone could take the account over with them. The event has a new field `outside` in its encrypted part. During the rolling update an old notification service would still show them in the Mailbox.
+- The token is behind `#`, so it reaches no server log. The page view telemetry would have sent it; fixed. The address of the site is a setting, never the `Host` header.
+- `forgot` always answers `202`, and the work happens after the answer. Signing in with an unknown email takes as long as with a wrong password now. Medians of 40 calls: login 156 against 151 ms, forgot 21 against 23 ms.
+- A new password ends all sessions, removes the lock after wrong passwords and keeps 2FA on.
+- Still visible: registering tells that an address is taken, and only an existing account can answer "locked". Both are limited to 10 calls a minute per address. Closing the first needs a registration that continues in the email.
+- An unconfirmed address blocks nothing; the account page asks for it.

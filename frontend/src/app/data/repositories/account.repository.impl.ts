@@ -41,6 +41,10 @@ export class AccountRepositoryImpl extends AccountRepository {
     return this.api.changePassword(currentPassword, newPassword).pipe(toEither(toVoid));
   }
 
+  sendEmailVerification(): Observable<Either<FailureEntity, void>> {
+    return this.api.sendEmailVerification().pipe(toEither(toVoid));
+  }
+
   sessions(): Observable<Either<FailureEntity, readonly SessionEntity[]>> {
     return this.api.sessions().pipe(toEither((list) => list.map(toSessionEntity)));
   }

@@ -44,6 +44,29 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         </div>
       }
 
+      @if (emailUnverified()) {
+        <div
+          class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900"
+          data-testid="email-unverified"
+        >
+          @if (verificationSent()) {
+            <p role="status" i18n="@@profile.verification-sent">
+              We sent you a link. Open it to confirm your email address.
+            </p>
+          } @else {
+            <p i18n="@@profile.email-not-confirmed">Your email address is not confirmed yet.</p>
+            <button
+              type="button"
+              (click)="sendVerification()"
+              class="mt-1 font-semibold underline cursor-pointer"
+              i18n="@@profile.send-verification"
+            >
+              Send the link again
+            </button>
+          }
+        </div>
+      }
+
       @if (loading()) {
         <app-skeleton variant="form" [rows]="3" />
       } @else {
@@ -187,6 +210,8 @@ export class ProfileComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly emailUnverified = signal(false);
+  protected readonly verificationSent = signal(false);
   protected readonly avatarUrl = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -213,12 +238,20 @@ export class ProfileComponent implements OnInit {
           nickname: profile.nickname ?? '',
         });
         this.avatarUrl.set(profile.avatarUrl);
+        this.emailUnverified.set(!profile.emailVerified);
         this.loading.set(false);
       },
       error: (err: unknown) => {
         this.loading.set(false);
         this.toasts.reportUnlessGlobal(err, 'Could not load your profile.');
       },
+    });
+  }
+
+  protected sendVerification(): void {
+    this.data.sendEmailVerification().subscribe({
+      next: () => this.verificationSent.set(true),
+      error: (err: unknown) => this.toasts.reportUnlessGlobal(err, 'Could not send the link.'),
     });
   }
 

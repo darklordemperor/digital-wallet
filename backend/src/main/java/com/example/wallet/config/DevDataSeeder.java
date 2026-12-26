@@ -223,8 +223,9 @@ public class DevDataSeeder implements ApplicationRunner {
         for (AccountSpec spec : specs) {
             UUID userId = jdbcClient
                     .sql("""
-                            INSERT INTO identity.users (email, password_hash, full_name, role, created_at, updated_at)
-                            VALUES (:email, :passwordHash, :fullName, :role, :ts, :ts)
+                            INSERT INTO identity.users (
+                                email, password_hash, full_name, role, email_verified_at, created_at, updated_at)
+                            VALUES (:email, :passwordHash, :fullName, :role, :ts, :ts, :ts)
                             RETURNING id
                             """)
                     .param("email", spec.email())

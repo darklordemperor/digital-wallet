@@ -15,6 +15,7 @@ export function toUserProfileEntity(dto: UserProfile): UserProfileEntity {
     nickname: dto.nickname,
     fullName: dto.fullName,
     avatarUrl: dto.avatarUrl,
+    emailVerified: dto.emailVerified,
   };
 }
 

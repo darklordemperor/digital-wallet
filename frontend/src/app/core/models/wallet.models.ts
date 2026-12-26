@@ -356,6 +356,7 @@ export interface UserProfile {
   nickname: string | null;
   fullName: string;
   avatarUrl: string | null;
+  emailVerified: boolean;
 }
 
 export interface SavedCard {

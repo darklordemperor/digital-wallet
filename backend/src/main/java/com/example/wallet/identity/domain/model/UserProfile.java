@@ -9,4 +9,5 @@ public record UserProfile(
         String lastName,
         String nickname,
         String fullName,
-        String avatarUrl) {}
+        String avatarUrl,
+        boolean emailVerified) {}

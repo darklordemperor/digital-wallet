@@ -333,6 +333,10 @@
           <context context-type="sourcefile">src/app/features/account/change-password.component.ts</context>
           <context context-type="linenumber">51,54</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/reset-password.component.ts</context>
+          <context context-type="linenumber">39,42</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="change-password.confirm-new-password" datatype="html">
         <source>Confirm new password</source>
@@ -470,12 +474,36 @@
           <context context-type="linenumber">43,47</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="profile.verification-sent" datatype="html">
+        <source> We sent you a link. Open it to confirm your email address. </source>
+        <target state="translated">เราส่งลิงก์ให้คุณแล้ว เปิดลิงก์เพื่อยืนยันอีเมล</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
+          <context context-type="linenumber">54,56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.email-not-confirmed" datatype="html">
+        <source>Your email address is not confirmed yet.</source>
+        <target state="translated">อีเมลของคุณยังไม่ได้รับการยืนยัน</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
+          <context context-type="linenumber">57,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.send-verification" datatype="html">
+        <source> Send the link again </source>
+        <target state="translated">ส่งลิงก์อีกครั้ง</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
+          <context context-type="linenumber">64,66</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="profile.change-photo" datatype="html">
         <source>Change photo</source>
         <target state="translated">เปลี่ยนรูป</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">73,74</context>
+          <context context-type="linenumber">96,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.upload-photo" datatype="html">
@@ -483,7 +511,7 @@
         <target state="translated">อัปโหลดรูป</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">75,76</context>
+          <context context-type="linenumber">98,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.remove" datatype="html">
@@ -491,7 +519,7 @@
         <target state="translated">ลบ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">92,93</context>
+          <context context-type="linenumber">115,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.png-jpeg-or-webp-automatically-resized" datatype="html">
@@ -499,7 +527,7 @@
         <target state="translated">PNG, JPEG หรือ WebP ระบบปรับขนาดเป็น 256×256 ให้อัตโนมัติ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">100,103</context>
+          <context context-type="linenumber">123,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.first-name" datatype="html">
@@ -507,7 +535,7 @@
         <target state="translated">ชื่อ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">113,114</context>
+          <context context-type="linenumber">136,137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.e-g-alice" datatype="html">
@@ -515,7 +543,7 @@
         <target state="translated">เช่น สมหญิง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">120,121</context>
+          <context context-type="linenumber">143,144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.last-name" datatype="html">
@@ -523,7 +551,7 @@
         <target state="translated">นามสกุล</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">131,132</context>
+          <context context-type="linenumber">154,155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.e-g-somchai" datatype="html">
@@ -531,7 +559,7 @@
         <target state="translated">เช่น ใจดี</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">138,139</context>
+          <context context-type="linenumber">161,162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.nickname-optional" datatype="html">
@@ -539,7 +567,7 @@
         <target state="translated">ชื่อเล่น (ไม่บังคับ)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">151,153</context>
+          <context context-type="linenumber">174,176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.e-g-ali" datatype="html">
@@ -547,7 +575,7 @@
         <target state="translated">เช่น หญิง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">158,159</context>
+          <context context-type="linenumber">181,182</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.saving" datatype="html">
@@ -555,7 +583,7 @@
         <target state="translated">กำลังบันทึก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">170,171</context>
+          <context context-type="linenumber">193,194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.save-profile" datatype="html">
@@ -563,7 +591,7 @@
         <target state="translated">บันทึกโปรไฟล์</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">172,174</context>
+          <context context-type="linenumber">195,197</context>
         </context-group>
       </trans-unit>
       <trans-unit id="sessions.signed-in-devices" datatype="html">
@@ -1550,6 +1578,74 @@
           <context context-type="linenumber">102,103</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="login.back-to-sign-in" datatype="html">
+        <source>Back to sign in</source>
+        <target state="translated">กลับไปหน้าเข้าสู่ระบบ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-card.component.ts</context>
+          <context context-type="linenumber">22,25</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+          <context context-type="linenumber">146,147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.title" datatype="html">
+        <source> Forgotten password </source>
+        <target state="translated">ลืมรหัสผ่าน</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.sent" datatype="html">
+        <source> If this address has an account, a link is on its way. It works once, for 30 minutes. </source>
+        <target state="translated">ถ้าอีเมลนี้มีบัญชีอยู่ เรากำลังส่งลิงก์ไปให้ ลิงก์ใช้ได้ครั้งเดียวภายใน 30 นาที</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
+          <context context-type="linenumber">18,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.subtitle" datatype="html">
+        <source> Enter your email address and we send you a link to choose a new password. </source>
+        <target state="translated">กรอกอีเมลของคุณ เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
+          <context context-type="linenumber">22,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.email" datatype="html">
+        <source>Email address</source>
+        <target state="translated">อีเมล</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
+          <context context-type="linenumber">33,35</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+          <context context-type="linenumber">157,158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.enter-a-valid-email-address" datatype="html">
+        <source> Enter a valid email address. </source>
+        <target state="translated">กรุณากรอกอีเมลให้ถูกต้อง</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
+          <context context-type="linenumber">44,46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+          <context context-type="linenumber">168,170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.send" datatype="html">
+        <source> Send link </source>
+        <target state="translated">ส่งลิงก์</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.component.ts</context>
+          <context context-type="linenumber">54,55</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="login.digital-wallet" datatype="html">
         <source>Digital Wallet</source>
         <target state="translated">Digital Wallet</target>
@@ -1662,30 +1758,6 @@
           <context context-type="linenumber">137,138</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="login.back-to-sign-in" datatype="html">
-        <source> Back to sign in </source>
-        <target state="translated">กลับไปหน้าเข้าสู่ระบบ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">146,147</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="login.email" datatype="html">
-        <source> Email address </source>
-        <target state="translated">อีเมล</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">157,158</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="login.enter-a-valid-email-address" datatype="html">
-        <source> Enter a valid email address. </source>
-        <target state="translated">กรุณากรอกอีเมลให้ถูกต้อง</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">168,170</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="login.password" datatype="html">
         <source> Password </source>
         <target state="translated">รหัสผ่าน</target>
@@ -1702,12 +1774,20 @@
           <context context-type="linenumber">190,191</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="login.forgotten-password" datatype="html">
+        <source>Forgotten password?</source>
+        <target state="translated">ลืมรหัสผ่าน?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
+          <context context-type="linenumber">198,200</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="login.signingIn" datatype="html">
         <source>Signing in...</source>
         <target state="translated">กำลังเข้าสู่ระบบ...</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">201,202</context>
+          <context context-type="linenumber">209,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.signIn" datatype="html">
@@ -1715,7 +1795,7 @@
         <target state="translated">เข้าสู่ระบบ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">203,204</context>
+          <context context-type="linenumber">211,212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.new-to-digital-wallet" datatype="html">
@@ -1723,7 +1803,7 @@
         <target state="translated">ยังไม่มีบัญชี Digital Wallet?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">210,212</context>
+          <context context-type="linenumber">218,220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.create-an-account" datatype="html">
@@ -1731,7 +1811,7 @@
         <target state="translated">สร้างบัญชี</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">216,218</context>
+          <context context-type="linenumber">224,226</context>
         </context-group>
       </trans-unit>
       <trans-unit id="register.digital-wallet" datatype="html">
@@ -1868,6 +1948,90 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/register.component.ts</context>
           <context context-type="linenumber">167,168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reset.title" datatype="html">
+        <source>New password</source>
+        <target state="translated">รหัสผ่านใหม่</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/reset-password.component.ts</context>
+          <context context-type="linenumber">15,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth-link.invalid" datatype="html">
+        <source> This link has expired or was used already. </source>
+        <target state="translated">ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/reset-password.component.ts</context>
+          <context context-type="linenumber">18,20</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/verify-email.component.ts</context>
+          <context context-type="linenumber">24,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reset.ask-again" datatype="html">
+        <source>Ask for a new link</source>
+        <target state="translated">ขอลิงก์ใหม่</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/reset-password.component.ts</context>
+          <context context-type="linenumber">24,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reset.subtitle" datatype="html">
+        <source> All devices will be signed out. </source>
+        <target state="translated">ทุกอุปกรณ์จะถูกออกจากระบบ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/reset-password.component.ts</context>
+          <context context-type="linenumber">28,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reset.too-short" datatype="html">
+        <source> Use 8 to 128 characters. </source>
+        <target state="translated">ใช้ 8 ถึง 128 ตัวอักษร</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/reset-password.component.ts</context>
+          <context context-type="linenumber">50,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reset.save" datatype="html">
+        <source> Save password </source>
+        <target state="translated">บันทึกรหัสผ่าน</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/reset-password.component.ts</context>
+          <context context-type="linenumber">60,61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="verify-email.title" datatype="html">
+        <source> Email address </source>
+        <target state="translated">อีเมล</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/verify-email.component.ts</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="verify-email.done" datatype="html">
+        <source> Thank you, your email address is confirmed. </source>
+        <target state="translated">ขอบคุณ ยืนยันอีเมลของคุณเรียบร้อยแล้ว</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/verify-email.component.ts</context>
+          <context context-type="linenumber">19,21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="verify-email.failed" datatype="html">
+        <source> That did not work. Please try again. </source>
+        <target state="translated">ทำรายการไม่สำเร็จ โปรดลองอีกครั้ง</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/verify-email.component.ts</context>
+          <context context-type="linenumber">30,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="verify-email.confirm" datatype="html">
+        <source> Confirm my email address </source>
+        <target state="translated">ยืนยันอีเมลของฉัน</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/verify-email.component.ts</context>
+          <context context-type="linenumber">40,42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.demo-card" datatype="html">

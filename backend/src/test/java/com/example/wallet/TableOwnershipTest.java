@@ -33,7 +33,15 @@ class TableOwnershipTest {
             entry("shared", Set.of("outbox_events", "processed_events")),
             entry("audit", Set.of("audit_logs")),
             entry("ledger", Set.of("wallets", "ledger_entries")),
-            entry("identity", Set.of("users", "refresh_tokens", "user_totp", "totp_recovery_codes", "mfa_challenges")),
+            entry(
+                    "identity",
+                    Set.of(
+                            "users",
+                            "refresh_tokens",
+                            "user_totp",
+                            "totp_recovery_codes",
+                            "mfa_challenges",
+                            "email_links")),
             entry("recipient", Set.of("payment_aliases", "saved_recipients")),
             entry("payment", Set.of("topups", "saved_cards", "card_topup_intents", "webhook_deliveries")),
             entry(

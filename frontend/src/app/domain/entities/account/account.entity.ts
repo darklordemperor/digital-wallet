@@ -7,6 +7,7 @@ export interface UserProfileEntity {
   readonly fullName: string;
   /** Data URL of the 256x256 avatar, or null. */
   readonly avatarUrl: string | null;
+  readonly emailVerified: boolean;
 }
 
 export interface UpdateProfileRequest {

@@ -190,6 +190,14 @@ import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.com
                     Password is required.
                   </p>
                 }
+                <p class="mt-2 text-right text-sm">
+                  <a
+                    routerLink="/auth/forgot"
+                    class="font-semibold text-blue-700 hover:underline"
+                    i18n="@@login.forgotten-password"
+                    >Forgotten password?</a
+                  >
+                </p>
               </div>
 
               <button

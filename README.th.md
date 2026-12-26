@@ -528,6 +528,10 @@ Backend ใช้ Redis นับโควตาคำขอร่วมกั�
 | `POST /api/v1/auth/login` | สาธารณะ | `200`, `401`, `423` — JWT ใน body + refresh token ใน `HttpOnly` cookie, หรือ `{ mfaRequired, challengeToken }` เมื่อ 2FA เปิด; 5 รหัสผ่านผิดล็อคบัญชี 15 นาที |
 | `POST /api/v1/auth/login/mfa` | สาธารณะ | `200`, `401`, `423` — ขั้นตอนที่สอง: `{ challengeToken, code }` (TOTP หรือ recovery code; 5 ครั้ง, 5 นาที) |
 | `POST /api/v1/auth/refresh` | สาธารณะ | `200`, `401`, `403` — หมุน refresh token cookie ด้วย `FOR UPDATE` lock; ต้องการ `X-XSRF-TOKEN`; ใช้ซ้ำเพิกถอนทุก session |
+| `POST /api/v1/auth/password/forgot` | สาธารณะ | `202` ทุกกรณี — ส่งลิงก์ถ้าอีเมลนั้นมีบัญชี |
+| `POST /api/v1/auth/password/reset` | สาธารณะ | `204`, `422` — ตั้งรหัสผ่านใหม่ด้วย token จากลิงก์ และออกจากระบบทุกอุปกรณ์ |
+| `POST /api/v1/auth/email/verify` | สาธารณะ | `204`, `422` — ยืนยันอีเมลด้วย token จากลิงก์ |
+| `POST /api/v1/me/email/verification` | Bearer | `202` — ส่งลิงก์ยืนยันอีกครั้ง ไม่เกินนาทีละหนึ่งครั้ง |
 | `POST /api/v1/auth/logout` | สาธารณะ | `204`, `403` — เพิกถอน refresh token และเคลียร์ cookie ของมัน (idempotent); ต้องการ `X-XSRF-TOKEN` |
 | `GET /api/v1/me/sessions` | Bearer | `200` — อุปกรณ์ที่ผู้ใช้ลงชื่อเข้าใช้อยู่ |
 | `DELETE /api/v1/me/sessions/{id}` | Bearer | `204`, `404` — ออกจากระบบหนึ่งอุปกรณ์ |
@@ -716,6 +720,9 @@ docker compose --profile observability up -d   # Prometheus :9091, Alertmanager 
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | งบประมาณ login/register ต่อ IP (E2E stacks เพิ่มขึ้น) |
 | `RATE_LIMIT_REFRESH_PER_MINUTE` | `60` | การต่ออายุ session ต่อ IP; ทุกครั้งโหลดหน้าเว็บต้องการหนึ่งครั้ง |
 | `SESSION_MAX_SECONDS` | `43200` | หลังจากเวลานี้ผู้ใช้ต้องลงชื่อเข้าใช้อีกครั้งไม่ว่าจะ active อยู่หรือไม่ |
+| `PUBLIC_URL` | `http://localhost:8088` | ที่อยู่ของเว็บที่ใช้ในลิงก์ของอีเมล |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server ที่ notification service ใช้ส่งอีเมลจริง |
+| `MAILPIT_PORT` | `8025` | Compose: หน้าอ่านอีเมลเหล่านั้น http://localhost:8025 |
 | `SESSION_IDLE` | `PT15M` | เซสชันที่ไม่มีการใช้งานจบหลังเวลานี้ หน้าเว็บมีขีดจำกัดเดียวกัน |
 | `SECURE_COOKIES` | `true` | ฟลาก `Secure` บน cookie session; ตั้ง `false` เฉพาะสำหรับ HTTP ธรรมดาบน host อื่นที่ไม่ใช่ localhost |
 | `RATE_LIMIT_REDIS_FAILURE_THRESHOLD` / `RATE_LIMIT_REDIS_OPEN_DURATION` | `3` / `PT30S` | วงจรตัดไฟจำกัด Redis |

@@ -85,6 +85,19 @@ export class AuthService {
     );
   }
 
+  /** The answer is the same whether the address has an account or not. */
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/password/forgot', { email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/password/reset', { token, newPassword });
+  }
+
+  verifyEmail(token: string): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/email/verify', { token });
+  }
+
   /** Second step: a 6-digit code or a recovery code. */
   loginMfa(challengeToken: string, code: string): Observable<AuthResponse> {
     return this.http

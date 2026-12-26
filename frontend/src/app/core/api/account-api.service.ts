@@ -24,6 +24,10 @@ export class AccountApiService {
     return this.http.post<void>('/api/v1/me/password', { currentPassword, newPassword });
   }
 
+  sendEmailVerification(): Observable<void> {
+    return this.http.post<void>('/api/v1/me/email/verification', null);
+  }
+
   sessions(): Observable<SignedInDevice[]> {
     return this.http.get<SignedInDevice[]>('/api/v1/me/sessions');
   }

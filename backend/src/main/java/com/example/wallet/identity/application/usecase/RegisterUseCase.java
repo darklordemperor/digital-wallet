@@ -20,13 +20,16 @@ public class RegisterUseCase {
     private final AuditTrail auditTrail;
     private final PasswordHasher passwordHasher;
     private final SessionStarter sessionStarter;
+    private final VerifyEmailUseCase verifyEmailUseCase;
 
     public RegisterUseCase(
             UserRepository userRepository,
             WalletAccounts walletAccounts,
             AuditTrail auditTrail,
             PasswordHasher passwordHasher,
-            SessionStarter sessionStarter) {
+            SessionStarter sessionStarter,
+            VerifyEmailUseCase verifyEmailUseCase) {
+        this.verifyEmailUseCase = verifyEmailUseCase;
         this.userRepository = userRepository;
         this.walletAccounts = walletAccounts;
         this.auditTrail = auditTrail;
@@ -48,6 +51,7 @@ public class RegisterUseCase {
         String metadataJson = "{\"walletId\":\"" + wallet.id() + "\"}";
         auditTrail.record(new AuditLog(user.id(), "USER_REGISTERED", "USER", user.id(), requestId, metadataJson));
 
+        verifyEmailUseCase.sendLink(user.id());
         return sessionStarter.start(user, userAgent);
     }
 }
