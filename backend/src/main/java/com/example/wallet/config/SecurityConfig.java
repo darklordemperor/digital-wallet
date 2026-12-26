@@ -2,6 +2,7 @@ package com.example.wallet.config;
 
 import com.example.wallet.identity.adapter.in.security.JwtAuthenticationFilter;
 import com.example.wallet.identity.adapter.out.security.JwtProperties;
+import com.example.wallet.identity.domain.model.IdleLimit;
 import com.example.wallet.payment.config.PaymentGatewayProperties;
 import com.example.wallet.recipient.adapter.out.catalog.BankCatalogProperties;
 import com.example.wallet.shared.config.RequestIdFilter;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
@@ -125,6 +127,11 @@ public class SecurityConfig {
             }
         });
         return repository;
+    }
+
+    @Bean
+    IdleLimit idleLimit(@Value("${wallet.security.session-idle:PT15M}") Duration limit) {
+        return new IdleLimit(limit);
     }
 
     @Bean

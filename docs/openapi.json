@@ -806,7 +806,7 @@
         "properties" : {
           "code" : {
             "description" : "Machine-readable error code; branch on this, not on detail",
-            "enum" : [ "VALIDATION_ERROR", "MISSING_HEADER", "MISSING_PARAMETER", "UNAUTHORIZED", "INVALID_CREDENTIALS", "INVALID_REFRESH_TOKEN", "INVALID_MFA_CHALLENGE", "FORBIDDEN", "MFA_REQUIRED", "MFA_INVALID", "INVALID_MFA_CODE", "OTP_REQUIRED", "OTP_INVALID", "OTP_EXPIRED", "NOT_FOUND", "USER_NOT_FOUND", "WALLET_NOT_FOUND", "STATEMENT_NOT_FOUND", "RECIPIENT_NOT_FOUND", "TRANSFER_NOT_FOUND", "ALIAS_NOT_FOUND", "SAVED_RECIPIENT_NOT_FOUND", "FAVORITE_NOT_FOUND", "SCHEDULED_TRANSFER_NOT_FOUND", "CARD_NOT_FOUND", "TOPUP_INTENT_NOT_FOUND", "WEBHOOK_NOT_FOUND", "RISK_ALERT_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "CONFLICT", "EMAIL_ALREADY_EXISTS", "IDEMPOTENCY_KEY_CONFLICT", "ALIAS_ALREADY_LINKED", "TRANSFER_ALREADY_REVERSED", "INSUFFICIENT_BALANCE", "SELF_TRANSFER_NOT_ALLOWED", "WALLET_FROZEN", "DAILY_LIMIT_EXCEEDED", "INVALID_RECIPIENT", "CURRENT_PASSWORD_INCORRECT", "PASSWORD_UNCHANGED", "MFA_ALREADY_ENABLED", "MFA_NOT_ENABLED", "MFA_SETUP_REQUIRED", "ALIAS_LIMIT_REACHED", "SAVED_RECIPIENT_LIMIT_REACHED", "FAVORITE_LIMIT_REACHED", "SCHEDULE_LIMIT_REACHED", "SCHEDULE_INVALID_STATE", "SCHEDULE_NOT_CANCELLABLE", "SCHEDULE_EXPIRED", "REVERSAL_INSUFFICIENT_BALANCE", "ACCOUNT_LOCKED", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE", "DATABASE_BUSY" ],
+            "enum" : [ "VALIDATION_ERROR", "MISSING_HEADER", "MISSING_PARAMETER", "UNAUTHORIZED", "INVALID_CREDENTIALS", "INVALID_REFRESH_TOKEN", "SESSION_NOT_FOUND", "INVALID_MFA_CHALLENGE", "FORBIDDEN", "MFA_REQUIRED", "MFA_INVALID", "INVALID_MFA_CODE", "OTP_REQUIRED", "OTP_INVALID", "OTP_EXPIRED", "NOT_FOUND", "USER_NOT_FOUND", "WALLET_NOT_FOUND", "STATEMENT_NOT_FOUND", "RECIPIENT_NOT_FOUND", "TRANSFER_NOT_FOUND", "ALIAS_NOT_FOUND", "SAVED_RECIPIENT_NOT_FOUND", "FAVORITE_NOT_FOUND", "SCHEDULED_TRANSFER_NOT_FOUND", "CARD_NOT_FOUND", "TOPUP_INTENT_NOT_FOUND", "WEBHOOK_NOT_FOUND", "RISK_ALERT_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "CONFLICT", "EMAIL_ALREADY_EXISTS", "IDEMPOTENCY_KEY_CONFLICT", "ALIAS_ALREADY_LINKED", "TRANSFER_ALREADY_REVERSED", "INSUFFICIENT_BALANCE", "SELF_TRANSFER_NOT_ALLOWED", "WALLET_FROZEN", "DAILY_LIMIT_EXCEEDED", "INVALID_RECIPIENT", "CURRENT_PASSWORD_INCORRECT", "PASSWORD_UNCHANGED", "MFA_ALREADY_ENABLED", "MFA_NOT_ENABLED", "MFA_SETUP_REQUIRED", "ALIAS_LIMIT_REACHED", "SAVED_RECIPIENT_LIMIT_REACHED", "FAVORITE_LIMIT_REACHED", "SCHEDULE_LIMIT_REACHED", "SCHEDULE_INVALID_STATE", "SCHEDULE_NOT_CANCELLABLE", "SCHEDULE_EXPIRED", "REVERSAL_INSUFFICIENT_BALANCE", "ACCOUNT_LOCKED", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE", "DATABASE_BUSY" ],
             "example" : "VALIDATION_ERROR",
             "type" : "string"
           },
@@ -1241,6 +1241,29 @@
           },
           "status" : {
             "enum" : [ "ACTIVE", "PAUSED", "CANCELLED", "COMPLETED", "FAILED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Session" : {
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastActiveAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "userAgent" : {
             "type" : "string"
           }
         },
@@ -3853,6 +3876,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "Seconds since the user last did something. Too many end the session. Missing means none.",
+          "in" : "header",
+          "name" : "X-Idle-Seconds",
+          "schema" : {
+            "minimum" : 0,
+            "type" : "integer"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -5610,6 +5641,289 @@
           }
         },
         "summary" : "Update the signed-in user's name, nickname, and profile image",
+        "tags" : [ "Account" ]
+      }
+    },
+    "/api/v1/me/sessions" : {
+      "delete" : {
+        "operationId" : "endOtherSessions",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Conflict (duplicate, Idempotency-Key reuse, already reversed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Business rule violated (balance, limit, frozen wallet, state)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "Sign out every device except the one that asks",
+        "tags" : [ "Account" ]
+      },
+      "get" : {
+        "operationId" : "sessions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Session"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "The devices the user is signed in on, the last active one first",
+        "tags" : [ "Account" ]
+      }
+    },
+    "/api/v1/me/sessions/{id}" : {
+      "delete" : {
+        "operationId" : "endSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Resource not found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Conflict (duplicate, Idempotency-Key reuse, already reversed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Business rule violated (balance, limit, frozen wallet, state)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "Sign one device out",
         "tags" : [ "Account" ]
       }
     },

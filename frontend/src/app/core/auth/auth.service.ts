@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, finalize, firstValueFrom, from, shareReplay, tap } from 'rxjs';
 import { SILENT_ERRORS } from '../errors/http-error';
+import { idleSeconds } from '../session/last-activity';
 import { SessionCleanupService } from '../session/session-cleanup.service';
 import {
   AuthResponse,
@@ -39,6 +40,7 @@ export class AuthService {
 
   private readonly sessionSignal = signal<StoredSession | null>(this.loadSession());
   private readonly accessTokenSignal = signal<string | null>(null);
+  private accessTokenAt = 0;
   private refreshInFlight: Observable<RefreshResponse> | null = null;
 
   private readonly signOutNoticeSignal = signal<SignOutNotice | null>(null);
@@ -104,11 +106,27 @@ export class AuthService {
     return this.refreshInFlight;
   }
 
+  /** Without this, a user who only reads would send nothing for so long that the server ends the session. */
+  renewIfOlderThan(ageMs: number): void {
+    if (this.accessToken() !== null && Date.now() - this.accessTokenAt >= ageMs) {
+      // Not again for every movement if it fails.
+      this.accessTokenAt = Date.now();
+      this.refresh().subscribe({ error: () => undefined });
+    }
+  }
+
+  private setAccessToken(token: string): void {
+    this.accessTokenAt = Date.now();
+    this.accessTokenSignal.set(token);
+  }
+
   private async requestRefresh(): Promise<RefreshResponse> {
     const userId = this.sessionSignal()?.user.id;
     // The browser adds the refresh token cookie, and HttpClient copies XSRF-TOKEN into X-XSRF-TOKEN.
     const res = await firstValueFrom(
-      this.http.post<RefreshResponse>('/api/v1/auth/refresh', null),
+      this.http.post<RefreshResponse>('/api/v1/auth/refresh', null, {
+        headers: { 'X-Idle-Seconds': String(idleSeconds()) },
+      }),
     ).catch((error: unknown) => {
       // Only the server's "no" ends the session. A network error or a busy server does not.
       if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
@@ -118,7 +136,7 @@ export class AuthService {
     });
     // Signed out, or signed in as someone else, while the request was running.
     if (userId && this.sessionSignal()?.user.id === userId) {
-      this.accessTokenSignal.set(res.accessToken);
+      this.setAccessToken(res.accessToken);
     }
     return res;
   }
@@ -164,7 +182,7 @@ export class AuthService {
 
   private saveAuthResponse(res: AuthResponse): void {
     this.signOutNoticeSignal.set(null);
-    this.accessTokenSignal.set(res.accessToken);
+    this.setAccessToken(res.accessToken);
     this.persistSession({
       user: res.user,
       walletId: res.walletId,

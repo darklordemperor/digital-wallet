@@ -435,5 +435,14 @@
   "recipient-fields.phone-number": "เบอร์โทรศัพท์",
   "recipient-fields.select-bank": "เลือกธนาคาร",
   "recipient-fields.bank-change": "ธนาคาร: {bankName} (เปลี่ยน)",
+  "sessions.signed-in-devices": "อุปกรณ์ที่ลงชื่อเข้าใช้อยู่",
+  "sessions.sign-out-what-you-do-not-know": "ออกจากระบบอุปกรณ์ที่คุณไม่รู้จัก แล้วเปลี่ยนรหัสผ่าน",
+  "sessions.failed": "ทำรายการไม่สำเร็จ โปรดลองอีกครั้ง",
+  "sessions.unknown-device": "อุปกรณ์ที่ไม่รู้จัก",
+  "sessions.this-device": "อุปกรณ์นี้",
+  "sessions.last-active": "ใช้งานล่าสุด {INTERPOLATION}",
+  "sessions.sign-out": "ออกจากระบบ",
+  "sessions.sign-out-device": "ออกจากระบบ {device}",
+  "sessions.sign-out-all-others": "ออกจากระบบอุปกรณ์อื่นทั้งหมด",
   "history.load-failed": "โหลดธุรกรรมไม่สำเร็จ"
 }

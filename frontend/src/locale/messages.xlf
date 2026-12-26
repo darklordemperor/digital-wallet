@@ -258,7 +258,7 @@
         <source>Account</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/account.component.ts</context>
-          <context context-type="linenumber">24,25</context>
+          <context context-type="linenumber">26,27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="change-password.change-password" datatype="html">
@@ -494,6 +494,73 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
           <context context-type="linenumber">172,174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.signed-in-devices" datatype="html">
+        <source> Signed-in devices </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">22,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.sign-out-what-you-do-not-know" datatype="html">
+        <source> Sign out any device you do not know, then change your password. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">25,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.failed" datatype="html">
+        <source> That did not work. Please try again. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">29,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.unknown-device" datatype="html">
+        <source>Unknown device</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">40,42</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.this-device" datatype="html">
+        <source>This device</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">49,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.last-active" datatype="html">
+        <source>Last active <x id="INTERPOLATION" equiv-text="{{ device.lastActiveAt | date: &apos;medium&apos; }}"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">53,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.sign-out" datatype="html">
+        <source> Sign out </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">67,68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.sign-out-all-others" datatype="html">
+        <source> Sign out all other devices </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">81,84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="sessions.sign-out-device" datatype="html">
+        <source>Sign out <x id="device" equiv-text="device"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/sessions.component.ts</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.two-factor-authentication" datatype="html">

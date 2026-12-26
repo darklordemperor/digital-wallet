@@ -324,6 +324,7 @@
 								<param>com.example.wallet.identity.application.usecase.StepUpPolicy</param>
 								<param>com.example.wallet.risk.application.usecase.RiskAlertUseCase</param>
 								<param>com.example.wallet.identity.application.usecase.RefreshTokenUseCase</param>
+								<param>com.example.wallet.identity.domain.model.IdleLimit</param>
 								<param>com.example.wallet.shared.application.usecase.BatchDelete</param>
 								<param>com.example.wallet.transfer.application.usecase.PurgeTransferOtpUseCase</param>
 								<param>com.example.wallet.identity.application.usecase.PurgeMfaChallengesUseCase</param>

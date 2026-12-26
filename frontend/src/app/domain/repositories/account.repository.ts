@@ -4,6 +4,7 @@ import { FailureEntity } from '../shared/failure.entity';
 import {
   MfaSetupEntity,
   MfaStatusEntity,
+  SessionEntity,
   UpdateProfileRequest,
   UserProfileEntity,
 } from '../entities/account/account.entity';
@@ -20,6 +21,12 @@ export abstract class AccountRepository {
     currentPassword: string,
     newPassword: string,
   ): Observable<Either<FailureEntity, void>>;
+
+  abstract sessions(): Observable<Either<FailureEntity, readonly SessionEntity[]>>;
+
+  abstract endSession(id: string): Observable<Either<FailureEntity, void>>;
+
+  abstract endOtherSessions(): Observable<Either<FailureEntity, void>>;
 
   abstract mfaStatus(): Observable<Either<FailureEntity, MfaStatusEntity>>;
 

@@ -16,6 +16,16 @@ export interface UpdateProfileRequest {
   readonly avatarUrl: string | null;
 }
 
+/** One sign-in on one device. */
+export interface SessionEntity {
+  readonly id: string;
+  readonly userAgent: string | null;
+  readonly startedAt: string;
+  readonly lastActiveAt: string;
+  /** The device this page runs on. */
+  readonly current: boolean;
+}
+
 export interface MfaStatusEntity {
   readonly enabled: boolean;
   readonly recoveryCodesRemaining: number;

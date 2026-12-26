@@ -48,7 +48,7 @@ public class JwtTokenService implements TokenService {
     }
 
     @Override
-    public String generateAccessToken(User user) {
+    public String generateAccessToken(User user, UUID sessionId) {
         Instant now = Instant.now(clock);
         Instant expiresAt = now.plusSeconds(properties.accessTokenTtlSeconds());
         return Jwts.builder()
@@ -58,6 +58,7 @@ public class JwtTokenService implements TokenService {
                 .subject(user.id().toString())
                 .claim("email", user.email())
                 .claim("role", user.role())
+                .claim("sid", sessionId.toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiresAt))
                 .signWith(signingKey.privateKey(), Jwts.SIG.RS256)
@@ -126,7 +127,10 @@ public class JwtTokenService implements TokenService {
             if (email == null || role == null) {
                 return Optional.empty();
             }
-            return Optional.of(new AuthenticatedUser(userId, email, role));
+            // Tokens of the previous version have no session.
+            String sessionId = claims.get("sid", String.class);
+            return Optional.of(
+                    new AuthenticatedUser(userId, email, role, sessionId == null ? null : UUID.fromString(sessionId)));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }

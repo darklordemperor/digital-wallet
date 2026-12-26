@@ -219,6 +219,8 @@ wallet:
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
     # After this time the user signs in again, however active. It also limits the refresh token above.
     session-max-seconds: ${SESSION_MAX_SECONDS:43200}
+    # Without mouse, touch or keyboard for this long the session ends. The page has the same limit (IDLE_LIMIT_MS).
+    session-idle: ${SESSION_IDLE:PT15M}
     # Browsers send Secure cookies over HTTPS only, except that Chrome and Firefox also allow http://localhost.
     secure-cookies: ${SECURE_COOKIES:true}
   # Thai banks for "pay by bank account". Colors are approximate brand colors for the generated badge icons.

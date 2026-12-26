@@ -37,8 +37,8 @@ public class ChangePasswordUseCase {
     }
 
     /**
-     * Replaces the password and revokes every refresh token of the user, signing out all other devices. Access tokens
-     * already issued stay valid until they expire (short TTL); the caller is expected to sign in again.
+     * Replaces the password and revokes every refresh token of the user, signing out every device. Access tokens end
+     * with their session; only the notification service accepts them until they expire (short TTL).
      */
     @Transactional
     public void execute(UUID userId, String currentPassword, String newPassword, String requestId) {

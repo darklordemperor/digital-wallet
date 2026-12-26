@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import {
   MfaSetupEntity,
   MfaStatusEntity,
+  SessionEntity,
   UpdateProfileRequest,
   UserProfileEntity,
 } from '../../../domain/entities/account/account.entity';
@@ -10,6 +11,8 @@ import { foldOrThrow } from '../../../domain/shared/either';
 import { ChangePasswordUseCase } from '../../../domain/usecases/account/change-password.use-case';
 import { DisableMfaUseCase } from '../../../domain/usecases/account/disable-mfa.use-case';
 import { EnableMfaUseCase } from '../../../domain/usecases/account/enable-mfa.use-case';
+import { EndSessionUseCase } from '../../../domain/usecases/account/end-session.use-case';
+import { ListSessionsUseCase } from '../../../domain/usecases/account/list-sessions.use-case';
 import { StartMfaSetupUseCase } from '../../../domain/usecases/account/start-mfa-setup.use-case';
 import { UpdateProfileUseCase } from '../../../domain/usecases/account/update-profile.use-case';
 import { ViewMfaStatusUseCase } from '../../../domain/usecases/account/view-mfa-status.use-case';
@@ -22,6 +25,8 @@ export class AccountFacade {
   private readonly updateProfileUseCase = inject(UpdateProfileUseCase);
   private readonly changePasswordUseCase = inject(ChangePasswordUseCase);
   private readonly viewMfaStatus = inject(ViewMfaStatusUseCase);
+  private readonly listSessions = inject(ListSessionsUseCase);
+  private readonly endSessionUseCase = inject(EndSessionUseCase);
   private readonly startMfaSetup = inject(StartMfaSetupUseCase);
   private readonly enableMfa = inject(EnableMfaUseCase);
   private readonly disableMfa = inject(DisableMfaUseCase);
@@ -36,6 +41,15 @@ export class AccountFacade {
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.changePasswordUseCase.execute({ currentPassword, newPassword }).pipe(foldOrThrow());
+  }
+
+  sessions(): Observable<readonly SessionEntity[]> {
+    return this.listSessions.execute().pipe(foldOrThrow());
+  }
+
+  /** Null: all other devices. */
+  endSession(id: string | null): Observable<void> {
+    return this.endSessionUseCase.execute({ id }).pipe(foldOrThrow());
   }
 
   mfaStatus(): Observable<MfaStatusEntity> {

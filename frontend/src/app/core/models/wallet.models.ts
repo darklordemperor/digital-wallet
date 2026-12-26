@@ -29,6 +29,15 @@ export function isMfaChallenge(res: LoginResponse): res is MfaChallenge {
   return (res as MfaChallenge).mfaRequired === true;
 }
 
+/** One sign-in on one device. */
+export interface SignedInDevice {
+  id: string;
+  userAgent: string | null;
+  startedAt: string;
+  lastActiveAt: string;
+  current: boolean;
+}
+
 export interface MfaStatus {
   enabled: boolean;
   recoveryCodesRemaining: number;

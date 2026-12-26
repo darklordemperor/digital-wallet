@@ -3,6 +3,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ChangePasswordComponent } from './change-password.component';
 import { LinkedAccountsComponent } from './linked-accounts.component';
 import { ProfileComponent } from './profile.component';
+import { SessionsComponent } from './sessions.component';
 import { TwoFactorComponent } from './two-factor.component';
 import { DesktopNotificationsComponent } from './desktop-notifications.component';
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
@@ -14,6 +15,7 @@ import { HasRoleDirective } from '../../shared/directives/has-role.directive';
     ProfileComponent,
     ChangePasswordComponent,
     LinkedAccountsComponent,
+    SessionsComponent,
     TwoFactorComponent,
     DesktopNotificationsComponent,
   ],
@@ -33,6 +35,7 @@ import { HasRoleDirective } from '../../shared/directives/has-role.directive';
       </ng-container>
       <app-change-password />
       <app-two-factor />
+      <app-sessions />
     </div>
   `,
 })

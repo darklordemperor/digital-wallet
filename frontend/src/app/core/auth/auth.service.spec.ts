@@ -105,6 +105,19 @@ describe('AuthService', () => {
     document.cookie = 'XSRF-TOKEN=; path=/; max-age=0';
   });
 
+  it('tells the server how long the user has been idle, and renews an old token once', async () => {
+    login();
+    service.renewIfOlderThan(60_000);
+    expect(http.match('/api/v1/auth/refresh')).toHaveLength(0);
+
+    localStorage.setItem('digital_wallet_last_activity', String(Date.now() - 90_500));
+    service.renewIfOlderThan(0);
+    const req = await refreshRequest();
+    expect(req.request.headers.get('X-Idle-Seconds')).toBe('90');
+    req.flush({ accessToken: 'access-2', tokenType: 'Bearer', expiresIn: 900 });
+    await vi.waitFor(() => expect(service.accessToken()).toBe('access-2'));
+  });
+
   it('shares one refresh request between concurrent callers', async () => {
     login();
     const both = Promise.all([

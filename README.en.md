@@ -440,7 +440,8 @@ Every 15 minutes `LedgerReconciliationJob` re-checks the whole picture in one `R
 7. **Freeze Serializes with Money Movement**: admin freeze/unfreeze locks the wallet row, so it cannot interleave with an in-flight top-up or transfer.
 8. **Refresh Token Reuse Detection**: presenting an already-rotated refresh token revokes every session of that user.
    - The token is in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie for `/api/v1/auth` only, so page scripts cannot read it. `/refresh` and `/logout` also need the `XSRF-TOKEN` cookie's value in the `X-XSRF-TOKEN` header. The access token (15 min) is only in the memory of the page; after a reload the page gets a new one with the cookie. A token rotated less than 10 seconds ago is still accepted once more, because a reload can cancel the answer; reuse after that ends every session of the user.
-   - A session ends after 15 minutes without mouse, touch or keyboard (the page asks one minute before), and 12 hours after signing in, however active. The page checks the first limit, the server the second (`refresh_tokens.session_started_at`).
+   - A session ends after 15 minutes without mouse, touch or keyboard (the page asks one minute before), and 12 hours after signing in, however active. The page and the server check both. The server cannot see a person, so the page reports the idle time with every renewal (`X-Idle-Seconds`), and a session it has not heard from for 30 minutes is over whatever the page says.
+   - **Account → Signed-in devices** lists the sessions and signs them out. The access token names its session (`sid`), so the backend refuses it at once. The notification service does not ask the backend and accepts it until it expires (at most 15 minutes).
 9. **Daily Limit Under the Wallet Lock**: the sum of today's outgoing transfers is checked while the sender wallet is locked, so concurrent transfers cannot both pass against the same remaining budget. Reversed transfers stop counting.
 10. **Reversals Never Rewrite History**: an admin reversal adds `REVERSAL_OUT` / `REVERSAL_IN` ledger rows (same ascending lock order as transfers), is unique per transfer, and is idempotent per key. `LedgerReconciliationJob` checks every 15 minutes that each wallet balance equals the net of its ledger and that the system-wide double-entry invariants hold (`wallet_ledger_invariant_violations`, alert `LedgerInvariantViolation`).
 11. **Paying by Alias Hides Emails**: transfers to a bank account or PromptPay phone (mock aliases a user links to their wallet) show the sender a masked name and number; history and notifications never reveal the other side's email.
@@ -478,6 +479,9 @@ The backend can use Redis for shared request budgets and monthly report caching.
 | `POST /api/v1/auth/login/mfa` | Public | `200`, `401`, `423` — second step: `{ challengeToken, code }` (TOTP or recovery code; 5 tries, 5 min) |
 | `POST /api/v1/auth/refresh` | Public | `200`, `401`, `403` — rotates the refresh token cookie with `FOR UPDATE` lock; needs `X-XSRF-TOKEN`; reuse revokes all sessions |
 | `POST /api/v1/auth/logout` | Public | `204`, `403` — revokes the refresh token and clears its cookie (idempotent); needs `X-XSRF-TOKEN` |
+| `GET /api/v1/me/sessions` | Bearer | `200` — the devices the user is signed in on |
+| `DELETE /api/v1/me/sessions/{id}` | Bearer | `204`, `404` — signs one device out |
+| `DELETE /api/v1/me/sessions` | Bearer | `204` — signs out all devices but this one |
 | `GET /api/v1/wallets/me` | Bearer | `200`, `401` — authenticated user's wallet balance & status |
 | `GET /api/v1/wallets/me/daily-limit` | Bearer | `200` — limit, used and remaining today (`Asia/Bangkok` day) |
 | `POST /api/v1/me/password` | Bearer | `204`, `422` — change password; revokes every refresh token |
@@ -642,6 +646,7 @@ See [k6/README.md](k6/README.md) to run opposite-direction concurrent transfers,
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | login/register budget per IP (E2E stacks raise it) |
 | `RATE_LIMIT_REFRESH_PER_MINUTE` | `60` | session renewals per IP; every page load needs one |
 | `SESSION_MAX_SECONDS` | `43200` | after this time the user signs in again, however active |
+| `SESSION_IDLE` | `PT15M` | a session without activity ends after this time; the page has the same limit |
 | `SECURE_COOKIES` | `true` | `Secure` flag on the session cookies; set `false` only for plain HTTP on a host other than localhost |
 | `RATE_LIMIT_REDIS_FAILURE_THRESHOLD` / `RATE_LIMIT_REDIS_OPEN_DURATION` | `3` / `PT30S` | Redis limiter circuit breaker |
 

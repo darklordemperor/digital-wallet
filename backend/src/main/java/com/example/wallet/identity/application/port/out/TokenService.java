@@ -5,10 +5,12 @@ import com.example.wallet.shared.domain.model.AuthenticatedUser;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface TokenService {
 
-    String generateAccessToken(User user);
+    /** The token is valid only as long as the session is, see {@link RefreshTokenRepository#isSessionActive}. */
+    String generateAccessToken(User user, UUID sessionId);
 
     /** The keys that check access tokens, as a JSON Web Key Set. */
     Map<String, Object> publicKeySet();

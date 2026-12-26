@@ -14,6 +14,7 @@ public enum ApiErrorCode {
     UNAUTHORIZED(401, "Missing or expired access token"),
     INVALID_CREDENTIALS(401, "Wrong email or password"),
     INVALID_REFRESH_TOKEN(401, "Refresh token unknown, expired or already used"),
+    SESSION_NOT_FOUND(404, "No such signed-in device of this user"),
     INVALID_MFA_CHALLENGE(401, "Login 2FA challenge expired or used up"),
     // 403
     FORBIDDEN(403, "Authenticated but not allowed (role)"),

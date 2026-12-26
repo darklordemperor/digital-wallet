@@ -3,6 +3,7 @@ package com.example.wallet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.wallet.identity.application.usecase.PurgeMfaChallengesUseCase;
+import com.example.wallet.identity.application.usecase.PurgeRefreshTokensUseCase;
 import com.example.wallet.transfer.application.usecase.PurgeTransferOtpUseCase;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -22,6 +23,9 @@ class ExpiredDataCleanupIntegrationTest {
     private PurgeTransferOtpUseCase purgeTransferOtpUseCase;
 
     @Autowired
+    private PurgeRefreshTokensUseCase purgeRefreshTokensUseCase;
+
+    @Autowired
     private PurgeMfaChallengesUseCase purgeMfaChallengesUseCase;
 
     @Autowired
@@ -38,6 +42,12 @@ class ExpiredDataCleanupIntegrationTest {
         UUID oldMfa = insertMfaChallenge(userId, now.minus(Duration.ofDays(3)));
         UUID activeMfa = insertMfaChallenge(userId, now.plus(Duration.ofMinutes(5)));
 
+        UUID oldToken = insertRefreshToken(userId, now.minus(Duration.ofDays(2)));
+        UUID activeToken = insertRefreshToken(userId, now.plus(Duration.ofMinutes(5)));
+
+        assertThat(purgeRefreshTokensUseCase.run()).isGreaterThanOrEqualTo(1);
+        assertThat(exists("identity.refresh_tokens", oldToken)).isFalse();
+        assertThat(exists("identity.refresh_tokens", activeToken)).isTrue();
         assertThat(purgeTransferOtpUseCase.run()).isGreaterThanOrEqualTo(1);
         assertThat(purgeMfaChallengesUseCase.run()).isGreaterThanOrEqualTo(1);
         assertThat(exists("transfer.transfer_otp_challenges", oldOtp)).isFalse();
@@ -80,6 +90,20 @@ class ExpiredDataCleanupIntegrationTest {
         return jdbcClient
                 .sql("""
                         INSERT INTO identity.mfa_challenges (user_id, token_hash, expires_at)
+                        VALUES (:userId, :hash, :expiresAt)
+                        RETURNING id
+                        """)
+                .param("userId", userId)
+                .param("hash", randomHash())
+                .param("expiresAt", expiresAt)
+                .query(UUID.class)
+                .single();
+    }
+
+    private UUID insertRefreshToken(UUID userId, OffsetDateTime expiresAt) {
+        return jdbcClient
+                .sql("""
+                        INSERT INTO identity.refresh_tokens (user_id, token_hash, expires_at)
                         VALUES (:userId, :hash, :expiresAt)
                         RETURNING id
                         """)

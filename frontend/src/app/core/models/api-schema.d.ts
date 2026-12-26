@@ -584,6 +584,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The devices the user is signed in on, the last active one first */
+        get: operations["sessions"];
+        put?: never;
+        post?: never;
+        /** Sign out every device except the one that asks */
+        delete: operations["endOtherSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sign one device out */
+        delete: operations["endSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipients/lookup": {
         parameters: {
             query?: never;
@@ -1345,7 +1380,7 @@ export interface components {
              * @example VALIDATION_ERROR
              * @enum {string}
              */
-            code: "VALIDATION_ERROR" | "MISSING_HEADER" | "MISSING_PARAMETER" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "INVALID_MFA_CHALLENGE" | "FORBIDDEN" | "MFA_REQUIRED" | "MFA_INVALID" | "INVALID_MFA_CODE" | "OTP_REQUIRED" | "OTP_INVALID" | "OTP_EXPIRED" | "NOT_FOUND" | "USER_NOT_FOUND" | "WALLET_NOT_FOUND" | "STATEMENT_NOT_FOUND" | "RECIPIENT_NOT_FOUND" | "TRANSFER_NOT_FOUND" | "ALIAS_NOT_FOUND" | "SAVED_RECIPIENT_NOT_FOUND" | "FAVORITE_NOT_FOUND" | "SCHEDULED_TRANSFER_NOT_FOUND" | "CARD_NOT_FOUND" | "TOPUP_INTENT_NOT_FOUND" | "WEBHOOK_NOT_FOUND" | "RISK_ALERT_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "CONFLICT" | "EMAIL_ALREADY_EXISTS" | "IDEMPOTENCY_KEY_CONFLICT" | "ALIAS_ALREADY_LINKED" | "TRANSFER_ALREADY_REVERSED" | "INSUFFICIENT_BALANCE" | "SELF_TRANSFER_NOT_ALLOWED" | "WALLET_FROZEN" | "DAILY_LIMIT_EXCEEDED" | "INVALID_RECIPIENT" | "CURRENT_PASSWORD_INCORRECT" | "PASSWORD_UNCHANGED" | "MFA_ALREADY_ENABLED" | "MFA_NOT_ENABLED" | "MFA_SETUP_REQUIRED" | "ALIAS_LIMIT_REACHED" | "SAVED_RECIPIENT_LIMIT_REACHED" | "FAVORITE_LIMIT_REACHED" | "SCHEDULE_LIMIT_REACHED" | "SCHEDULE_INVALID_STATE" | "SCHEDULE_NOT_CANCELLABLE" | "SCHEDULE_EXPIRED" | "REVERSAL_INSUFFICIENT_BALANCE" | "ACCOUNT_LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "DATABASE_BUSY";
+            code: "VALIDATION_ERROR" | "MISSING_HEADER" | "MISSING_PARAMETER" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "SESSION_NOT_FOUND" | "INVALID_MFA_CHALLENGE" | "FORBIDDEN" | "MFA_REQUIRED" | "MFA_INVALID" | "INVALID_MFA_CODE" | "OTP_REQUIRED" | "OTP_INVALID" | "OTP_EXPIRED" | "NOT_FOUND" | "USER_NOT_FOUND" | "WALLET_NOT_FOUND" | "STATEMENT_NOT_FOUND" | "RECIPIENT_NOT_FOUND" | "TRANSFER_NOT_FOUND" | "ALIAS_NOT_FOUND" | "SAVED_RECIPIENT_NOT_FOUND" | "FAVORITE_NOT_FOUND" | "SCHEDULED_TRANSFER_NOT_FOUND" | "CARD_NOT_FOUND" | "TOPUP_INTENT_NOT_FOUND" | "WEBHOOK_NOT_FOUND" | "RISK_ALERT_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "CONFLICT" | "EMAIL_ALREADY_EXISTS" | "IDEMPOTENCY_KEY_CONFLICT" | "ALIAS_ALREADY_LINKED" | "TRANSFER_ALREADY_REVERSED" | "INSUFFICIENT_BALANCE" | "SELF_TRANSFER_NOT_ALLOWED" | "WALLET_FROZEN" | "DAILY_LIMIT_EXCEEDED" | "INVALID_RECIPIENT" | "CURRENT_PASSWORD_INCORRECT" | "PASSWORD_UNCHANGED" | "MFA_ALREADY_ENABLED" | "MFA_NOT_ENABLED" | "MFA_SETUP_REQUIRED" | "ALIAS_LIMIT_REACHED" | "SAVED_RECIPIENT_LIMIT_REACHED" | "FAVORITE_LIMIT_REACHED" | "SCHEDULE_LIMIT_REACHED" | "SCHEDULE_INVALID_STATE" | "SCHEDULE_NOT_CANCELLABLE" | "SCHEDULE_EXPIRED" | "REVERSAL_INSUFFICIENT_BALANCE" | "ACCOUNT_LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "DATABASE_BUSY";
             /** @description Human-readable explanation */
             detail?: string;
             /** @description Field -> message, for VALIDATION_ERROR on request bodies */
@@ -1516,6 +1551,16 @@ export interface components {
             startAt?: string;
             /** @enum {string} */
             status?: "ACTIVE" | "PAUSED" | "CANCELLED" | "COMPLETED" | "FAILED";
+        };
+        Session: {
+            current?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            lastActiveAt?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            userAgent?: string;
         };
         Setup: {
             otpauthUri?: string;
@@ -3451,6 +3496,8 @@ export interface operations {
             query?: never;
             header: {
                 "X-XSRF-TOKEN": string;
+                /** @description Seconds since the user last did something. Too many end the session. Missing means none. */
+                "X-Idle-Seconds"?: number;
             };
             path?: never;
             cookie?: {
@@ -4995,6 +5042,271 @@ export interface operations {
             };
             /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Conflict (duplicate, Idempotency-Key reuse, already reversed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Business rule violated (balance, limit, frozen wallet, state) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error; quote requestId */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Database unavailable or busy; retry after Retry-After */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    sessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Session"][];
+                };
+            };
+            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not authenticated or credentials rejected */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error; quote requestId */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Database unavailable or busy; retry after Retry-After */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    endOtherSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not authenticated or credentials rejected */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Conflict (duplicate, Idempotency-Key reuse, already reversed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Business rule violated (balance, limit, frozen wallet, state) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error; quote requestId */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Database unavailable or busy; retry after Retry-After */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    endSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not authenticated or credentials rejected */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not allowed, or a 2FA / email one-time code is required or wrong */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

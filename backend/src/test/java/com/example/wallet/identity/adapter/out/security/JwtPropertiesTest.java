@@ -26,7 +26,7 @@ class JwtPropertiesTest {
         String key = key("RSA", 2048);
         String pem =
                 "-----BEGIN PRIVATE KEY-----\n" + key.replaceAll("(.{64})", "$1\n") + "\n-----END PRIVATE KEY-----";
-        String token = service(key).generateAccessToken(USER);
+        String token = service(key).generateAccessToken(USER, UUID.randomUUID());
 
         assertThat(service(pem).parseAccessToken(token))
                 .hasValueSatisfying(user -> assertThat(user.userId()).isEqualTo(USER.id()));
@@ -43,8 +43,8 @@ class JwtPropertiesTest {
         JwtTokenService switched = service(newKey, oldKey);
         JwtTokenService finished = service(newKey);
 
-        String oldToken = before.generateAccessToken(USER);
-        String newToken = switched.generateAccessToken(USER);
+        String oldToken = before.generateAccessToken(USER, UUID.randomUUID());
+        String newToken = switched.generateAccessToken(USER, UUID.randomUUID());
 
         assertThat(prepared.parseAccessToken(oldToken)).isPresent();
         assertThat(prepared.parseAccessToken(newToken)).isPresent();
@@ -87,8 +87,8 @@ class JwtPropertiesTest {
         JwtTokenService service = service(key("RSA", 2048));
         Map<?, ?> jwk = (Map<?, ?>) ((List<?>) service.publicKeySet().get("keys")).getFirst();
         assertThat(jwk.keySet()).map(Object::toString).containsExactlyInAnyOrder("kty", "use", "alg", "kid", "n", "e");
-        String header = new String(
-                Base64.getUrlDecoder().decode(service.generateAccessToken(USER).split("\\.")[0]));
+        String header = new String(Base64.getUrlDecoder()
+                .decode(service.generateAccessToken(USER, UUID.randomUUID()).split("\\.")[0]));
         assertThat(header).contains("\"kid\":\"" + jwk.get("kid") + "\"");
     }
 

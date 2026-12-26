@@ -6,6 +6,7 @@ import { AccountApiService } from '../../core/api/account-api.service';
 import {
   MfaSetupEntity,
   MfaStatusEntity,
+  SessionEntity,
   UpdateProfileRequest,
   UserProfileEntity,
 } from '../../domain/entities/account/account.entity';
@@ -13,6 +14,7 @@ import { AccountRepository } from '../../domain/repositories/account.repository'
 import {
   toMfaSetupEntity,
   toMfaStatusEntity,
+  toSessionEntity,
   toUserProfileEntity,
 } from './account.repository.mapper';
 import { toEither, toVoid } from './to-either';
@@ -37,6 +39,18 @@ export class AccountRepositoryImpl extends AccountRepository {
     newPassword: string,
   ): Observable<Either<FailureEntity, void>> {
     return this.api.changePassword(currentPassword, newPassword).pipe(toEither(toVoid));
+  }
+
+  sessions(): Observable<Either<FailureEntity, readonly SessionEntity[]>> {
+    return this.api.sessions().pipe(toEither((list) => list.map(toSessionEntity)));
+  }
+
+  endSession(id: string): Observable<Either<FailureEntity, void>> {
+    return this.api.endSession(id).pipe(toEither(toVoid));
+  }
+
+  endOtherSessions(): Observable<Either<FailureEntity, void>> {
+    return this.api.endOtherSessions().pipe(toEither(toVoid));
   }
 
   mfaStatus(): Observable<Either<FailureEntity, MfaStatusEntity>> {

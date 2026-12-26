@@ -9,6 +9,7 @@ const KEY = 'digital_wallet_last_activity';
 describe('IdleSessionService', () => {
   const signedIn = signal(true);
   const logout = vi.fn(() => signedIn.set(false));
+  const renewIfOlderThan = vi.fn();
   let service: IdleSessionService;
 
   beforeEach(() => {
@@ -16,8 +17,11 @@ describe('IdleSessionService', () => {
     localStorage.clear();
     signedIn.set(true);
     logout.mockClear();
+    renewIfOlderThan.mockClear();
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthService, useValue: { isAuthenticated: signedIn, logout } }],
+      providers: [
+        { provide: AuthService, useValue: { isAuthenticated: signedIn, logout, renewIfOlderThan } },
+      ],
     });
     service = TestBed.inject(IdleSessionService);
   });
@@ -42,6 +46,16 @@ describe('IdleSessionService', () => {
     vi.advanceTimersByTime(IDLE_WARNING_MS);
     expect(logout).toHaveBeenCalledExactlyOnceWith(true, 'idle');
     expect(service.warning()).toBe(false);
+  });
+
+  it('renews the token for somebody who is active, not for an empty chair', () => {
+    service.start();
+    vi.advanceTimersByTime(IDLE_LIMIT_MS - 1000);
+    expect(renewIfOlderThan).not.toHaveBeenCalled();
+    service.stay();
+    vi.advanceTimersByTime(2000);
+    move();
+    expect(renewIfOlderThan).toHaveBeenCalledExactlyOnceWith(10 * 60_000);
   });
 
   it('never bothers somebody who is active', () => {

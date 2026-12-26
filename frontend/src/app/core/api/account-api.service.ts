@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { MfaSetup, MfaStatus, UserProfile } from '../models/wallet.models';
+import { MfaSetup, MfaStatus, SignedInDevice, UserProfile } from '../models/wallet.models';
 
 @Injectable({ providedIn: 'root' })
 export class AccountApiService {
@@ -22,6 +22,18 @@ export class AccountApiService {
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.post<void>('/api/v1/me/password', { currentPassword, newPassword });
+  }
+
+  sessions(): Observable<SignedInDevice[]> {
+    return this.http.get<SignedInDevice[]>('/api/v1/me/sessions');
+  }
+
+  endSession(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/me/sessions/${id}`);
+  }
+
+  endOtherSessions(): Observable<void> {
+    return this.http.delete<void>('/api/v1/me/sessions');
   }
 
   mfaStatus(): Observable<MfaStatus> {

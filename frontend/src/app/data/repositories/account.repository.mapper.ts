@@ -1,7 +1,8 @@
-import { MfaSetup, MfaStatus, UserProfile } from '../../core/models/wallet.models';
+import { MfaSetup, MfaStatus, SignedInDevice, UserProfile } from '../../core/models/wallet.models';
 import {
   MfaSetupEntity,
   MfaStatusEntity,
+  SessionEntity,
   UserProfileEntity,
 } from '../../domain/entities/account/account.entity';
 
@@ -14,6 +15,16 @@ export function toUserProfileEntity(dto: UserProfile): UserProfileEntity {
     nickname: dto.nickname,
     fullName: dto.fullName,
     avatarUrl: dto.avatarUrl,
+  };
+}
+
+export function toSessionEntity(dto: SignedInDevice): SessionEntity {
+  return {
+    id: dto.id,
+    userAgent: dto.userAgent,
+    startedAt: dto.startedAt,
+    lastActiveAt: dto.lastActiveAt,
+    current: dto.current,
   };
 }
 

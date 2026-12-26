@@ -21,8 +21,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.util.UUID;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private static final String CSRF_HEADER = "X-XSRF-TOKEN";
+    private static final String IDLE_HEADER = "X-Idle-Seconds";
 
     private final RegisterUseCase registerUseCase;
     private final LoginUseCase loginUseCase;
@@ -66,7 +69,8 @@ public class AuthController {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
         String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
-        AuthResult result = registerUseCase.execute(request.email(), request.password(), request.fullName(), requestId);
+        AuthResult result = registerUseCase.execute(
+                request.email(), request.password(), request.fullName(), userAgent(httpRequest), requestId);
         return startSession(result, httpRequest, httpResponse);
     }
 
@@ -79,8 +83,11 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        LoginOutcome outcome =
-                loginUseCase.execute(request.email(), request.password(), MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+        LoginOutcome outcome = loginUseCase.execute(
+                request.email(),
+                request.password(),
+                userAgent(httpRequest),
+                MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
         return switch (outcome) {
             case LoginOutcome.Authenticated authenticated ->
                 startSession(authenticated.result(), httpRequest, httpResponse);
@@ -95,7 +102,10 @@ public class AuthController {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
         AuthResult result = loginUseCase.completeMfa(
-                request.challengeToken(), request.code(), MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+                request.challengeToken(),
+                request.code(),
+                userAgent(httpRequest),
+                MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
         return startSession(result, httpRequest, httpResponse);
     }
 
@@ -116,6 +126,11 @@ public class AuthController {
             summary = "Rotate the refresh token cookie and issue a new access token",
             description = "Needs the refresh token cookie and the XSRF-TOKEN cookie's value in X-XSRF-TOKEN.")
     @Parameter(name = CSRF_HEADER, in = ParameterIn.HEADER, required = true, schema = @Schema(type = "string"))
+    @Parameter(
+            name = IDLE_HEADER,
+            in = ParameterIn.HEADER,
+            description = "Seconds since the user last did something. Too many end the session. Missing means none.",
+            schema = @Schema(type = "integer", minimum = "0"))
     public RefreshResponse refresh(
             @CookieValue(name = RefreshTokenCookie.NAME, required = false) String refreshToken,
             HttpServletRequest httpRequest,
@@ -124,9 +139,21 @@ public class AuthController {
             throw new InvalidRefreshTokenException();
         }
         String requestId = MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY);
-        RefreshResult result = refreshTokenUseCase.execute(refreshToken, requestId);
+        RefreshResult result = refreshTokenUseCase.execute(refreshToken, idle(httpRequest), requestId);
         refreshTokenCookie.write(result.refreshToken(), httpRequest, httpResponse);
         return new RefreshResponse(result.accessToken(), result.tokenType(), result.expiresIn());
+    }
+
+    private static String userAgent(HttpServletRequest request) {
+        return request.getHeader(HttpHeaders.USER_AGENT);
+    }
+
+    /** Pages of the previous version do not send it. They count as active, as before. */
+    private static Duration idle(HttpServletRequest request) {
+        String seconds = request.getHeader(IDLE_HEADER);
+        return seconds != null && seconds.matches("\\d{1,9}")
+                ? Duration.ofSeconds(Long.parseLong(seconds))
+                : Duration.ZERO;
     }
 
     @PostMapping("/logout")

@@ -3,6 +3,7 @@ package com.example.wallet.identity.adapter.in.web;
 import com.example.wallet.identity.application.usecase.ChangePasswordUseCase;
 import com.example.wallet.identity.application.usecase.ManageMfaUseCase;
 import com.example.wallet.identity.application.usecase.ManageProfileUseCase;
+import com.example.wallet.identity.application.usecase.ManageSessionsUseCase;
 import com.example.wallet.identity.domain.model.UserProfile;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
@@ -12,10 +13,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,11 +35,14 @@ public class AccountController {
     private final ChangePasswordUseCase changePasswordUseCase;
     private final ManageMfaUseCase manageMfaUseCase;
     private final ManageProfileUseCase manageProfileUseCase;
+    private final ManageSessionsUseCase manageSessionsUseCase;
 
     public AccountController(
             ChangePasswordUseCase changePasswordUseCase,
             ManageMfaUseCase manageMfaUseCase,
-            ManageProfileUseCase manageProfileUseCase) {
+            ManageProfileUseCase manageProfileUseCase,
+            ManageSessionsUseCase manageSessionsUseCase) {
+        this.manageSessionsUseCase = manageSessionsUseCase;
         this.manageMfaUseCase = manageMfaUseCase;
         this.manageProfileUseCase = manageProfileUseCase;
         this.changePasswordUseCase = changePasswordUseCase;
@@ -66,6 +73,26 @@ public class AccountController {
     public void changePassword(
             @AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody ChangePasswordRequest request) {
         changePasswordUseCase.execute(user.userId(), request.currentPassword(), request.newPassword(), requestId());
+    }
+
+    @GetMapping("/sessions")
+    @Operation(summary = "The devices the user is signed in on, the last active one first")
+    public List<ManageSessionsUseCase.Session> sessions(@AuthenticationPrincipal AuthenticatedUser user) {
+        return manageSessionsUseCase.list(user);
+    }
+
+    @DeleteMapping("/sessions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Sign one device out")
+    public void endSession(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        manageSessionsUseCase.end(user, id, requestId());
+    }
+
+    @DeleteMapping("/sessions")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Sign out every device except the one that asks")
+    public void endOtherSessions(@AuthenticationPrincipal AuthenticatedUser user) {
+        manageSessionsUseCase.endOthers(user, requestId());
     }
 
     @GetMapping("/2fa")

@@ -70,6 +70,7 @@ export type ApiContractChecks = [
   Assert<Compatible<M.TransferReceipt, Schemas['Receipt']>>,
   Assert<Compatible<M.FavoriteTransfer, Schemas['FavoriteResponse']>>,
   Assert<Compatible<M.UserProfile, Schemas['UserProfile']>>,
+  Assert<Compatible<M.SignedInDevice, Schemas['Session']>>,
   Assert<Compatible<M.SavedCard, Schemas['SavedCard']>>,
   Assert<Compatible<M.CardTopupIntentView, Schemas['IntentView']>>,
   Assert<Compatible<M.AdminTransaction, Schemas['AdminTransactionView']>>,

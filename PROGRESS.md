@@ -615,3 +615,26 @@ How to try each one, with all measurements: [docs/operations.md](docs/operations
 - Signing out in one tab now also closes the pages of the others. Before, they kept showing balances until the next request.
 
 **Checks (step 44):** backend verify passed, 340 tests; PIT killed 178 of 200 (89%). Frontend lint, format, api:check, 238 unit tests and build passed. Playwright passed 16 of 16. Not run again: SonarQube, ZAP, image scans, k6.
+
+### Step 45: Review of the work of 2026-12-25 (2026-12-26) — DONE
+
+Checked live and fixed before committing:
+- The analytics overlay stopped Grafana: a file cannot be mounted into a read-only folder.
+- The hourly totals counted an event twice when Kafka delivered it twice. They are a view now (tested with a repeated event: 3 rows, 2 counted).
+- `/telemetry/faro` took 1 MiB from anybody at any rate. Now 32 KB, and 5 a second per address.
+- The text of the loading placeholder had no Thai version, and the latency test expected admins on the customer page.
+- Prettier accepts Windows line endings now.
+
+All 12 queries of the two dashboards return data, except INP and exceptions, which had none.
+
+### Step 46: 2FA key replaced under load, again (2026-12-26) — DONE
+
+The three failed logins of step 35 were blamed on an nginx race that was fixed afterwards. Repeated with the fix: 5 users signed in with 2FA during all three rolling updates, 30 logins, none failed. All 5 secrets have the new key and the audit chain is intact.
+
+### Steps 47-48: Idle limit on the server, and signed-in devices (2026-12-26) — DONE
+
+- `V28`: every refresh token knows its session, its device (user agent) and the last activity. Expired tokens are deleted every night; before, nobody did.
+- The page reports the idle time with each renewal. The report can be a lie, so this protects a forgotten device, not a stolen token. Without a word for twice the limit, the session ends anyway. A user who only reads renews the token after ten minutes of activity.
+- Access tokens carry the session (`sid`), and the backend looks it up at every request: one more indexed query. Signing out a device therefore works at once, except in the notification service (at most 15 minutes).
+- Bug fixed on the way: a device that was signed out, for example by a password change, and then asked for a new token was taken for a thief, which ended all sessions of the user, the new one included. Only a token that was replaced counts as stolen now.
+- The chaos test found that a database outage gave `500` from the new check in the filter; it is `503` now.

@@ -5,16 +5,12 @@ import com.example.wallet.audit.api.AuditTrail;
 import com.example.wallet.identity.api.InvalidCredentialsException;
 import com.example.wallet.identity.application.port.out.MfaRepository;
 import com.example.wallet.identity.application.port.out.PasswordHasher;
-import com.example.wallet.identity.application.port.out.RefreshTokenRepository;
 import com.example.wallet.identity.application.port.out.TokenService;
 import com.example.wallet.identity.application.port.out.UserRepository;
 import com.example.wallet.identity.domain.exception.AccountLockedException;
 import com.example.wallet.identity.domain.exception.InvalidMfaChallengeException;
 import com.example.wallet.identity.domain.model.MfaChallenge;
 import com.example.wallet.identity.domain.model.User;
-import com.example.wallet.ledger.api.Wallet;
-import com.example.wallet.ledger.api.WalletAccounts;
-import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -34,8 +30,7 @@ public class LoginUseCase {
     static final int MFA_MAX_ATTEMPTS = 5;
 
     private final UserRepository userRepository;
-    private final WalletAccounts walletAccounts;
-    private final RefreshTokenRepository refreshTokenRepository;
+    private final SessionStarter sessionStarter;
     private final AuditTrail auditTrail;
     private final MfaRepository mfaRepository;
     private final MfaVerifier mfaVerifier;
@@ -48,8 +43,7 @@ public class LoginUseCase {
 
     public LoginUseCase(
             UserRepository userRepository,
-            WalletAccounts walletAccounts,
-            RefreshTokenRepository refreshTokenRepository,
+            SessionStarter sessionStarter,
             AuditTrail auditTrail,
             MfaRepository mfaRepository,
             MfaVerifier mfaVerifier,
@@ -65,8 +59,7 @@ public class LoginUseCase {
             throw new IllegalStateException("wallet.auth.lockout.duration must be positive");
         }
         this.userRepository = userRepository;
-        this.walletAccounts = walletAccounts;
-        this.refreshTokenRepository = refreshTokenRepository;
+        this.sessionStarter = sessionStarter;
         this.auditTrail = auditTrail;
         this.mfaRepository = mfaRepository;
         this.mfaVerifier = mfaVerifier;
@@ -80,7 +73,7 @@ public class LoginUseCase {
     /** Password step. With 2FA on, returns a challenge instead of a session. */
     // noRollbackFor: the failed-attempt counter, the lock and their audit rows must commit although we answer 401/423.
     @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
-    public LoginOutcome execute(String email, String rawPassword, String requestId) {
+    public LoginOutcome execute(String email, String rawPassword, String userAgent, String requestId) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail).orElseThrow(InvalidCredentialsException::new);
         Instant now = Instant.now(clock);
@@ -97,7 +90,7 @@ public class LoginUseCase {
             return new LoginOutcome.MfaRequired(token, MFA_CHALLENGE_TTL.toSeconds());
         }
         userRepository.resetFailedLogins(user.id());
-        return new LoginOutcome.Authenticated(issueSession(user, now));
+        return new LoginOutcome.Authenticated(sessionStarter.start(user, userAgent));
     }
 
     /** Second step: redeems a challenge with a TOTP or recovery code. Wrong codes also count towards the lockout. */
@@ -107,7 +100,7 @@ public class LoginUseCase {
                 InvalidCredentialsException.class,
                 AccountLockedException.class
             })
-    public AuthResult completeMfa(String challengeToken, String code, String requestId) {
+    public AuthResult completeMfa(String challengeToken, String code, String userAgent, String requestId) {
         Instant now = Instant.now(clock);
         MfaChallenge challenge = mfaRepository
                 .findChallengeForUpdate(tokenService.hashRefreshToken(challengeToken))
@@ -127,7 +120,7 @@ public class LoginUseCase {
         }
         mfaRepository.consumeChallenge(challenge.id(), now);
         userRepository.resetFailedLogins(user.id());
-        return issueSession(user, now);
+        return sessionStarter.start(user, userAgent);
     }
 
     private void requireNotLocked(User user, Instant now) {
@@ -136,20 +129,6 @@ public class LoginUseCase {
             // Rejected without checking the password, so a locked account cannot be used as a guessing oracle.
             throw new AccountLockedException(lockedUntil.get());
         }
-    }
-
-    private AuthResult issueSession(User user, Instant now) {
-        Wallet wallet = walletAccounts
-                .findByUserId(user.id())
-                .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found for user."));
-
-        String accessToken = tokenService.generateAccessToken(user);
-        String rawRefreshToken = tokenService.generateRefreshToken();
-        String refreshTokenHash = tokenService.hashRefreshToken(rawRefreshToken);
-        refreshTokenRepository.insert(user.id(), refreshTokenHash, tokenService.refreshTokenExpiry(now, now), now);
-
-        return new AuthResult(
-                accessToken, rawRefreshToken, "Bearer", tokenService.accessTokenTtlSeconds(), user, wallet.id());
     }
 
     private void handleFailedAttempt(User user, Instant now, String requestId) {

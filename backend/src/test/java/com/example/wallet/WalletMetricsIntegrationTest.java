@@ -35,7 +35,7 @@ class WalletMetricsIntegrationTest {
     void countersShouldCountCommittedWorkOnlyAndSkipReplays() {
         UUID alice = register("metrics-alice");
         String bobEmail = "metrics-bob-" + UUID.randomUUID() + "@example.com";
-        registerUseCase.execute(bobEmail, "StrongPassword123!", "Bob", "req");
+        registerUseCase.execute(bobEmail, "StrongPassword123!", "Bob", null, "req");
 
         double topupsBefore = count("wallet.topups.completed");
         double transfersBefore = count("wallet.transfers.completed");
@@ -61,7 +61,7 @@ class WalletMetricsIntegrationTest {
 
     private UUID register(String prefix) {
         return registerUseCase
-                .execute(prefix + "-" + UUID.randomUUID() + "@example.com", "StrongPassword123!", "Alice", "req")
+                .execute(prefix + "-" + UUID.randomUUID() + "@example.com", "StrongPassword123!", "Alice", null, "req")
                 .user()
                 .id();
     }
