@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: Wallet ClickHouse
+    type: grafana-clickhouse-datasource
+    uid: wallet-clickhouse
+    access: proxy
+    editable: false
+    jsonData:
+      host: clickhouse
+      port: 8123
+      protocol: http
+      defaultDatabase: wallet_analytics
+      username: analytics
+    secureJsonData:
+      password: ${CLICKHOUSE_PASSWORD}

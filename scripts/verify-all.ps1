@@ -162,7 +162,7 @@ if ($dockerNeeded) {
 if (-not $SkipInfra) {
     Invoke-Gate 'Infra: compose config' {
         $ok = Invoke-Native docker @('compose', '--profile', 'app', '--profile', 'observability', 'config', '--quiet')
-        foreach ($overlay in 'monitoring', 'pitr', 'kafka-cluster', 'backup', 'replica', 'cdc') {
+        foreach ($overlay in 'monitoring', 'pitr', 'kafka-cluster', 'backup', 'replica', 'cdc', 'analytics') {
             $ok = (Invoke-Native docker @('compose', '-f', 'docker-compose.yml', '-f', "docker-compose.$overlay.yml",
                     '--profile', 'app', '--profile', 'observability', 'config', '--quiet')) -and $ok
         }

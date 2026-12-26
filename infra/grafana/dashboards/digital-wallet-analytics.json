@@ -1,0 +1,102 @@
+{
+  "uid": "digital-wallet-analytics",
+  "title": "Digital Wallet — Transaction Analytics (ClickHouse)",
+  "tags": ["digital-wallet", "analytics", "clickhouse"],
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-7d", "to": "now" },
+  "links": [
+    { "type": "link", "title": "Money engine", "url": "/d/digital-wallet-overview", "keepTime": true },
+    { "type": "link", "title": "Frontend RUM", "url": "/d/digital-wallet-frontend", "keepTime": true }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total Transfer Volume (THB)",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "wallet-clickhouse" },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "sql",
+          "rawSql": "SELECT coalesce(sum(total_amount), 0) AS volume FROM wallet_analytics.hourly_transfer_metrics WHERE hour >= $__fromTime AND hour <= $__toTime"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyTHB", "decimals": 2 } }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Completed Transfers",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "wallet-clickhouse" },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "sql",
+          "rawSql": "SELECT coalesce(sum(transfer_count), 0) AS transfers FROM wallet_analytics.hourly_transfer_metrics WHERE hour >= $__fromTime AND hour <= $__toTime"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "p95 Transfer Size (THB)",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "wallet-clickhouse" },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "sql",
+          "rawSql": "SELECT coalesce(quantileExact(0.95)(amount), 0) AS p95_amount FROM wallet_analytics.transfer_events FINAL WHERE occurred_at >= $__fromTime AND occurred_at <= $__toTime"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyTHB", "decimals": 2 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Reversals",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "wallet-clickhouse" },
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "sql",
+          "rawSql": "SELECT count() AS reversals FROM wallet_analytics.transfer_reversals FINAL WHERE original_transfer_at >= $__fromTime AND original_transfer_at <= $__toTime"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Hourly Transfer Volume (THB)",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "wallet-clickhouse" },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "sql",
+          "rawSql": "SELECT hour AS time, sum(total_amount) AS volume_thb FROM wallet_analytics.hourly_transfer_metrics WHERE hour >= $__fromTime AND hour <= $__toTime GROUP BY hour ORDER BY hour"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyTHB" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Hourly Transfer Count",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "wallet-clickhouse" },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "sql",
+          "rawSql": "SELECT hour AS time, sum(transfer_count) AS transfers FROM wallet_analytics.hourly_transfer_metrics WHERE hour >= $__fromTime AND hour <= $__toTime GROUP BY hour ORDER BY hour"
+        }
+      ]
+    }
+  ]
+}

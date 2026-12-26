@@ -1,0 +1,46 @@
+# OLAP data analytics overlay (ClickHouse consuming Kafka events directly + Grafana ClickHouse datasource).
+#   docker compose -f docker-compose.yml -f docker-compose.analytics.yml --profile app --profile observability up -d
+# ClickHouse ingests wallet.transfer.completed and wallet.transfer.reversed straight from Kafka with its native
+# Kafka table engine (no separate ETL service, no OLTP PostgreSQL load, no PII stored). Grafana queries ClickHouse
+# directly so no second BI tool is needed.
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: digital-wallet-clickhouse
+    environment:
+      CLICKHOUSE_DB: wallet_analytics
+      CLICKHOUSE_USER: analytics
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-analytics}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - ./infra/clickhouse/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - clickhouse_data:/var/lib/clickhouse
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  grafana:
+    environment:
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-analytics}
+    # File by file: docker cannot add a file to the read-only folder that docker-compose.yml mounts.
+    volumes: !override
+      - ./infra/grafana/provisioning/datasources/jaeger.yml:/etc/grafana/provisioning/datasources/jaeger.yml:ro
+      - ./infra/grafana/provisioning/datasources/loki.yml:/etc/grafana/provisioning/datasources/loki.yml:ro
+      - ./infra/grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./infra/grafana/analytics/clickhouse-datasource.yml:/etc/grafana/provisioning/datasources/clickhouse.yml:ro
+      - ./infra/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+volumes:
+  clickhouse_data:
