@@ -144,7 +144,8 @@ kubectl --context kind-wallet -n wallet get pods -o wide --watch
 .\scripts\k8s.ps1 -Action Down
 ```
 
-The manifests in `infra/k8s` explain each setting. Under load:
+The manifests are a Helm chart: `infra/helm/wallet/templates` explains each setting, `values.yaml` has what may differ
+between environments. Under load:
 
 | What happened | Failed requests | Lost |
 |---|---|---|
@@ -161,6 +162,37 @@ The manifests in `infra/k8s` explain each setting. Under load:
 - **`KAFKA_PORT`.** Kubernetes sets such variables for every Service, and the Kafka image reads them as settings. That is
   why `enableServiceLinks` is off.
 - **NetworkPolicy.** The frontend cannot reach the database, although both are in the same cluster.
+
+## Releases through Git (Argo CD)
+
+```powershell
+.\scripts\gitops.ps1 -Action Up                      # cluster, Argo CD, first release: about six minutes
+.\scripts\gitops.ps1 -Action Release -App backend    # new image, new tag in Git
+.\scripts\gitops.ps1 -Action Rollback                # git revert
+.\scripts\gitops.ps1 -Action Status
+```
+
+Nobody runs `kubectl apply`. Argo CD compares the cluster with a repository all the time and makes the cluster follow.
+The repository (`.gitops/`) has the chart and, in `environments/local.yaml`, the tag of each image. So `git log` is the
+list of releases, and who may release is who may push.
+
+| Tried, with transfers running | Result |
+|---|---|
+| One frontend removed and a NetworkPolicy deleted by hand | both back after 2 seconds |
+| Release of the backend | 70 s until all pods were new |
+| `git revert` | 66 s until all pods were old again |
+| Both together | 9,678 transfers, none failed or lost |
+| A tag that does not exist | the new pod never became ready, the old ones went on; revert |
+
+- **Every image has its own tag** (commit and time). With `latest`, going back in Git would change nothing.
+- **Git has no secrets.** `wallet-keys` is created by `scripts/k8s.ps1`, and the project in Argo CD may not touch secrets.
+  Real clusters use External Secrets or Sealed Secrets.
+- **Git goes back, the database does not.** Flyway has no way back, so every migration has to suit the previous version as
+  well (`AGENTS.md`). That is what makes the revert possible.
+- **The repository is separate from this one**, as usual: otherwise every release would start CI again, and developers
+  could release by merging code. Here it lives on a small Git server in the cluster. For GitHub, change `repoURL` in
+  `infra/gitops/application.yaml` and push there.
+- **Settings outside of Git stay unnoticed**: Argo CD only watches what it created. `backend-extra` is such a case.
 
 ## Locks on wallets
 

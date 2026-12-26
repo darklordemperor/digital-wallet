@@ -815,6 +815,7 @@ docker compose -f docker-compose.yml -f docker-compose.pitr.yml up -d --wait
 | `docker-compose.replica.yml`, `scripts/postgres-replica.ps1` | เซิร์ฟเวอร์ PostgreSQL ตัวที่สองและการเปลี่ยนผ่าน |
 | `docker-compose.cdc.yml` | Debezium ส่งกล่องออก |
 | `scripts/k8s.ps1` | ทั้งหมดอยู่ในคลัสเตอร์ Kubernetes ในท้องถิ่น |
+| `scripts/gitops.ps1` | คลัสเตอร์เดียวกัน แต่ปล่อยเวอร์ชันผ่าน Git ด้วย Argo CD |
 
 [วัตถุประสงค์ระดับบริการ](docs/observability/slo.md) ระบุว่ายอมรับรายการที่ล้มเหลวหรือช้าได้มากแค่ไหน และแจ้งเตือนเมื่อ
 มีการใช้ error budget เร็วเกินไป

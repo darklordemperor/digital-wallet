@@ -741,6 +741,7 @@ Use a fresh cluster for this exercise. Adding brokers does not automatically cha
 | `docker-compose.replica.yml`, `scripts/postgres-replica.ps1` | a second PostgreSQL server and failover |
 | `docker-compose.cdc.yml` | Debezium sends the outbox |
 | `scripts/k8s.ps1` | everything on a local Kubernetes cluster |
+| `scripts/gitops.ps1` | the same cluster, released through Git with Argo CD |
 
 [Service level objectives](docs/observability/slo.md) say how many failed or slow transfers are acceptable, and alert when
 the error budget is used up too fast.

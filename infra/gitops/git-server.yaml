@@ -1,0 +1,46 @@
+# In place of GitHub, so that a trial needs neither an account nor a push of this project. With a real one, change
+# repoURL in application.yaml and leave this out.
+apiVersion: v1
+kind: Service
+metadata: {name: git-server, namespace: argocd}
+spec:
+  clusterIP: None
+  selector: {app: git-server}
+  ports: [{port: 9418}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: git-server, namespace: argocd}
+spec:
+  serviceName: git-server
+  selector: {matchLabels: {app: git-server}}
+  template:
+    metadata: {labels: {app: git-server}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: git-server
+          image: digital-wallet-git-server:local
+          imagePullPolicy: Never
+          ports: [{containerPort: 9418}]
+          readinessProbe:
+            tcpSocket: {port: 9418}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: data, mountPath: /git}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 200Mi}}

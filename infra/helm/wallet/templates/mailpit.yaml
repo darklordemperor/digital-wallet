@@ -1,0 +1,50 @@
+{{- if .Values.mailpit.enabled }}
+# Shows the emails that would leave: kubectl -n wallet port-forward deploy/mailpit 8025
+apiVersion: v1
+kind: Service
+metadata: {name: mailpit}
+spec:
+  selector: {app: mailpit}
+  ports: [{port: 1025}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mailpit}
+spec:
+  selector: {matchLabels: {app: mailpit}}
+  template:
+    metadata: {labels: {app: mailpit}}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mailpit
+          image: axllent/mailpit:v1.27
+          ports: [{containerPort: 1025}, {containerPort: 8025}]
+          readinessProbe:
+            tcpSocket: {port: 1025}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mailpit}
+spec:
+  podSelector: {matchLabels: {app: mailpit}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: notification}}}]
+      ports: [{port: 1025}]
+{{- end }}

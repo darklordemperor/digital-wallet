@@ -4,11 +4,13 @@
 
 .DESCRIPTION
       Up       creates the cluster if needed, builds the images, creates the keys once and starts everything.
-               Then: http://localhost:8098. Again after a change of the code or of infra/k8s: replaces what changed,
+               Then: http://localhost:8098. Again after a change of the code or of infra/helm: replaces what changed,
                without an outage.
+      Cluster  only the cluster and the keys, for scripts/gitops.ps1
       Down     deletes the cluster with all its data
 
-    Needs Docker, kubectl and kind: go install sigs.k8s.io/kind@v0.33.0
+    Needs Docker, kubectl, kind and helm: go install sigs.k8s.io/kind@v0.33.0
+                                          go install helm.sh/helm/v4/cmd/helm@v4.3.3
 
 .EXAMPLE
     .\scripts\k8s.ps1
@@ -20,7 +22,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Up', 'Down')][string]$Action = 'Up',
+    [ValidateSet('Up', 'Cluster', 'Down')][string]$Action = 'Up',
     # Extra environment variables of the backend, NAME=value. They stay until the next -Set.
     [string[]]$Set
 )
@@ -58,12 +60,6 @@ if (@(kind get clusters) -notcontains 'wallet') {
     Invoke-Checked kind @('create', 'cluster', '--config', 'infra/k8s/kind.yaml', '--image', $node)
 }
 
-Write-Host 'Building the images and copying them into the nodes' -ForegroundColor Cyan
-foreach ($name in $images.Keys) {
-    Invoke-Checked docker @('build', '-q', '-t', "digital-wallet-${name}:local", $images[$name])
-}
-Invoke-Checked kind (@('load', 'docker-image', '--name', 'wallet') + @($images.Keys | ForEach-Object { "digital-wallet-${_}:local" }))
-
 # The autoscaler and "kubectl top" read the CPU use from it. The nodes of kind have no certificate that it could check.
 Invoke-Kubectl @('apply', '-f', $metricsServer)
 $arguments = kubectl --context kind-wallet -n kube-system get deployment metrics-server -o 'jsonpath={.spec.template.spec.containers[0].args}'
@@ -95,13 +91,21 @@ if (-not (kubectl --context kind-wallet -n wallet get secret wallet-keys --ignor
         $rsa.Dispose()
     }
 }
+if ($Action -eq 'Cluster') { return }
+
+Write-Host 'Building the images and copying them into the nodes' -ForegroundColor Cyan
+foreach ($name in $images.Keys) {
+    Invoke-Checked docker @('build', '-q', '-t', "digital-wallet-${name}:local", $images[$name])
+}
+Invoke-Checked kind (@('load', 'docker-image', '--name', 'wallet') + @($images.Keys | ForEach-Object { "digital-wallet-${_}:local" }))
+
 if ($Set) {
     kubectl --context kind-wallet -n wallet delete configmap backend-extra --ignore-not-found | Out-Null
     Invoke-Kubectl (@('-n', 'wallet', 'create', 'configmap', 'backend-extra') + @($Set | ForEach-Object { "--from-literal=$_" }))
 }
 
 $before = kubectl --context kind-wallet -n wallet get deployments -o name
-Invoke-Kubectl @('apply', '-k', 'infra/k8s')
+Invoke-Checked helm @('upgrade', '--install', 'wallet', 'infra/helm/wallet', '--kube-context', 'kind-wallet', '-n', 'wallet')
 if ($before) {
     # The images always have the same name, so Kubernetes does not see that they changed.
     Invoke-Kubectl @('-n', 'wallet', 'rollout', 'restart', 'deployment', 'backend', 'notification', 'frontend')

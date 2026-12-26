@@ -43,7 +43,7 @@ jobs:
           amtool config routes test --config.file="$config" --verify.receivers=inbox-critical severity=critical
           amtool config routes test --config.file="$config" --verify.receivers=inbox severity=warning
       - name: Kubernetes manifests
-        run: kubectl kustomize infra/k8s > /dev/null
+        run: helm lint --strict infra/helm/wallet && helm template infra/helm/wallet > /dev/null
       - name: Runbook covers every alert
         run: node scripts/check-runbook.mjs
 

@@ -35,11 +35,15 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: backend
-          image: digital-wallet-backend:local
-          imagePullPolicy: Never
+          image: "{{ .Values.images.backend.name }}:{{ .Values.images.backend.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
           env:
             - {name: DB_URL, value: "jdbc:postgresql://postgres:5432/wallet"}
             - {name: DB_USERNAME, value: "wallet"}
+            - {name: PUBLIC_URL, value: {{ .Values.publicUrl | quote }}}
+            {{- with .Values.backend.profile }}
+            - {name: SPRING_PROFILES_ACTIVE, value: {{ . | quote }}}
+            {{- end }}
             - name: DB_PASSWORD
               valueFrom: {secretKeyRef: {name: wallet-keys, key: DB_PASSWORD}}
             - {name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka:29092"}
@@ -103,8 +107,8 @@ kind: HorizontalPodAutoscaler
 metadata: {name: backend}
 spec:
   scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: backend}
-  minReplicas: 2
-  maxReplicas: 4
+  minReplicas: {{ .Values.backend.minReplicas }}
+  maxReplicas: {{ .Values.backend.maxReplicas }}
   metrics:
     - type: Resource
       # Percent of the requested CPU, on average over all pods.

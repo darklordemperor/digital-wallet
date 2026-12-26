@@ -10,7 +10,7 @@ kind: Deployment
 metadata: {name: notification}
 spec:
   # More than three do not help: Kafka gives each of the three partitions to one pod.
-  replicas: 2
+  replicas: {{ .Values.notification.replicas }}
   selector: {matchLabels: {app: notification}}
   strategy:
     # A new version: first one more, and an old one goes only when the new one is ready.
@@ -36,8 +36,8 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: notification
-          image: digital-wallet-notification:local
-          imagePullPolicy: Never
+          image: "{{ .Values.images.notification.name }}:{{ .Values.images.notification.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
           env:
             - {name: DB_URL, value: "jdbc:postgresql://notification-postgres:5432/notification"}
             - {name: DB_USERNAME, value: "notification"}
@@ -48,6 +48,8 @@ spec:
             - name: MESSAGE_ENCRYPTION_KEY
               valueFrom: {secretKeyRef: {name: wallet-keys, key: MESSAGE_ENCRYPTION_KEY}}
             - {name: REDIS_ENABLED, value: "true"}
+            - {name: SMTP_HOST, value: {{ .Values.smtp.host | quote }}}
+            - {name: SMTP_PORT, value: {{ .Values.smtp.port | quote }}}
             - {name: REDIS_HOST, value: "redis"}
           ports: [{containerPort: 8090}]
           # Until this succeeds, the other two are not asked.

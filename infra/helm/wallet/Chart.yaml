@@ -1,0 +1,6 @@
+apiVersion: v2
+name: wallet
+description: The whole application on Kubernetes
+type: application
+# Of the chart. What runs is up to the image tags in values.yaml.
+version: 1.0.0

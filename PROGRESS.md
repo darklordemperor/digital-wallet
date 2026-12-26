@@ -664,3 +664,10 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Passkeys belong to the domain of `PUBLIC_URL`. A new domain means new passkeys for everybody.
 - Not done: passkeys in the autofill of the email field, checking the maker of the device, and passkeys for step-up when sending money (that still asks for a code). A new password does not remove passkeys.
 - Tests: a software device for the attacks (another site, replay, copied key, another key, unverified user), and Chrome with a virtual device for the page.
+
+### Step 52: Helm chart and releases through Git (2026-12-26) — DONE
+
+- The manifests of `infra/k8s` moved to a Helm chart, `infra/helm/wallet`. `scripts/k8s.ps1` installs it directly; `scripts/gitops.ps1` leaves that to Argo CD, which follows a deployment repository on a small Git server in the cluster.
+- Tried under load: changes by hand were undone after 2 seconds; a release and its `git revert` took about 70 seconds each, with 9,678 transfers and none lost; a release with a missing image never replaced the running pods.
+- Mailpit runs in the cluster as well, for the links in emails.
+- Not in Git: the secrets, and `backend-extra` (settings for trials). Argo CD runs without its own backup and with the default admin user.

@@ -1,0 +1,30 @@
+# What Argo CD may do: only this repository, only this namespace. Not the whole cluster, as in its default project.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: wallet, namespace: argocd}
+spec:
+  sourceRepos: [git://git-server.argocd/deploy.git]
+  destinations: [{server: https://kubernetes.default.svc, namespace: wallet}]
+  # No objects outside of a namespace, and no secrets: those never go into Git.
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist: [{group: "", kind: Secret}]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: wallet, namespace: argocd}
+spec:
+  project: wallet
+  source:
+    repoURL: git://git-server.argocd/deploy.git
+    targetRevision: main
+    path: wallet
+    helm: {valueFiles: [../environments/local.yaml]}
+  destination: {server: https://kubernetes.default.svc, namespace: wallet}
+  syncPolicy:
+    automated:
+      # What is gone from Git goes from the cluster.
+      prune: true
+      # What somebody changes by hand goes back to what Git says.
+      selfHeal: true
+    syncOptions: [ServerSideApply=true]
+    retry: {limit: 5, backoff: {duration: 5s, factor: 2, maxDuration: 1m}}

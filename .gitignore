@@ -24,3 +24,6 @@ frontend/test-results/
 
 # Database backups (scripts/backup-db.ps1)
 backups/
+
+# The deployment repository of scripts/gitops.ps1
+.gitops/

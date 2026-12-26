@@ -1,0 +1,26 @@
+# What may differ between environments. Everything else is in templates/, which explains each setting.
+
+# Where users open the site: links in emails lead there, and passkeys belong to its domain.
+publicUrl: http://localhost:8098
+
+# A tag never gets other contents ("latest" would). Then the same commit always runs the same program, and going back
+# to an old commit goes back to the old program.
+images:
+  # Never: the images are copied into the nodes (kind). With a registry: IfNotPresent.
+  pullPolicy: Never
+  backend: {name: digital-wallet-backend, tag: local}
+  notification: {name: digital-wallet-notification, tag: local}
+  frontend: {name: digital-wallet-frontend, tag: local}
+
+backend:
+  # "dev" has the demo users. Empty for production.
+  profile: ""
+  minReplicas: 2
+  maxReplicas: 4
+
+notification: {replicas: 2}
+frontend: {replicas: 2, nodePort: 30098}
+
+# Catches all emails instead of sending them. Without it, set the server here.
+mailpit: {enabled: true}
+smtp: {host: mailpit, port: "1025"}
