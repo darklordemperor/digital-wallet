@@ -219,9 +219,15 @@ export class FrontendTelemetryService {
   }
 
   private redact(input: string): string {
-    return input
-      .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted-jwt]')
-      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]');
+    return (
+      input
+        .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted-jwt]')
+        // With limits: without them, a long text without "@" would take quadratic time.
+        .replace(
+          /[\w.%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,8}/g,
+          '[redacted-email]',
+        )
+    );
   }
 
   private send(payload: FaroPayload): void {

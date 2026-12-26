@@ -89,6 +89,7 @@ public class AuditArchiveUseCase implements AuditArchive {
         return moved;
     }
 
+    @SuppressWarnings("java:S5443") // Java creates temporary files that only this user may read
     private boolean move(YearMonth month) throws IOException {
         if (repository.countUnsealed(month) > 0) {
             log.warn("Audit rows of {} are not sealed yet; the month stays in the database", month);
@@ -153,6 +154,7 @@ public class AuditArchiveUseCase implements AuditArchive {
     }
 
     /** Reads the file from the storage. True if it is the one that was archived and every row is as it was sealed. */
+    @SuppressWarnings("java:S5443") // as above
     private boolean check(ArchivedMonth archive, Consumer<AuditChainRow> rows) throws IOException {
         ChainSegmentCheck segment = new ChainSegmentCheck(hasher);
         boolean[] damaged = {false};

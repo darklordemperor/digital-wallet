@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 /** Checks what the browser returns (WebAuthn). Everything that is wrong is a {@link PasskeyRejectedException}. */
 public interface PasskeyVerifier {
 
+    @SuppressWarnings("java:S6218") // never compared, so the arrays need no equals
     record NewPasskey(byte[] credentialId, byte[] publicKey, long signCount, boolean backedUp) {}
 
     record Use(Passkey passkey, long signCount, boolean backedUp) {}

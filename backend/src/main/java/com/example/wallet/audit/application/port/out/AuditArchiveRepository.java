@@ -9,6 +9,7 @@ import java.util.Optional;
 public interface AuditArchiveRepository {
 
     /** With the seal as it is stored; the caller has to check it. */
+    @SuppressWarnings("java:S6218") // never compared, so the arrays need no equals
     record Sealed(ArchivedMonth month, byte[] seal) {}
 
     /** Months before {@code limit} that still have a partition, the oldest first. */

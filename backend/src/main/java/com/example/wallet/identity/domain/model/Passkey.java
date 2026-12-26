@@ -7,6 +7,7 @@ import java.util.UUID;
  * @param publicKey as the WebAuthn library stores it, see {@code V31}
  * @param lastUsedAt null if never
  */
+@SuppressWarnings("java:S6218") // never compared, so the arrays need no equals
 public record Passkey(
         UUID id,
         UUID userId,
