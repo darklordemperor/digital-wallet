@@ -27,6 +27,14 @@ export interface SessionEntity {
   readonly current: boolean;
 }
 
+export interface PasskeyEntity {
+  readonly id: string;
+  readonly name: string;
+  /** Synchronized between the devices of the user. Otherwise it is lost together with the device. */
+  readonly backedUp: boolean;
+  readonly lastUsedAt: string | null;
+}
+
 export interface MfaStatusEntity {
   readonly enabled: boolean;
   readonly recoveryCodesRemaining: number;

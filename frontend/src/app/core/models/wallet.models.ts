@@ -38,6 +38,15 @@ export interface SignedInDevice {
   current: boolean;
 }
 
+/** `backedUp`: synchronized between the devices of the user. */
+export interface PasskeyInfo {
+  id: string;
+  name: string;
+  backedUp: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export interface MfaStatus {
   enabled: boolean;
   recoveryCodesRemaining: number;

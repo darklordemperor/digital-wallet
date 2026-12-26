@@ -22,6 +22,9 @@ wallet:
   payment-gateway:
     # Dev-only webhook secret; production must set PAYMENT_WEBHOOK_SECRET.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:dev-only-webhook-secret-key-at-least-32-bytes}
+  passkeys:
+    # Also the development server of the frontend.
+    origins: ${PASSKEY_ORIGINS:${wallet.public-url},http://localhost:4200}
   seed:
     enabled: true
     transfer-count: 450

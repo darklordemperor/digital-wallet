@@ -478,6 +478,8 @@ The backend can use Redis for shared request budgets and monthly report caching.
 | `POST /api/v1/auth/login` | Public | `200`, `401`, `423` — JWT in the body + refresh token in an `HttpOnly` cookie, or `{ mfaRequired, challengeToken }` when 2FA is on; 5 wrong passwords lock the account 15 min |
 | `POST /api/v1/auth/login/mfa` | Public | `200`, `401`, `423` — second step: `{ challengeToken, code }` (TOTP or recovery code; 5 tries, 5 min) |
 | `POST /api/v1/auth/refresh` | Public | `200`, `401`, `403` — rotates the refresh token cookie with `FOR UPDATE` lock; needs `X-XSRF-TOKEN`; reuse revokes all sessions |
+| `POST /api/v1/auth/passkey/options`, `POST /api/v1/auth/passkey` | Public | `200`, `422` — sign in with a passkey: get a challenge, send what the device signed |
+| `GET /api/v1/me/passkeys`, `POST …/options`, `POST …`, `DELETE …/{id}` | Bearer | passkeys of the user; adding one needs the password |
 | `POST /api/v1/auth/password/forgot` | Public | `202` in any case — sends a link if the email has an account |
 | `POST /api/v1/auth/password/reset` | Public | `204`, `422` — new password with the token of the link; signs out all devices |
 | `POST /api/v1/auth/email/verify` | Public | `204`, `422` — confirms the email address with the token of the link |
@@ -654,6 +656,7 @@ See [k6/README.md](k6/README.md) to run opposite-direction concurrent transfers,
 | `SESSION_MAX_SECONDS` | `43200` | after this time the user signs in again, however active |
 | `AUDIT_ARCHIVE_KEEP_MONTHS`, `AUDIT_ARCHIVE_RETENTION`, `AUDIT_ARCHIVE_CRON` | `12`, `P5Y`, `0 30 4 * * *` | with `docker-compose.archive.yml`: months of the audit log that stay in PostgreSQL, how long an archive cannot be deleted, when the job runs |
 | `PUBLIC_URL` | `http://localhost:8088` | address of the site in the links of emails |
+| `PASSKEY_ORIGINS` | `PUBLIC_URL` | pages that may use passkeys, separated by commas |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server of the notification service for real emails |
 | `MAILPIT_PORT` | `8025` | Compose: where to read those emails, http://localhost:8025 |
 | `SESSION_IDLE` | `PT15M` | a session without activity ends after this time; the page has the same limit |

@@ -3,16 +3,20 @@ import { Observable } from 'rxjs';
 import {
   MfaSetupEntity,
   MfaStatusEntity,
+  PasskeyEntity,
   SessionEntity,
   UpdateProfileRequest,
   UserProfileEntity,
 } from '../../../domain/entities/account/account.entity';
 import { foldOrThrow } from '../../../domain/shared/either';
+import { AddPasskeyUseCase } from '../../../domain/usecases/account/add-passkey.use-case';
 import { ChangePasswordUseCase } from '../../../domain/usecases/account/change-password.use-case';
 import { DisableMfaUseCase } from '../../../domain/usecases/account/disable-mfa.use-case';
 import { EnableMfaUseCase } from '../../../domain/usecases/account/enable-mfa.use-case';
 import { EndSessionUseCase } from '../../../domain/usecases/account/end-session.use-case';
+import { ListPasskeysUseCase } from '../../../domain/usecases/account/list-passkeys.use-case';
 import { ListSessionsUseCase } from '../../../domain/usecases/account/list-sessions.use-case';
+import { RemovePasskeyUseCase } from '../../../domain/usecases/account/remove-passkey.use-case';
 import { SendEmailVerificationUseCase } from '../../../domain/usecases/account/send-email-verification.use-case';
 import { StartMfaSetupUseCase } from '../../../domain/usecases/account/start-mfa-setup.use-case';
 import { UpdateProfileUseCase } from '../../../domain/usecases/account/update-profile.use-case';
@@ -29,6 +33,9 @@ export class AccountFacade {
   private readonly sendVerification = inject(SendEmailVerificationUseCase);
   private readonly listSessions = inject(ListSessionsUseCase);
   private readonly endSessionUseCase = inject(EndSessionUseCase);
+  private readonly listPasskeys = inject(ListPasskeysUseCase);
+  private readonly addPasskeyUseCase = inject(AddPasskeyUseCase);
+  private readonly removePasskeyUseCase = inject(RemovePasskeyUseCase);
   private readonly startMfaSetup = inject(StartMfaSetupUseCase);
   private readonly enableMfa = inject(EnableMfaUseCase);
   private readonly disableMfa = inject(DisableMfaUseCase);
@@ -56,6 +63,18 @@ export class AccountFacade {
   /** Null: all other devices. */
   endSession(id: string | null): Observable<void> {
     return this.endSessionUseCase.execute({ id }).pipe(foldOrThrow());
+  }
+
+  passkeys(): Observable<readonly PasskeyEntity[]> {
+    return this.listPasskeys.execute().pipe(foldOrThrow());
+  }
+
+  addPasskey(password: string, name: string): Observable<void> {
+    return this.addPasskeyUseCase.execute({ password, name }).pipe(foldOrThrow());
+  }
+
+  removePasskey(id: string): Observable<void> {
+    return this.removePasskeyUseCase.execute({ id }).pipe(foldOrThrow());
   }
 
   mfaStatus(): Observable<MfaStatusEntity> {

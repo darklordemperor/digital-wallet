@@ -33,7 +33,7 @@ test('a new user confirms the address, forgets the password and sets a new one',
   page,
   request,
 }) => {
-  const email = `links-${Date.now()}@example.com`;
+  const email = `links-${crypto.randomUUID()}@example.com`;
   await page.goto('/auth/register');
   await page.getByLabel('Full name').fill('Link Tester');
   await page.getByLabel('Email address').fill(email);
@@ -58,6 +58,8 @@ test('a new user confirms the address, forgets the password and sets a new one',
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('link', { name: 'Forgotten password?' }).click();
+  // The sign-in page has a field with the same label.
+  await expect(page.getByRole('heading', { name: 'Forgotten password' })).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByRole('button', { name: 'Send link' }).click();
   await expect(page.getByRole('status')).toContainText('If this address has an account');

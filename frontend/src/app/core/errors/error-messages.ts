@@ -17,6 +17,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   INVALID_CREDENTIALS: $localize`:@@err.INVALID_CREDENTIALS:Email or password is incorrect.`,
   INVALID_REFRESH_TOKEN: $localize`:@@err.INVALID_REFRESH_TOKEN:Your session has ended. Please sign in again.`,
   INVALID_MFA_CHALLENGE: $localize`:@@err.INVALID_MFA_CHALLENGE:The sign-in step expired. Sign in again.`,
+  PASSKEY_REJECTED: $localize`:@@err.PASSKEY_REJECTED:This passkey was not accepted. Use your password, or try again.`,
   FORBIDDEN: $localize`:@@err.FORBIDDEN:You do not have access to this action.`,
   MFA_REQUIRED: $localize`:@@err.MFA_REQUIRED:Enter the 6-digit code from your authenticator app.`,
   MFA_INVALID: $localize`:@@err.MFA_INVALID:That code is not valid. Use the current code from your app.`,

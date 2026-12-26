@@ -528,6 +528,8 @@ Backend ใช้ Redis นับโควตาคำขอร่วมกั�
 | `POST /api/v1/auth/login` | สาธารณะ | `200`, `401`, `423` — JWT ใน body + refresh token ใน `HttpOnly` cookie, หรือ `{ mfaRequired, challengeToken }` เมื่อ 2FA เปิด; 5 รหัสผ่านผิดล็อคบัญชี 15 นาที |
 | `POST /api/v1/auth/login/mfa` | สาธารณะ | `200`, `401`, `423` — ขั้นตอนที่สอง: `{ challengeToken, code }` (TOTP หรือ recovery code; 5 ครั้ง, 5 นาที) |
 | `POST /api/v1/auth/refresh` | สาธารณะ | `200`, `401`, `403` — หมุน refresh token cookie ด้วย `FOR UPDATE` lock; ต้องการ `X-XSRF-TOKEN`; ใช้ซ้ำเพิกถอนทุก session |
+| `POST /api/v1/auth/passkey/options`, `POST /api/v1/auth/passkey` | สาธารณะ | `200`, `422` — เข้าสู่ระบบด้วย passkey: ขอ challenge แล้วส่งคำตอบที่อุปกรณ์เซ็น |
+| `GET /api/v1/me/passkeys`, `POST …/options`, `POST …`, `DELETE …/{id}` | Bearer | passkey ของผู้ใช้ การเพิ่มต้องใช้รหัสผ่าน |
 | `POST /api/v1/auth/password/forgot` | สาธารณะ | `202` ทุกกรณี — ส่งลิงก์ถ้าอีเมลนั้นมีบัญชี |
 | `POST /api/v1/auth/password/reset` | สาธารณะ | `204`, `422` — ตั้งรหัสผ่านใหม่ด้วย token จากลิงก์ และออกจากระบบทุกอุปกรณ์ |
 | `POST /api/v1/auth/email/verify` | สาธารณะ | `204`, `422` — ยืนยันอีเมลด้วย token จากลิงก์ |
@@ -724,6 +726,7 @@ docker compose --profile observability up -d   # Prometheus :9091, Alertmanager 
 | `SESSION_MAX_SECONDS` | `43200` | หลังจากเวลานี้ผู้ใช้ต้องลงชื่อเข้าใช้อีกครั้งไม่ว่าจะ active อยู่หรือไม่ |
 | `AUDIT_ARCHIVE_KEEP_MONTHS`, `AUDIT_ARCHIVE_RETENTION`, `AUDIT_ARCHIVE_CRON` | `12`, `P5Y`, `0 30 4 * * *` | ใช้กับ `docker-compose.archive.yml`: จำนวนเดือนของ audit log ที่อยู่ใน PostgreSQL ต่อ, ระยะเวลาที่ห้ามลบไฟล์ และเวลาที่ job ทำงาน |
 | `PUBLIC_URL` | `http://localhost:8088` | ที่อยู่ของเว็บที่ใช้ในลิงก์ของอีเมล |
+| `PASSKEY_ORIGINS` | `PUBLIC_URL` | หน้าเว็บที่ใช้ passkey ได้ คั่นด้วยจุลภาค |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server ที่ notification service ใช้ส่งอีเมลจริง |
 | `MAILPIT_PORT` | `8025` | Compose: หน้าอ่านอีเมลเหล่านั้น http://localhost:8025 |
 | `SESSION_IDLE` | `PT15M` | เซสชันที่ไม่มีการใช้งานจบหลังเวลานี้ หน้าเว็บมีขีดจำกัดเดียวกัน |

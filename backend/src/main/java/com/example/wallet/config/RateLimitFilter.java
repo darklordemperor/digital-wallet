@@ -67,11 +67,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             case "/api/v1/transfers" -> new Rule("transfer", properties.transferPerMinute(), true);
             case "/api/v1/topups" -> new Rule("topup", properties.topupPerMinute(), true);
             case "/api/v1/auth/login/mfa",
+                    "/api/v1/auth/passkey/options",
+                    "/api/v1/auth/passkey",
                     "/api/v1/auth/password/forgot",
                     "/api/v1/auth/password/reset",
                     "/api/v1/auth/email/verify" -> new Rule("auth", properties.authPerMinute(), false);
-            case "/api/v1/me/password", "/api/v1/me/2fa/enable", "/api/v1/me/2fa/disable" ->
-                new Rule("password", properties.authPerMinute(), true);
+            case "/api/v1/me/password",
+                    "/api/v1/me/passkeys/options",
+                    "/api/v1/me/2fa/enable",
+                    "/api/v1/me/2fa/disable" -> new Rule("password", properties.authPerMinute(), true);
             // Lookups reveal a masked name: budget them so phone/account numbers cannot be enumerated quickly.
             case "/api/v1/recipients/lookup", "/api/v1/me/aliases", "/api/v1/transfers/otp" ->
                 new Rule("lookup", properties.transferPerMinute(), true);

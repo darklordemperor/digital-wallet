@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { isPasskeyCancelled, passkeysSupported } from '../../core/auth/passkeys';
 import { ProblemDetail, isMfaChallenge } from '../../core/models/wallet.models';
 import { describeHttpError } from '../../core/errors/http-error';
 import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.component';
@@ -212,6 +213,17 @@ import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.com
                 }
               </button>
             </form>
+            @if (passkeysSupported) {
+              <button
+                type="button"
+                (click)="signInWithPasskey()"
+                [disabled]="submitting()"
+                class="mt-3 w-full min-h-12 cursor-pointer rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                i18n="@@login.passkey"
+              >
+                Use a passkey
+              </button>
+            }
           }
 
           <p class="mt-6 text-center text-sm text-slate-600">
@@ -236,6 +248,7 @@ export class LoginComponent {
   protected readonly passwordChanged =
     inject(ActivatedRoute).snapshot.queryParamMap.get('passwordChanged') !== null;
 
+  protected readonly passkeysSupported = passkeysSupported();
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly challengeToken = signal<string | null>(null);
@@ -267,6 +280,28 @@ export class LoginComponent {
           if (code === 'INVALID_MFA_CHALLENGE' || code === 'ACCOUNT_LOCKED') {
             this.challengeToken.set(null);
           }
+        }
+      },
+    });
+  }
+
+  protected signInWithPasskey(): void {
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+    this.auth.loginWithPasskey().subscribe({
+      next: () => {
+        this.submitting.set(false);
+        void this.router.navigate([this.auth.isAdmin() ? '/admin' : '/dashboard']);
+      },
+      error: (err: unknown) => {
+        this.submitting.set(false);
+        if (!isPasskeyCancelled(err)) {
+          this.errorMessage.set(
+            extractErrorMessage(
+              err,
+              $localize`:@@login.passkey-failed:This passkey did not work. Use your password.`,
+            ),
+          );
         }
       },
     });

@@ -55,6 +55,9 @@ import { EnableMfaUseCase } from './domain/usecases/account/enable-mfa.use-case'
 import { StartMfaSetupUseCase } from './domain/usecases/account/start-mfa-setup.use-case';
 import { UpdateProfileUseCase } from './domain/usecases/account/update-profile.use-case';
 import { EndSessionUseCase } from './domain/usecases/account/end-session.use-case';
+import { AddPasskeyUseCase } from './domain/usecases/account/add-passkey.use-case';
+import { ListPasskeysUseCase } from './domain/usecases/account/list-passkeys.use-case';
+import { RemovePasskeyUseCase } from './domain/usecases/account/remove-passkey.use-case';
 import { ListSessionsUseCase } from './domain/usecases/account/list-sessions.use-case';
 import { SendEmailVerificationUseCase } from './domain/usecases/account/send-email-verification.use-case';
 import { ViewMfaStatusUseCase } from './domain/usecases/account/view-mfa-status.use-case';
@@ -140,6 +143,9 @@ function useCases(): Provider[] {
     useCase(StartMfaSetupUseCase, AccountRepository),
     useCase(UpdateProfileUseCase, AccountRepository),
     useCase(ViewMfaStatusUseCase, AccountRepository),
+    useCase(ListPasskeysUseCase, AccountRepository),
+    useCase(AddPasskeyUseCase, AccountRepository),
+    useCase(RemovePasskeyUseCase, AccountRepository),
     useCase(ListSessionsUseCase, AccountRepository),
     useCase(SendEmailVerificationUseCase, AccountRepository),
     useCase(EndSessionUseCase, AccountRepository),

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { ChangePasswordComponent } from './change-password.component';
 import { LinkedAccountsComponent } from './linked-accounts.component';
+import { PasskeysComponent } from './passkeys.component';
 import { ProfileComponent } from './profile.component';
 import { SessionsComponent } from './sessions.component';
 import { TwoFactorComponent } from './two-factor.component';
@@ -15,6 +16,7 @@ import { HasRoleDirective } from '../../shared/directives/has-role.directive';
     ProfileComponent,
     ChangePasswordComponent,
     LinkedAccountsComponent,
+    PasskeysComponent,
     SessionsComponent,
     TwoFactorComponent,
     DesktopNotificationsComponent,
@@ -35,6 +37,7 @@ import { HasRoleDirective } from '../../shared/directives/has-role.directive';
       </ng-container>
       <app-change-password />
       <app-two-factor />
+      <app-passkeys />
       <app-sessions />
     </div>
   `,

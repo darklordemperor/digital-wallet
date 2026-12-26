@@ -1,9 +1,10 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, firstValueFrom, from, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, firstValueFrom, from, shareReplay, switchMap, tap } from 'rxjs';
 import { SILENT_ERRORS } from '../errors/http-error';
 import { idleSeconds } from '../session/last-activity';
+import { PasskeyRequestOptions, signWithPasskey } from './passkeys';
 import { SessionCleanupService } from '../session/session-cleanup.service';
 import {
   AuthResponse,
@@ -103,6 +104,17 @@ export class AuthService {
     return this.http
       .post<AuthResponse>('/api/v1/auth/login/mfa', { challengeToken, code: code.trim() })
       .pipe(tap((res) => this.saveAuthResponse(res)));
+  }
+
+  /** The device knows the account, so there is no email to type. Also replaces the 2FA code. */
+  loginWithPasskey(): Observable<AuthResponse> {
+    return this.http.post<PasskeyRequestOptions>('/api/v1/auth/passkey/options', null).pipe(
+      switchMap((options) => signWithPasskey(options)),
+      switchMap((credential) =>
+        this.http.post<AuthResponse>('/api/v1/auth/passkey', { credential }),
+      ),
+      tap((res) => this.saveAuthResponse(res)),
+    );
   }
 
   /**

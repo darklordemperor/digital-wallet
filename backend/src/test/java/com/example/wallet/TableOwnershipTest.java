@@ -41,7 +41,9 @@ class TableOwnershipTest {
                             "user_totp",
                             "totp_recovery_codes",
                             "mfa_challenges",
-                            "email_links")),
+                            "email_links",
+                            "passkeys",
+                            "passkey_challenges")),
             entry("recipient", Set.of("payment_aliases", "saved_recipients")),
             entry("payment", Set.of("topups", "saved_cards", "card_topup_intents", "webhook_deliveries")),
             entry(

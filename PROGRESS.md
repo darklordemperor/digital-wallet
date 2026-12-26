@@ -656,3 +656,11 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Tried on the running stack with 40,000 old rows: 32 MB before, 13 MB after, file 3.3 MB, chain intact; storage stopped: the endpoint answers `503`.
 - Found by running it with two backends: both did the job at the same time, and the second one logged an error each time. Now it notices that the month is gone.
 - `ledger_entries` is not archived; `docs/operations.md` says why and lists the other limits.
+
+### Step 51: Sign in with a passkey (2026-12-26) — DONE
+
+- `V31` `identity.passkeys` (public keys only) and `identity.passkey_challenges` (each used once, five minutes). `PasskeyVerifier` checks the answer with WebAuthn4J: signature, challenge, address of the page, domain, counter, and that the device verified its user.
+- A passkey replaces password and 2FA code, because the unlocked device is the second factor. It also works while the account is locked after wrong passwords. Adding one needs the password and sends a real email; removing one needs only the session.
+- Passkeys belong to the domain of `PUBLIC_URL`. A new domain means new passkeys for everybody.
+- Not done: passkeys in the autofill of the email field, checking the maker of the device, and passkeys for step-up when sending money (that still asks for a code). A new password does not remove passkeys.
+- Tests: a software device for the attacks (another site, replay, copied key, another key, unverified user), and Chrome with a virtual device for the page.
