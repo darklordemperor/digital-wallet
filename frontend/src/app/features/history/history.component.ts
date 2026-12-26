@@ -21,10 +21,11 @@ import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
 import { HistoryFacade } from './data-access';
 
 import { PeriodPreset, periodStart } from './domain/period';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 @Component({
   selector: 'app-history',
-  imports: [ThbCurrencyPipe, DatePipe, RouterLink],
+  imports: [ThbCurrencyPipe, DatePipe, RouterLink, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
@@ -200,11 +201,7 @@ import { PeriodPreset, periodStart } from './domain/period';
       <!-- Results -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         @if (loading()) {
-          <div class="p-6 space-y-3">
-            <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
-            <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
-            <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
-          </div>
+          <app-skeleton variant="list" [rows]="4" [padded]="true" />
         } @else if (items().length === 0) {
           <div
             class="p-10 text-center text-sm text-slate-500"

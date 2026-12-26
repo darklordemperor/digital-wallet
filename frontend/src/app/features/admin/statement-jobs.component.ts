@@ -4,11 +4,12 @@ import { StatementJobRunEntity } from '../../domain/entities/admin/admin.entity'
 import { AdminFacade } from './data-access/admin.facade';
 import { previousMonth } from './domain/admin-rules';
 import { ToastService } from '../../core/errors/toast.service';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /** Admin: monthly statement job history and manual run / retry (authorized and audited by the backend). */
 @Component({
   selector: 'app-statement-jobs',
-  imports: [DatePipe],
+  imports: [DatePipe, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -51,40 +52,46 @@ import { ToastService } from '../../core/errors/toast.service';
           </button>
         </form>
       </div>
-      <table class="mt-4 w-full text-left text-sm">
-        <thead class="text-xs uppercase text-slate-500">
-          <tr>
-            <th class="py-2" i18n="@@statement-jobs.month">Month</th>
-            <th i18n="@@statement-jobs.status">Status</th>
-            <th i18n="@@statement-jobs.statements">Statements</th>
-            <th i18n="@@statement-jobs.finished">Finished</th>
-            <th i18n="@@statement-jobs.note">Note</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (job of jobs(); track job.executionId) {
-            <tr class="border-t border-slate-100">
-              <td class="py-2 font-medium">{{ job.month }}</td>
-              <td>
-                <span
-                  [class.text-emerald-700]="job.status === 'COMPLETED'"
-                  [class.text-red-700]="job.status === 'FAILED'"
-                  >{{ job.status }}</span
-                >
-              </td>
-              <td>{{ job.statementsWritten }}</td>
-              <td>{{ job.endTime | date: 'short' }}</td>
-              <td class="text-slate-600">{{ job.exitDescription }}</td>
-            </tr>
-          } @empty {
+      @if (loading()) {
+        <div class="mt-4">
+          <app-skeleton variant="table" [rows]="3" [columns]="5" />
+        </div>
+      } @else {
+        <table class="mt-4 w-full text-left text-sm">
+          <thead class="text-xs uppercase text-slate-500">
             <tr>
-              <td colspan="5" class="py-3 text-slate-500" i18n="@@statement-jobs.no-runs-yet">
-                No runs yet.
-              </td>
+              <th class="py-2" i18n="@@statement-jobs.month">Month</th>
+              <th i18n="@@statement-jobs.status">Status</th>
+              <th i18n="@@statement-jobs.statements">Statements</th>
+              <th i18n="@@statement-jobs.finished">Finished</th>
+              <th i18n="@@statement-jobs.note">Note</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (job of jobs(); track job.executionId) {
+              <tr class="border-t border-slate-100">
+                <td class="py-2 font-medium">{{ job.month }}</td>
+                <td>
+                  <span
+                    [class.text-emerald-700]="job.status === 'COMPLETED'"
+                    [class.text-red-700]="job.status === 'FAILED'"
+                    >{{ job.status }}</span
+                  >
+                </td>
+                <td>{{ job.statementsWritten }}</td>
+                <td>{{ job.endTime | date: 'short' }}</td>
+                <td class="text-slate-600">{{ job.exitDescription }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="py-3 text-slate-500" i18n="@@statement-jobs.no-runs-yet">
+                  No runs yet.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
     </section>
   `,
 })
@@ -92,6 +99,7 @@ export class StatementJobsComponent implements OnInit {
   private readonly data = inject(AdminFacade);
   private readonly toasts = inject(ToastService);
   protected readonly jobs = signal<readonly StatementJobRunEntity[]>([]);
+  protected readonly loading = signal(true);
   protected readonly running = signal(false);
   protected readonly month = signal(previousMonth(new Date()));
 
@@ -114,10 +122,16 @@ export class StatementJobsComponent implements OnInit {
   }
 
   private load(): void {
+    this.loading.set(true);
     this.data.statementJobs().subscribe({
-      next: (jobs) => this.jobs.set(jobs),
-      error: (err: unknown) =>
-        this.toasts.reportUnlessGlobal(err, 'Could not load statement jobs.'),
+      next: (jobs) => {
+        this.jobs.set(jobs);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.toasts.reportUnlessGlobal(err, 'Could not load statement jobs.');
+      },
     });
   }
 }

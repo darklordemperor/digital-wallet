@@ -10,11 +10,12 @@ import {
   validateRecipient,
 } from '../../shared/recipient/recipient-draft';
 import { RecipientFieldsComponent } from '../../shared/recipient/recipient-fields.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /** Phone numbers and bank accounts others can use to pay this wallet (mock PromptPay registration). */
 @Component({
   selector: 'app-linked-accounts',
-  imports: [RecipientFieldsComponent],
+  imports: [RecipientFieldsComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
@@ -28,12 +29,22 @@ import { RecipientFieldsComponent } from '../../shared/recipient/recipient-field
         </p>
       </div>
 
-      @if (aliases().length > 0) {
+      @if (loading()) {
+        <app-skeleton variant="list" [rows]="2" />
+      } @else if (aliases().length > 0) {
         <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200">
           @for (a of aliases(); track a.id) {
             <li class="flex items-center justify-between gap-3 px-3 py-2.5">
               <span class="flex items-center gap-2 text-sm">
-                <img [src]="icon(a.type, a.bankCode)" alt="" class="h-7 w-7" />
+                <img
+                  [src]="icon(a.type, a.bankCode)"
+                  alt=""
+                  width="28"
+                  height="28"
+                  loading="lazy"
+                  decoding="async"
+                  class="h-7 w-7"
+                />
                 <span class="font-money text-slate-900">{{ a.display }}</span>
               </span>
               <button
@@ -91,6 +102,7 @@ export class LinkedAccountsComponent implements OnInit {
 
   protected readonly banks = signal<readonly BankEntity[]>([]);
   protected readonly aliases = signal<readonly PaymentAliasEntity[]>([]);
+  protected readonly loading = signal(true);
   protected readonly draft = signal<RecipientDraft>(EMPTY_RECIPIENT);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -98,7 +110,13 @@ export class LinkedAccountsComponent implements OnInit {
 
   ngOnInit(): void {
     this.data.banks().subscribe({ next: (banks) => this.banks.set(banks) });
-    this.data.listAliases().subscribe({ next: (list) => this.aliases.set(list) });
+    this.data.listAliases().subscribe({
+      next: (list) => {
+        this.aliases.set(list);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   protected link(): void {

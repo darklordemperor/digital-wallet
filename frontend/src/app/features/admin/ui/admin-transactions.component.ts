@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AdminTransactionEntity } from '../../../domain/entities/admin/admin.entity';
 import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
 import { AdminPagerComponent } from './admin-pager.component';
+import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 /** Monitor of every customer's ledger entries, with a Reverse action on completed transfers. */
 @Component({
   selector: 'app-admin-transactions',
-  imports: [FormsModule, DatePipe, ThbCurrencyPipe, AdminPagerComponent],
+  imports: [FormsModule, DatePipe, ThbCurrencyPipe, AdminPagerComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -67,9 +68,9 @@ import { AdminPagerComponent } from './admin-pager.component';
       </div>
 
       @if (loading()) {
-        <p class="p-6 text-sm text-slate-500" i18n="@@admin.loading-transactions">
-          Loading transactions…
-        </p>
+        <app-skeleton variant="table" [rows]="4" [columns]="5">
+          <ng-container i18n="@@admin.loading-transactions">Loading transactions…</ng-container>
+        </app-skeleton>
       } @else if (transactions().length === 0) {
         <p class="p-6 text-sm text-slate-500" i18n="@@admin.no-transactions-match-your-filter">
           No transactions match your filter.

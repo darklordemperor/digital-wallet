@@ -3,11 +3,12 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { MockEmailEntity } from '../../domain/entities/mailbox/mock-email.entity';
 import { MailboxFacade } from './data-access/mailbox.facade';
 import { ToastService } from '../../core/errors/toast.service';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /** Simulated inbox: shows the emails (such as transfer codes) the app "sent" to the signed-in user. */
 @Component({
   selector: 'app-mailbox',
-  imports: [DatePipe],
+  imports: [DatePipe, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-2xl mx-auto space-y-4">
@@ -31,7 +32,9 @@ import { ToastService } from '../../core/errors/toast.service';
       </div>
 
       @if (loading()) {
-        <p class="text-sm text-slate-500" i18n="@@mailbox.loading">Loading…</p>
+        <app-skeleton variant="list" [rows]="3">
+          <ng-container i18n="@@mailbox.loading">Loading…</ng-container>
+        </app-skeleton>
       } @else if (mails().length === 0) {
         <p class="text-sm text-slate-500" i18n="@@mailbox.no-emails-yet-start-a-transfer">
           No emails yet. Start a transfer to receive a code.

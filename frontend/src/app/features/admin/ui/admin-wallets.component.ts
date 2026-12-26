@@ -4,6 +4,7 @@ import { AdminWalletEntity } from '../../../domain/entities/admin/admin.entity';
 import { WalletStatus } from '../../../domain/entities/wallet/wallet.entity';
 import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
 import { AdminPagerComponent } from './admin-pager.component';
+import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 export interface PendingStatusChange {
   wallet: AdminWalletEntity;
@@ -13,7 +14,7 @@ export interface PendingStatusChange {
 /** Wallet search, freeze / unfreeze and daily-limit forms (state lives in AdminComponent). */
 @Component({
   selector: 'app-admin-wallets',
-  imports: [FormsModule, ThbCurrencyPipe, AdminPagerComponent],
+  imports: [FormsModule, ThbCurrencyPipe, AdminPagerComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -203,7 +204,9 @@ export interface PendingStatusChange {
       }
 
       @if (loading()) {
-        <p class="p-6 text-sm text-slate-500" i18n="@@admin.loading-wallets">Loading wallets…</p>
+        <app-skeleton variant="table" [rows]="4" [columns]="5">
+          <ng-container i18n="@@admin.loading-wallets">Loading wallets…</ng-container>
+        </app-skeleton>
       } @else if (wallets().length === 0) {
         <p class="p-6 text-sm text-slate-500" i18n="@@admin.no-wallets-match-your-search">
           No wallets match your search.

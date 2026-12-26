@@ -3,12 +3,14 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import QRCode from 'qrcode';
 import { MfaSetupEntity, MfaStatusEntity } from '../../domain/entities/account/account.entity';
 import { AccountFacade } from './data-access/account.facade';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 type Stage = 'idle' | 'setup' | 'codes' | 'disable';
 
 /** TOTP two-factor authentication: set-up with a QR code, recovery codes, and turning it off. */
 @Component({
   selector: 'app-two-factor',
+  imports: [SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
@@ -185,7 +187,9 @@ type Stage = 'idle' | 'setup' | 'codes' | 'disable';
           </form>
         }
         @default {
-          @if (status(); as s) {
+          @if (loadingStatus()) {
+            <app-skeleton variant="inline" />
+          } @else if (status(); as s) {
             @if (s.enabled) {
               <p class="text-sm text-slate-600">
                 {{ s.recoveryCodesRemaining }} recovery codes left.
@@ -226,6 +230,7 @@ export class TwoFactorComponent implements OnInit {
     'px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 cursor-pointer';
 
   protected readonly status = signal<MfaStatusEntity | null>(null);
+  protected readonly loadingStatus = signal(true);
   protected readonly stage = signal<Stage>('idle');
   protected readonly setup = signal<MfaSetupEntity | null>(null);
   protected readonly qrDataUrl = signal<string | null>(null);
@@ -299,7 +304,14 @@ export class TwoFactorComponent implements OnInit {
   }
 
   private loadStatus(): void {
-    this.data.mfaStatus().subscribe({ next: (s) => this.status.set(s) });
+    this.loadingStatus.set(true);
+    this.data.mfaStatus().subscribe({
+      next: (s) => {
+        this.status.set(s);
+        this.loadingStatus.set(false);
+      },
+      error: () => this.loadingStatus.set(false),
+    });
   }
 
   private fail(err: unknown, fallback: string): void {

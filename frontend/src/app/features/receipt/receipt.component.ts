@@ -20,11 +20,12 @@ import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
 import { BrowserCapabilityDirective } from '../../shared/directives/browser-capability.directive';
 import { ExportOutcome, ReceiptExportService } from './receipt-export.service';
 import { BrowserCapabilityService } from '../../core/permissions/browser-capability.service';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /** Receipt of one transfer: details, save as PNG, and add to favorites (sender only). */
 @Component({
   selector: 'app-receipt',
-  imports: [ThbCurrencyPipe, DatePipe, RouterLink, BrowserCapabilityDirective],
+  imports: [ThbCurrencyPipe, DatePipe, RouterLink, BrowserCapabilityDirective, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-md mx-auto space-y-4">
@@ -230,7 +231,9 @@ import { BrowserCapabilityService } from '../../core/permissions/browser-capabil
           </form>
         }
       } @else if (!error()) {
-        <p class="text-sm text-slate-500" i18n="@@receipt.loading-receipt">Loading receipt…</p>
+        <app-skeleton variant="receipt" [rows]="5">
+          <ng-container i18n="@@receipt.loading-receipt">Loading receipt…</ng-container>
+        </app-skeleton>
       }
     </div>
   `,

@@ -279,7 +279,7 @@
         <target state="translated">ออกจากระบบเลย</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session/idle-warning.component.ts</context>
-          <context context-type="linenumber">43,45</context>
+          <context context-type="linenumber">43,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="idle.stay-signed-in" datatype="html">
@@ -287,7 +287,7 @@
         <target state="translated">ใช้งานต่อ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/session/idle-warning.component.ts</context>
-          <context context-type="linenumber">52,54</context>
+          <context context-type="linenumber">52,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="account.account" datatype="html">
@@ -307,7 +307,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/change-password.component.ts</context>
-          <context context-type="linenumber">84,87</context>
+          <context context-type="linenumber">84,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="change-password.you-will-be-signed-out-on" datatype="html">
@@ -347,7 +347,7 @@
         <target state="translated">กำลังบันทึก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/change-password.component.ts</context>
-          <context context-type="linenumber">82,84</context>
+          <context context-type="linenumber">82,83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktop-notifications.desktop-notifications" datatype="html">
@@ -395,7 +395,7 @@
         <target state="translated">เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนบนเดสก์ท็อปที่นี่ (ต้องใช้ https) ไอคอนกระดิ่งยังแสดงการแจ้งเตือนทั้งหมดตามปกติ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/desktop-notifications.component.ts</context>
-          <context context-type="linenumber">72,78</context>
+          <context context-type="linenumber">72,76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="linked-accounts.receive-money" datatype="html">
@@ -403,7 +403,7 @@
         <target state="translated">รับเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/linked-accounts.component.ts</context>
-          <context context-type="linenumber">23,25</context>
+          <context context-type="linenumber">24,26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="linked-accounts.link-a-phone-number-or-bank" datatype="html">
@@ -411,7 +411,7 @@
         <target state="translated">ผูกเบอร์โทรหรือบัญชีธนาคาร เพื่อให้ผู้อื่นโอนเงินถึงคุณได้โดยไม่ต้องรู้อีเมล</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/linked-accounts.component.ts</context>
-          <context context-type="linenumber">26,31</context>
+          <context context-type="linenumber">27,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="linked-accounts.unlink" datatype="html">
@@ -419,7 +419,7 @@
         <target state="translated">ยกเลิกการผูก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/linked-accounts.component.ts</context>
-          <context context-type="linenumber">46,47</context>
+          <context context-type="linenumber">57,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="linked-accounts.nothing-linked-yet" datatype="html">
@@ -427,7 +427,7 @@
         <target state="translated">ยังไม่ได้ผูกบัญชีใด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/linked-accounts.component.ts</context>
-          <context context-type="linenumber">53,57</context>
+          <context context-type="linenumber">64,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="linked-accounts.linking" datatype="html">
@@ -435,7 +435,7 @@
         <target state="translated">กำลังผูก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/linked-accounts.component.ts</context>
-          <context context-type="linenumber">80,82</context>
+          <context context-type="linenumber">91,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="linked-accounts.link" datatype="html">
@@ -443,7 +443,7 @@
         <target state="translated">ผูกบัญชี</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/linked-accounts.component.ts</context>
-          <context context-type="linenumber">82,84</context>
+          <context context-type="linenumber">93,95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.profile" datatype="html">
@@ -451,7 +451,7 @@
         <target state="translated">โปรไฟล์</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">22,23</context>
+          <context context-type="linenumber">23,24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.update-your-name-nickname-and-profile" datatype="html">
@@ -459,7 +459,7 @@
         <target state="translated">แก้ไขชื่อ ชื่อเล่น และรูปโปรไฟล์</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">24,28</context>
+          <context context-type="linenumber">25,29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.profile-saved" datatype="html">
@@ -467,7 +467,7 @@
         <target state="translated">บันทึกโปรไฟล์แล้ว</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">42,46</context>
+          <context context-type="linenumber">43,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.change-photo" datatype="html">
@@ -475,7 +475,7 @@
         <target state="translated">เปลี่ยนรูป</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">69,70</context>
+          <context context-type="linenumber">73,74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.upload-photo" datatype="html">
@@ -483,7 +483,7 @@
         <target state="translated">อัปโหลดรูป</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">71,73</context>
+          <context context-type="linenumber">75,76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.remove" datatype="html">
@@ -491,7 +491,7 @@
         <target state="translated">ลบ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">88,89</context>
+          <context context-type="linenumber">92,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.png-jpeg-or-webp-automatically-resized" datatype="html">
@@ -499,7 +499,7 @@
         <target state="translated">PNG, JPEG หรือ WebP ระบบปรับขนาดเป็น 256×256 ให้อัตโนมัติ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">93,98</context>
+          <context context-type="linenumber">100,103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.first-name" datatype="html">
@@ -507,7 +507,7 @@
         <target state="translated">ชื่อ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">106,107</context>
+          <context context-type="linenumber">113,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.e-g-alice" datatype="html">
@@ -515,7 +515,7 @@
         <target state="translated">เช่น สมหญิง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">113,114</context>
+          <context context-type="linenumber">120,121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.last-name" datatype="html">
@@ -523,7 +523,7 @@
         <target state="translated">นามสกุล</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">124,125</context>
+          <context context-type="linenumber">131,132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.e-g-somchai" datatype="html">
@@ -531,7 +531,7 @@
         <target state="translated">เช่น ใจดี</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">131,132</context>
+          <context context-type="linenumber">138,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.nickname-optional" datatype="html">
@@ -539,7 +539,7 @@
         <target state="translated">ชื่อเล่น (ไม่บังคับ)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">144,146</context>
+          <context context-type="linenumber">151,153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.e-g-ali" datatype="html">
@@ -547,7 +547,7 @@
         <target state="translated">เช่น หญิง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">151,152</context>
+          <context context-type="linenumber">158,159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.saving" datatype="html">
@@ -555,7 +555,7 @@
         <target state="translated">กำลังบันทึก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">163,164</context>
+          <context context-type="linenumber">170,171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.save-profile" datatype="html">
@@ -563,7 +563,7 @@
         <target state="translated">บันทึกโปรไฟล์</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/profile.component.ts</context>
-          <context context-type="linenumber">165,167</context>
+          <context context-type="linenumber">172,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.two-factor-authentication" datatype="html">
@@ -571,7 +571,7 @@
         <target state="translated">การยืนยันตัวตนสองขั้นตอน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">21,23</context>
+          <context context-type="linenumber">23,25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.sign-in-and-large-transfers-ask" datatype="html">
@@ -579,7 +579,7 @@
         <target state="translated">การเข้าสู่ระบบและการโอนยอดสูงจะขอรหัสจากแอปยืนยันตัวตน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">24,27</context>
+          <context context-type="linenumber">26,29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.on" datatype="html">
@@ -587,7 +587,7 @@
         <target state="translated">เปิด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">37,38</context>
+          <context context-type="linenumber">39,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.off" datatype="html">
@@ -595,7 +595,7 @@
         <target state="translated">ปิด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">39,40</context>
+          <context context-type="linenumber">41,42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.scan-this-qr-code-with-google" datatype="html">
@@ -603,7 +603,7 @@
         <target state="translated">สแกน QR code นี้ด้วย Google Authenticator, Microsoft Authenticator หรือแอปที่คล้ายกัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">55,58</context>
+          <context context-type="linenumber">57,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.can-t-scan-enter-this-key" datatype="html">
@@ -611,7 +611,7 @@
         <target state="translated">สแกนไม่ได้? กรอกคีย์นี้แทน:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">63,65</context>
+          <context context-type="linenumber">65,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.enter-the-6-digit-code-the" datatype="html">
@@ -619,7 +619,7 @@
         <target state="translated">กรอกรหัส 6 หลักที่แอปแสดง:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">70,72</context>
+          <context context-type="linenumber">72,74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.code" datatype="html">
@@ -627,7 +627,7 @@
         <target state="translated">รหัส</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">73,74</context>
+          <context context-type="linenumber">75,76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.turn-on" datatype="html">
@@ -635,7 +635,7 @@
         <target state="translated">เปิดใช้งาน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">90,91</context>
+          <context context-type="linenumber">92,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.cancel" datatype="html">
@@ -643,11 +643,11 @@
         <target state="translated">ยกเลิก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">98,99</context>
+          <context context-type="linenumber">100,101</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">182,183</context>
+          <context context-type="linenumber">184,185</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.save-your-recovery-codes-now" datatype="html">
@@ -655,7 +655,7 @@
         <target state="translated">บันทึกรหัสกู้คืนไว้ตอนนี้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">111,113</context>
+          <context context-type="linenumber">113,115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.each-code-works-once-if-you" datatype="html">
@@ -663,7 +663,7 @@
         <target state="translated">แต่ละรหัสใช้ได้ครั้งเดียวกรณีโทรศัพท์หาย ระบบจะไม่แสดงรหัสเหล่านี้อีก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">114,117</context>
+          <context context-type="linenumber">116,119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.i-saved-them" datatype="html">
@@ -671,7 +671,7 @@
         <target state="translated">บันทึกแล้ว</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">130,132</context>
+          <context context-type="linenumber">132,134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.password" datatype="html">
@@ -679,7 +679,7 @@
         <target state="translated">รหัสผ่าน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">141,143</context>
+          <context context-type="linenumber">143,145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.code-or-recovery-code" datatype="html">
@@ -687,7 +687,7 @@
         <target state="translated">รหัสหรือรหัสกู้คืน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">157,160</context>
+          <context context-type="linenumber">159,162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.turn-off" datatype="html">
@@ -695,7 +695,7 @@
         <target state="translated">ปิดใช้งาน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">174,175</context>
+          <context context-type="linenumber">176,177</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.turn-off-two-factor" datatype="html">
@@ -703,7 +703,7 @@
         <target state="translated">ปิดการยืนยันสองขั้นตอน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">199,201</context>
+          <context context-type="linenumber">203,205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="two-factor.set-up-two-factor" datatype="html">
@@ -711,7 +711,7 @@
         <target state="translated">ตั้งค่าการยืนยันสองขั้นตอน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/two-factor.component.ts</context>
-          <context context-type="linenumber">209,211</context>
+          <context context-type="linenumber">213,215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.admin-console" datatype="html">
@@ -727,7 +727,7 @@
         <target state="translated">ติดตามกระเป๋าเงินของลูกค้า ตรวจสอบธุรกรรมทั้งหมด และดูบันทึกการตรวจสอบ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
-          <context context-type="linenumber">45,50</context>
+          <context context-type="linenumber">45,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.monthly-statement-jobs" datatype="html">
@@ -735,7 +735,7 @@
         <target state="translated">งานสร้าง statement รายเดือน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">25,27</context>
+          <context context-type="linenumber">26,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.spring-batch-runs-on-the-1st" datatype="html">
@@ -743,7 +743,7 @@
         <target state="translated">Spring Batch ทำงานทุกวันที่ 1 เวลา 02:00 ตามเวลาไทย</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">28,31</context>
+          <context context-type="linenumber">29,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.month" datatype="html">
@@ -751,11 +751,11 @@
         <target state="translated">เดือน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">33,35</context>
+          <context context-type="linenumber">34,36</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">57,58</context>
+          <context context-type="linenumber">63,64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.running" datatype="html">
@@ -763,7 +763,7 @@
         <target state="translated">กำลังทำงาน…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">47,48</context>
+          <context context-type="linenumber">48,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.run-retry" datatype="html">
@@ -771,7 +771,7 @@
         <target state="translated">รัน / ลองใหม่</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">49,51</context>
+          <context context-type="linenumber">50,52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.status" datatype="html">
@@ -779,7 +779,7 @@
         <target state="translated">สถานะ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">58,59</context>
+          <context context-type="linenumber">64,65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.statements" datatype="html">
@@ -787,7 +787,7 @@
         <target state="translated">statement</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">59,60</context>
+          <context context-type="linenumber">65,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.finished" datatype="html">
@@ -795,7 +795,7 @@
         <target state="translated">เสร็จเมื่อ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">60,61</context>
+          <context context-type="linenumber">66,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.note" datatype="html">
@@ -803,7 +803,7 @@
         <target state="translated">หมายเหตุ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">61,63</context>
+          <context context-type="linenumber">67,69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.no-runs-yet" datatype="html">
@@ -811,7 +811,7 @@
         <target state="translated">ยังไม่เคยรัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/statement-jobs.component.ts</context>
-          <context context-type="linenumber">82,84</context>
+          <context context-type="linenumber">88,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.audit-log" datatype="html">
@@ -819,7 +819,7 @@
         <target state="translated">บันทึกการตรวจสอบ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">25,27</context>
+          <context context-type="linenumber">26,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.filter-by-action" datatype="html">
@@ -827,7 +827,7 @@
         <target state="translated">กรองตามการดำเนินการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">28,31</context>
+          <context context-type="linenumber">29,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.all-actions" datatype="html">
@@ -835,15 +835,15 @@
         <target state="translated">ทุกการดำเนินการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">36,37</context>
+          <context context-type="linenumber">37,38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.loading-audit-log" datatype="html">
-        <source> Loading audit log… </source>
+        <source>Loading audit log…</source>
         <target state="translated">กำลังโหลดบันทึกการตรวจสอบ…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">44,46</context>
+          <context context-type="linenumber">45,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.no-audit-entries" datatype="html">
@@ -851,7 +851,7 @@
         <target state="translated">ไม่มีบันทึกการตรวจสอบ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">47,49</context>
+          <context context-type="linenumber">48,50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reverse-transfer" datatype="html">
@@ -859,11 +859,11 @@
         <target state="translated">ยกเลิกรายการโอน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">72,73</context>
+          <context context-type="linenumber">73,74</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">124,125</context>
+          <context context-type="linenumber">125,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reason-required" datatype="html">
@@ -871,11 +871,11 @@
         <target state="translated">เหตุผล (จำเป็น)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">80,82</context>
+          <context context-type="linenumber">81,83</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">165,167</context>
+          <context context-type="linenumber">166,168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reversing" datatype="html">
@@ -883,7 +883,7 @@
         <target state="translated">กำลังยกเลิกรายการ…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">98,99</context>
+          <context context-type="linenumber">99,100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.confirm-reversal" datatype="html">
@@ -891,7 +891,7 @@
         <target state="translated">ยืนยันการยกเลิกรายการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">101,102</context>
+          <context context-type="linenumber">102,103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.cancel" datatype="html">
@@ -899,15 +899,15 @@
         <target state="translated">ยกเลิก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">111,112</context>
+          <context context-type="linenumber">112,113</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">121,122</context>
+          <context context-type="linenumber">122,123</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">199,200</context>
+          <context context-type="linenumber">200,201</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.prev" datatype="html">
@@ -963,7 +963,7 @@
         <target state="translated">การแจ้งเตือนความเสี่ยงและการทุจริต</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">26,28</context>
+          <context context-type="linenumber">27,29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.high-amount-80-daily-limit-and" datatype="html">
@@ -971,7 +971,7 @@
         <target state="translated">ยอดสูง (≥80% ของวงเงินต่อวัน) และการโอนถี่ผิดปกติ (≥3 รายการใน 60 วินาที)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">29,32</context>
+          <context context-type="linenumber">30,33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.filter-alerts-by-status" datatype="html">
@@ -979,7 +979,7 @@
         <target state="translated">กรองการแจ้งเตือนตามสถานะ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">34,37</context>
+          <context context-type="linenumber">35,38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.open-only" datatype="html">
@@ -987,7 +987,7 @@
         <target state="translated">เฉพาะที่ยังเปิดอยู่</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">42,43</context>
+          <context context-type="linenumber">43,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.all-alerts" datatype="html">
@@ -995,7 +995,7 @@
         <target state="translated">การแจ้งเตือนทั้งหมด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">43,44</context>
+          <context context-type="linenumber">44,45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.actioned" datatype="html">
@@ -1003,7 +1003,7 @@
         <target state="translated">ดำเนินการแล้ว</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">44,45</context>
+          <context context-type="linenumber">45,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dismissed" datatype="html">
@@ -1011,7 +1011,7 @@
         <target state="translated">ยกเลิกแล้ว</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">45,47</context>
+          <context context-type="linenumber">46,48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.refresh" datatype="html">
@@ -1019,19 +1019,19 @@
         <target state="translated">รีเฟรช</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">53,54</context>
+          <context context-type="linenumber">54,55</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">37,39</context>
+          <context context-type="linenumber">38,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.loading-risk-alerts" datatype="html">
-        <source> Loading risk alerts… </source>
+        <source>Loading risk alerts…</source>
         <target state="translated">กำลังโหลดการแจ้งเตือนความเสี่ยง…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">60,62</context>
+          <context context-type="linenumber">61,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.no-risk-alerts-match-this-filter" datatype="html">
@@ -1039,7 +1039,7 @@
         <target state="translated">ไม่พบการแจ้งเตือนความเสี่ยงที่ตรงกับตัวกรองนี้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">64,67</context>
+          <context context-type="linenumber">65,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.freeze-wallet" datatype="html">
@@ -1047,7 +1047,7 @@
         <target state="translated">ระงับกระเป๋าเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">106,107</context>
+          <context context-type="linenumber">107,108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dismiss" datatype="html">
@@ -1055,7 +1055,7 @@
         <target state="translated">ยกเลิก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-risk-alerts.component.ts</context>
-          <context context-type="linenumber">115,116</context>
+          <context context-type="linenumber">116,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.monitor-user-transactions-email" datatype="html">
@@ -1063,7 +1063,7 @@
         <target state="translated">ติดตามธุรกรรมของผู้ใช้ (อีเมล)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">24,27</context>
+          <context context-type="linenumber">25,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.alice-wallet-demo" datatype="html">
@@ -1071,7 +1071,7 @@
         <target state="translated">alice@wallet.demo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">29,30</context>
+          <context context-type="linenumber">30,31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.type" datatype="html">
@@ -1079,11 +1079,11 @@
         <target state="translated">ประเภท</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">43,44</context>
+          <context context-type="linenumber">44,45</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">86,87</context>
+          <context context-type="linenumber">87,88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.all-types" datatype="html">
@@ -1091,7 +1091,7 @@
         <target state="translated">ทุกประเภท</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">51,52</context>
+          <context context-type="linenumber">52,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.top-up" datatype="html">
@@ -1099,7 +1099,7 @@
         <target state="translated">เติมเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">52,53</context>
+          <context context-type="linenumber">53,54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.transfer-out" datatype="html">
@@ -1107,7 +1107,7 @@
         <target state="translated">โอนออก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">53,54</context>
+          <context context-type="linenumber">54,55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.transfer-in" datatype="html">
@@ -1115,7 +1115,7 @@
         <target state="translated">โอนเข้า</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">54,55</context>
+          <context context-type="linenumber">55,56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reversal-in" datatype="html">
@@ -1123,7 +1123,7 @@
         <target state="translated">คืนเงินเข้า</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">55,56</context>
+          <context context-type="linenumber">56,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reversal-out" datatype="html">
@@ -1131,7 +1131,7 @@
         <target state="translated">ยกเลิกรายการออก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">56,58</context>
+          <context context-type="linenumber">57,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.search" datatype="html">
@@ -1139,19 +1139,19 @@
         <target state="translated">ค้นหา</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">65,66</context>
+          <context context-type="linenumber">66,67</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">64,65</context>
+          <context context-type="linenumber">65,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.loading-transactions" datatype="html">
-        <source> Loading transactions… </source>
+        <source>Loading transactions…</source>
         <target state="translated">กำลังโหลดธุรกรรม…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">71,73</context>
+          <context context-type="linenumber">72,74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.no-transactions-match-your-filter" datatype="html">
@@ -1159,7 +1159,7 @@
         <target state="translated">ไม่พบธุรกรรมที่ตรงกับตัวกรอง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">75,78</context>
+          <context context-type="linenumber">76,79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.time" datatype="html">
@@ -1167,11 +1167,11 @@
         <target state="translated">เวลา</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">82,83</context>
+          <context context-type="linenumber">83,84</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">54,55</context>
+          <context context-type="linenumber">57,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.user-counterparty" datatype="html">
@@ -1179,7 +1179,7 @@
         <target state="translated">ผู้ใช้ / คู่รายการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">84,85</context>
+          <context context-type="linenumber">85,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.amount" datatype="html">
@@ -1187,7 +1187,7 @@
         <target state="translated">จำนวนเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">87,88</context>
+          <context context-type="linenumber">88,89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.action" datatype="html">
@@ -1195,15 +1195,15 @@
         <target state="translated">การดำเนินการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">88,90</context>
+          <context context-type="linenumber">89,91</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">223,224</context>
+          <context context-type="linenumber">226,227</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">58,60</context>
+          <context context-type="linenumber">61,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reverse" datatype="html">
@@ -1211,7 +1211,7 @@
         <target state="translated">ยกเลิกรายการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">132,133</context>
+          <context context-type="linenumber">133,134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.wallets" datatype="html">
@@ -1219,7 +1219,7 @@
         <target state="translated">กระเป๋าเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">29,31</context>
+          <context context-type="linenumber">30,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.search-by-email" datatype="html">
@@ -1227,11 +1227,11 @@
         <target state="translated">ค้นหาด้วยอีเมล</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">33,35</context>
+          <context context-type="linenumber">34,36</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">39,40</context>
+          <context context-type="linenumber">40,41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.filter-by-status" datatype="html">
@@ -1239,7 +1239,7 @@
         <target state="translated">กรองตามสถานะ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">46,48</context>
+          <context context-type="linenumber">47,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.all-statuses" datatype="html">
@@ -1247,7 +1247,7 @@
         <target state="translated">ทุกสถานะ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">55,56</context>
+          <context context-type="linenumber">56,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.active" datatype="html">
@@ -1255,7 +1255,7 @@
         <target state="translated">ใช้งาน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">56,57</context>
+          <context context-type="linenumber">57,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.frozen" datatype="html">
@@ -1263,7 +1263,7 @@
         <target state="translated">ระงับ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">57,58</context>
+          <context context-type="linenumber">58,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.confirm-wallet-status-change" datatype="html">
@@ -1271,7 +1271,7 @@
         <target state="translated">ยืนยันการเปลี่ยนสถานะกระเป๋าเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">73,74</context>
+          <context context-type="linenumber">74,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.top-ups-and-transfers-in-or" datatype="html">
@@ -1279,7 +1279,7 @@
         <target state="translated">การเติมเงินและการโอนเข้า-ออกจะถูกปฏิเสธ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">81,84</context>
+          <context context-type="linenumber">82,85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reason-required-kept-in-the-audit" datatype="html">
@@ -1287,7 +1287,7 @@
         <target state="translated">เหตุผล (จำเป็น จะเก็บไว้ในบันทึกการตรวจสอบ)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">89,92</context>
+          <context context-type="linenumber">90,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.saving" datatype="html">
@@ -1295,11 +1295,11 @@
         <target state="translated">กำลังบันทึก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">110,111</context>
+          <context context-type="linenumber">111,112</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">188,189</context>
+          <context context-type="linenumber">189,190</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.confirm" datatype="html">
@@ -1307,7 +1307,7 @@
         <target state="translated">ยืนยัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">112,113</context>
+          <context context-type="linenumber">113,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.change-daily-transfer-limit" datatype="html">
@@ -1315,7 +1315,7 @@
         <target state="translated">เปลี่ยนวงเงินโอนต่อวัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">131,132</context>
+          <context context-type="linenumber">132,133</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.daily-transfer-limit-for" datatype="html">
@@ -1323,7 +1323,7 @@
         <target state="translated">วงเงินโอนต่อวันของ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">136,138</context>
+          <context context-type="linenumber">137,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.limit-thb" datatype="html">
@@ -1331,7 +1331,7 @@
         <target state="translated">วงเงิน (THB)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">147,149</context>
+          <context context-type="linenumber">148,150</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.save-limit" datatype="html">
@@ -1339,7 +1339,7 @@
         <target state="translated">บันทึกวงเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">190,191</context>
+          <context context-type="linenumber">191,192</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.loading-wallets" datatype="html">
@@ -1347,7 +1347,7 @@
         <target state="translated">กำลังโหลดกระเป๋าเงิน…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">206,207</context>
+          <context context-type="linenumber">208,209</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.no-wallets-match-your-search" datatype="html">
@@ -1355,7 +1355,7 @@
         <target state="translated">ไม่พบกระเป๋าเงินที่ตรงกับการค้นหา</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">209,212</context>
+          <context context-type="linenumber">212,215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.owner" datatype="html">
@@ -1363,7 +1363,7 @@
         <target state="translated">เจ้าของ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">216,217</context>
+          <context context-type="linenumber">219,220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.balance" datatype="html">
@@ -1371,7 +1371,7 @@
         <target state="translated">ยอดคงเหลือ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">217,218</context>
+          <context context-type="linenumber">220,221</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.status" datatype="html">
@@ -1379,11 +1379,11 @@
         <target state="translated">สถานะ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">218,219</context>
+          <context context-type="linenumber">221,222</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">56,57</context>
+          <context context-type="linenumber">59,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.daily-limit" datatype="html">
@@ -1391,7 +1391,7 @@
         <target state="translated">วงเงินต่อวัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">220,221</context>
+          <context context-type="linenumber">223,224</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.default" datatype="html">
@@ -1399,7 +1399,7 @@
         <target state="translated">ค่าเริ่มต้น</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">257,258</context>
+          <context context-type="linenumber">260,261</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.limit" datatype="html">
@@ -1407,7 +1407,7 @@
         <target state="translated">วงเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">267,268</context>
+          <context context-type="linenumber">270,271</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.payment-webhook-deliveries" datatype="html">
@@ -1415,7 +1415,7 @@
         <target state="translated">การส่ง webhook การชำระเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">25,27</context>
+          <context context-type="linenumber">26,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.signed-hmac-sha256-gateway-callbacks-for" datatype="html">
@@ -1423,7 +1423,7 @@
         <target state="translated">callback จาก gateway ที่ลงนามด้วย HMAC-SHA256 สำหรับการเติมเงินด้วยบัตรแบบ 3DS พร้อมการส่งซ้ำ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">28,32</context>
+          <context context-type="linenumber">29,33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.loading-webhook-deliveries" datatype="html">
@@ -1431,7 +1431,7 @@
         <target state="translated">กำลังโหลดการส่ง webhook…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">43,45</context>
+          <context context-type="linenumber">45,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.no-webhook-deliveries-recorded-yet" datatype="html">
@@ -1439,7 +1439,7 @@
         <target state="translated">ยังไม่มีการส่ง webhook</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">47,50</context>
+          <context context-type="linenumber">50,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.event" datatype="html">
@@ -1447,7 +1447,7 @@
         <target state="translated">เหตุการณ์</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">55,56</context>
+          <context context-type="linenumber">58,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.attempts" datatype="html">
@@ -1455,7 +1455,7 @@
         <target state="translated">จำนวนครั้ง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">57,58</context>
+          <context context-type="linenumber">60,61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.replaying" datatype="html">
@@ -1463,7 +1463,7 @@
         <target state="translated">กำลังส่งซ้ำ…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">97,98</context>
+          <context context-type="linenumber">100,101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.retry" datatype="html">
@@ -1471,7 +1471,7 @@
         <target state="translated">ลองใหม่</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
-          <context context-type="linenumber">99,100</context>
+          <context context-type="linenumber">102,103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.digital-wallet" datatype="html">
@@ -1479,7 +1479,7 @@
         <target state="translated">Digital Wallet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">27,31</context>
+          <context context-type="linenumber">27,29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.concurrency-safe-ledger" datatype="html">
@@ -1487,7 +1487,7 @@
         <target state="translated">บัญชีแยกประเภทที่ปลอดภัยต่อการทำงานพร้อมกัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">36,39</context>
+          <context context-type="linenumber">36,38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.instant-thb-transfers-backed-by-strict" datatype="html">
@@ -1527,7 +1527,7 @@
         <target state="translated">เข้าสู่ระบบเพื่อดูยอดเงินและโอนเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login.component.ts</context>
-          <context context-type="linenumber">66,69</context>
+          <context context-type="linenumber">66,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.password-changed-sign-in-with-your" datatype="html">
@@ -1663,7 +1663,7 @@
         <target state="translated">Digital Wallet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/register.component.ts</context>
-          <context context-type="linenumber">23,27</context>
+          <context context-type="linenumber">23,26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="register.instant-onboarding" datatype="html">
@@ -1671,7 +1671,7 @@
         <target state="translated">สมัครใช้งานได้ทันที</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/register.component.ts</context>
-          <context context-type="linenumber">32,35</context>
+          <context context-type="linenumber">32,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="register.your-thb-wallet-is-provisioned-automatically" datatype="html">
@@ -1687,7 +1687,7 @@
         <target state="translated">เติมเงินบาทจำลอง โอนเงินด้วยอีเมล และตรวจสอบทุกรายการรับ-จ่ายในบัญชีแยกประเภท</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/register.component.ts</context>
-          <context context-type="linenumber">44,49</context>
+          <context context-type="linenumber">44,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="register.simulated-thb-portfolio-project-phase-1" datatype="html">
@@ -1791,7 +1791,7 @@
         <target state="translated">เข้าสู่ระบบ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/register.component.ts</context>
-          <context context-type="linenumber">167,169</context>
+          <context context-type="linenumber">167,168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.demo-card" datatype="html">
@@ -1823,7 +1823,7 @@
         <target state="translated">ชื่อผู้ถือบัตร</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">171,173</context>
+          <context context-type="linenumber">171,172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.security-code-cvv" datatype="html">
@@ -1839,7 +1839,7 @@
         <target state="translated">จำนวนเงิน (THB)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">209,211</context>
+          <context context-type="linenumber">209,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.card-nickname-optional-e-g-personal" datatype="html">
@@ -1863,7 +1863,7 @@
         <target state="translated">ไปยังขั้นตอน OTP 3DS</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/card-topup.component.ts</context>
-          <context context-type="linenumber">254,257</context>
+          <context context-type="linenumber">254,256</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.dashboard" datatype="html">
@@ -1871,7 +1871,7 @@
         <target state="translated">หน้าหลัก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">43,44</context>
+          <context context-type="linenumber">45,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.your-thb-balance-and-latest-ledger" datatype="html">
@@ -1879,7 +1879,7 @@
         <target state="translated">ยอดเงินบาทและรายการล่าสุดของคุณ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">45,49</context>
+          <context context-type="linenumber">47,51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.send-money" datatype="html">
@@ -1887,7 +1887,7 @@
         <target state="translated">โอนเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">53,55</context>
+          <context context-type="linenumber">55,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.available-balance" datatype="html">
@@ -1895,7 +1895,7 @@
         <target state="translated">ยอดเงินที่ใช้ได้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">67,69</context>
+          <context context-type="linenumber">69,71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.updated" datatype="html">
@@ -1903,7 +1903,7 @@
         <target state="translated">อัปเดต <x id="INTERPOLATION" equiv-text="{{ w.updatedAt | date: &apos;short&apos; }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">94,95</context>
+          <context context-type="linenumber">96,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.top-up" datatype="html">
@@ -1911,7 +1911,7 @@
         <target state="translated">เติมเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">103,104</context>
+          <context context-type="linenumber">105,106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.top-up-method" datatype="html">
@@ -1919,7 +1919,7 @@
         <target state="translated">วิธีเติมเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">117,118</context>
+          <context context-type="linenumber">119,120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.instant" datatype="html">
@@ -1927,7 +1927,7 @@
         <target state="translated">ทันที</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">133,135</context>
+          <context context-type="linenumber">135,137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.credit-card-3ds" datatype="html">
@@ -1935,7 +1935,7 @@
         <target state="translated">บัตรเครดิต (3DS)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">148,150</context>
+          <context context-type="linenumber">150,152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.amount-thb" datatype="html">
@@ -1943,7 +1943,7 @@
         <target state="translated">จำนวนเงิน (THB)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">189,190</context>
+          <context context-type="linenumber">191,192</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.processing" datatype="html">
@@ -1951,7 +1951,7 @@
         <target state="translated">กำลังดำเนินการ...</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">206,207</context>
+          <context context-type="linenumber">208,209</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.top-up-now" datatype="html">
@@ -1959,7 +1959,7 @@
         <target state="translated">เติมเงินเลย</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">208,210</context>
+          <context context-type="linenumber">210,212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.7-day-transfer-activity" datatype="html">
@@ -1967,7 +1967,7 @@
         <target state="translated">การโอนเงิน 7 วันล่าสุด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">227,230</context>
+          <context context-type="linenumber">229,232</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.daily-incoming-and-outgoing-transfers-thb" datatype="html">
@@ -1975,7 +1975,7 @@
         <target state="translated">ยอดโอนเข้าและออกรายวัน (THB)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">233,236</context>
+          <context context-type="linenumber">235,238</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.in" datatype="html">
@@ -1983,7 +1983,7 @@
         <target state="translated">เข้า:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">239,240</context>
+          <context context-type="linenumber">241,242</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.out" datatype="html">
@@ -1991,7 +1991,7 @@
         <target state="translated">ออก:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">246,247</context>
+          <context context-type="linenumber">248,249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.recent-transactions" datatype="html">
@@ -1999,7 +1999,7 @@
         <target state="translated">รายการล่าสุด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">281,284</context>
+          <context context-type="linenumber">283,286</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.view-all" datatype="html">
@@ -2007,7 +2007,7 @@
         <target state="translated">ดูทั้งหมด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">288,290</context>
+          <context context-type="linenumber">290,292</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.no-transactions-yet-top-up-your" datatype="html">
@@ -2015,7 +2015,7 @@
         <target state="translated">ยังไม่มีรายการ เติมเงินเพื่อเริ่มใช้งาน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">302,305</context>
+          <context context-type="linenumber">301,304</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.from-counterparty" datatype="html">
@@ -2023,7 +2023,7 @@
         <target state="translated">จาก <x id="INTERPOLATION" equiv-text="{{ tx.counterpartyEmail }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">328,329</context>
+          <context context-type="linenumber">327,328</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.to-counterparty" datatype="html">
@@ -2031,7 +2031,7 @@
         <target state="translated">ถึง <x id="INTERPOLATION" equiv-text="{{ tx.counterpartyEmail }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">332,333</context>
+          <context context-type="linenumber">331,332</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.bal" datatype="html">
@@ -2039,7 +2039,7 @@
         <target state="translated">คงเหลือ: <x id="INTERPOLATION" equiv-text="{{ tx.balanceAfter | thbCurrency: &apos;none&apos; }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">351,352</context>
+          <context context-type="linenumber">350,351</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tx.type.topup" datatype="html">
@@ -2047,15 +2047,15 @@
         <target state="translated">เติมเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">476</context>
+          <context context-type="linenumber">475</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">379</context>
+          <context context-type="linenumber">376</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">552</context>
+          <context context-type="linenumber">549</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tx.type.received" datatype="html">
@@ -2063,15 +2063,15 @@
         <target state="translated">รับเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">478</context>
+          <context context-type="linenumber">477</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">380</context>
+          <context context-type="linenumber">377</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">554</context>
+          <context context-type="linenumber">551</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tx.type.sent" datatype="html">
@@ -2079,15 +2079,15 @@
         <target state="translated">โอนออก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">480</context>
+          <context context-type="linenumber">479</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">381</context>
+          <context context-type="linenumber">378</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">556</context>
+          <context context-type="linenumber">553</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tx.type.refund" datatype="html">
@@ -2095,15 +2095,15 @@
         <target state="translated">คืนเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">482</context>
+          <context context-type="linenumber">481</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">382</context>
+          <context context-type="linenumber">379</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">558</context>
+          <context context-type="linenumber">555</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tx.type.reversed" datatype="html">
@@ -2111,15 +2111,15 @@
         <target state="translated">ยกเลิกรายการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/dashboard.component.ts</context>
-          <context context-type="linenumber">484</context>
+          <context context-type="linenumber">483</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">383</context>
+          <context context-type="linenumber">380</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">560</context>
+          <context context-type="linenumber">557</context>
         </context-group>
       </trans-unit>
       <trans-unit id="favorites.favorites" datatype="html">
@@ -2127,7 +2127,7 @@
         <target state="translated">★ รายการโปรด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/favorites/favorites.component.ts</context>
-          <context context-type="linenumber">24,26</context>
+          <context context-type="linenumber">25,27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="favorites.add-one-from-any-transfer-receipt" datatype="html">
@@ -2135,7 +2135,7 @@
         <target state="translated">เพิ่มได้จากใบเสร็จการโอนทุกรายการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/favorites/favorites.component.ts</context>
-          <context context-type="linenumber">27,31</context>
+          <context context-type="linenumber">28,33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="favorites.no-favorites-yet-after-a-transfer" datatype="html">
@@ -2143,7 +2143,7 @@
         <target state="translated">ยังไม่มีรายการโปรด หลังโอนเงินแล้ว แตะ “☆ เพิ่มในรายการโปรด” ที่ใบเสร็จ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/favorites/favorites.component.ts</context>
-          <context context-type="linenumber">37,40</context>
+          <context context-type="linenumber">40,43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.mock-3ds-email-received" datatype="html">
@@ -2223,7 +2223,7 @@
         <target state="translated">เปิดกล่องข้อความ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/ui/card-3ds-step.component.ts</context>
-          <context context-type="linenumber">79,83</context>
+          <context context-type="linenumber">79,81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.verifying" datatype="html">
@@ -2247,7 +2247,7 @@
         <target state="translated">จำลองการปฏิเสธบัตร</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/ui/card-3ds-step.component.ts</context>
-          <context context-type="linenumber">124,127</context>
+          <context context-type="linenumber">124,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.cancel-start-over" datatype="html">
@@ -2279,7 +2279,7 @@
         <target state="translated">ลองบัตรใบอื่น</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/ui/card-topup-result.component.ts</context>
-          <context context-type="linenumber">67,70</context>
+          <context context-type="linenumber">67,69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="card-topup.saved-cards" datatype="html">
@@ -2303,7 +2303,7 @@
         <target state="translated">+ บัตรใบใหม่</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/ui/saved-cards.component.ts</context>
-          <context context-type="linenumber">54,56</context>
+          <context context-type="linenumber">54,55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.load-failed" datatype="html">
@@ -2319,7 +2319,7 @@
         <target state="translated">ประวัติธุรกรรม</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">33,35</context>
+          <context context-type="linenumber">34,36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.filter-by-type-or-date-range" datatype="html">
@@ -2327,7 +2327,7 @@
         <target state="translated">กรองตามประเภทหรือช่วงวันที่จากบัญชีแยกประเภททั้งหมด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">36,40</context>
+          <context context-type="linenumber">37,41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.filter-by-type" datatype="html">
@@ -2335,7 +2335,7 @@
         <target state="translated">กรองตามประเภท</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">45,46</context>
+          <context context-type="linenumber">46,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.quick-period" datatype="html">
@@ -2343,7 +2343,7 @@
         <target state="translated">ช่วงเวลาด่วน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">67,68</context>
+          <context context-type="linenumber">68,69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.period" datatype="html">
@@ -2351,7 +2351,7 @@
         <target state="translated">ช่วงเวลา:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">71,73</context>
+          <context context-type="linenumber">72,74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.from-date-time" datatype="html">
@@ -2359,7 +2359,7 @@
         <target state="translated">ตั้งแต่วันที่และเวลา</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">96,97</context>
+          <context context-type="linenumber">97,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.pick-start-date-time" datatype="html">
@@ -2367,7 +2367,7 @@
         <target state="translated">เลือกวันที่และเวลาเริ่มต้น</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">103,104</context>
+          <context context-type="linenumber">104,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.to-date-time" datatype="html">
@@ -2375,7 +2375,7 @@
         <target state="translated">ถึงวันที่และเวลา</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">114,115</context>
+          <context context-type="linenumber">115,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.pick-end-date-time" datatype="html">
@@ -2383,7 +2383,7 @@
         <target state="translated">เลือกวันที่และเวลาสิ้นสุด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">121,122</context>
+          <context context-type="linenumber">122,123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.apply" datatype="html">
@@ -2391,7 +2391,7 @@
         <target state="translated">ใช้ตัวกรอง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">133,134</context>
+          <context context-type="linenumber">134,135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.reset" datatype="html">
@@ -2399,7 +2399,7 @@
         <target state="translated">ล้างค่า</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">141,142</context>
+          <context context-type="linenumber">142,143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.export-csv-of-the-filtered-transactions" datatype="html">
@@ -2407,7 +2407,7 @@
         <target state="translated">ส่งออก CSV ของธุรกรรมที่กรองแล้ว</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">147,148</context>
+          <context context-type="linenumber">148,149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.exporting" datatype="html">
@@ -2415,7 +2415,7 @@
         <target state="translated">กำลังส่งออก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">152,153</context>
+          <context context-type="linenumber">153,154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.export-csv" datatype="html">
@@ -2423,7 +2423,7 @@
         <target state="translated">ส่งออก CSV</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">154,156</context>
+          <context context-type="linenumber">155,157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.monthly-statement-pdf" datatype="html">
@@ -2431,7 +2431,7 @@
         <target state="translated">Statement รายเดือน (PDF):</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">168,170</context>
+          <context context-type="linenumber">169,171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.download-statement-pdf-for-the-selected" datatype="html">
@@ -2439,7 +2439,7 @@
         <target state="translated">ดาวน์โหลด Statement PDF ของเดือนที่เลือก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">182,183</context>
+          <context context-type="linenumber">183,184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.generating-pdf" datatype="html">
@@ -2447,7 +2447,7 @@
         <target state="translated">กำลังสร้าง PDF…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">187,188</context>
+          <context context-type="linenumber">188,189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.download-statement-pdf" datatype="html">
@@ -2455,7 +2455,7 @@
         <target state="translated">ดาวน์โหลด Statement PDF</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">190,193</context>
+          <context context-type="linenumber">191,194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.no-transactions-match-your-filters" datatype="html">
@@ -2463,7 +2463,7 @@
         <target state="translated">ไม่พบธุรกรรมที่ตรงกับตัวกรอง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">213,216</context>
+          <context context-type="linenumber">210,213</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.date" datatype="html">
@@ -2471,7 +2471,7 @@
         <target state="translated">วันที่</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">221,222</context>
+          <context context-type="linenumber">218,219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.type" datatype="html">
@@ -2479,7 +2479,7 @@
         <target state="translated">ประเภท</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">222,223</context>
+          <context context-type="linenumber">219,220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.counterparty-note" datatype="html">
@@ -2487,7 +2487,7 @@
         <target state="translated">คู่รายการ / บันทึก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">224,225</context>
+          <context context-type="linenumber">221,222</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.amount-thb" datatype="html">
@@ -2495,7 +2495,7 @@
         <target state="translated">จำนวนเงิน (THB)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">227,228</context>
+          <context context-type="linenumber">224,225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.balance-after" datatype="html">
@@ -2503,7 +2503,7 @@
         <target state="translated">ยอดคงเหลือ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">230,231</context>
+          <context context-type="linenumber">227,228</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.view-receipt" datatype="html">
@@ -2511,11 +2511,11 @@
         <target state="translated">ดูใบเสร็จ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">265,267</context>
+          <context context-type="linenumber">262,264</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">319,321</context>
+          <context context-type="linenumber">316,318</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.bal" datatype="html">
@@ -2523,7 +2523,7 @@
         <target state="translated">คงเหลือ: <x id="INTERPOLATION" equiv-text="{{ tx.balanceAfter | thbCurrency: &apos;none&apos; }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">325,326</context>
+          <context context-type="linenumber">322,323</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.showing-count" datatype="html">
@@ -2537,7 +2537,7 @@
               }" xid="8136068767999087228"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">340,344</context>
+          <context context-type="linenumber">337,341</context>
         </context-group>
       </trans-unit>
       <trans-unit id="275122132113901028" datatype="html">
@@ -2545,7 +2545,7 @@
         <target state="translated">{VAR_PLURAL, plural, =1 {1 รายการ} other {<x id="INTERPOLATION"/> รายการ}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">340,342</context>
+          <context context-type="linenumber">337,339</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.end-of-history" datatype="html">
@@ -2553,7 +2553,7 @@
         <target state="translated"> (สิ้นสุดประวัติ)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">346,348</context>
+          <context context-type="linenumber">343,345</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.loading" datatype="html">
@@ -2561,7 +2561,7 @@
         <target state="translated">กำลังโหลด…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">357,358</context>
+          <context context-type="linenumber">354,355</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.load-more" datatype="html">
@@ -2569,7 +2569,7 @@
         <target state="translated">โหลดเพิ่ม</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">359,361</context>
+          <context context-type="linenumber">356,358</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.option.all" datatype="html">
@@ -2577,7 +2577,7 @@
         <target state="translated">ทั้งหมด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">378</context>
+          <context context-type="linenumber">375</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.period.all-time" datatype="html">
@@ -2585,7 +2585,7 @@
         <target state="translated">ทั้งหมด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">387</context>
+          <context context-type="linenumber">384</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.period.today" datatype="html">
@@ -2593,7 +2593,7 @@
         <target state="translated">วันนี้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">388</context>
+          <context context-type="linenumber">385</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.period.7d" datatype="html">
@@ -2601,7 +2601,7 @@
         <target state="translated">7 วันล่าสุด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">389</context>
+          <context context-type="linenumber">386</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.period.30d" datatype="html">
@@ -2609,7 +2609,7 @@
         <target state="translated">30 วันล่าสุด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">390</context>
+          <context context-type="linenumber">387</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.period.month" datatype="html">
@@ -2617,7 +2617,7 @@
         <target state="translated">เดือนนี้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">391</context>
+          <context context-type="linenumber">388</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.wallet-top-up" datatype="html">
@@ -2625,7 +2625,7 @@
         <target state="translated">เติมเงินเข้ากระเป๋า</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/history/history.component.ts</context>
-          <context context-type="linenumber">403</context>
+          <context context-type="linenumber">400</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mailbox.mock-mailbox" datatype="html">
@@ -2633,7 +2633,7 @@
         <target state="translated">กล่องข้อความจำลอง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/mailbox/mailbox.component.ts</context>
-          <context context-type="linenumber">17,19</context>
+          <context context-type="linenumber">18,20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mailbox.emails-the-app-would-send-you" datatype="html">
@@ -2641,7 +2641,7 @@
         <target state="translated">อีเมลที่แอปจะส่งถึงคุณ ในโปรเจกต์ตัวอย่างนี้ไม่มีการส่งอีเมลจริง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/mailbox/mailbox.component.ts</context>
-          <context context-type="linenumber">20,23</context>
+          <context context-type="linenumber">21,24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mailbox.refresh" datatype="html">
@@ -2649,7 +2649,7 @@
         <target state="translated">รีเฟรช</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/mailbox/mailbox.component.ts</context>
-          <context context-type="linenumber">29,31</context>
+          <context context-type="linenumber">30,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mailbox.loading" datatype="html">
@@ -2657,7 +2657,7 @@
         <target state="translated">กำลังโหลด…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/mailbox/mailbox.component.ts</context>
-          <context context-type="linenumber">34,35</context>
+          <context context-type="linenumber">36,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="mailbox.no-emails-yet-start-a-transfer" datatype="html">
@@ -2665,7 +2665,7 @@
         <target state="translated">ยังไม่มีอีเมล เริ่มโอนเงินเพื่อรับรหัส</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/mailbox/mailbox.component.ts</context>
-          <context context-type="linenumber">37,40</context>
+          <context context-type="linenumber">40,43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.from" datatype="html">
@@ -2677,7 +2677,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">112,113</context>
+          <context context-type="linenumber">113,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.png.to" datatype="html">
@@ -2705,7 +2705,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">116,117</context>
+          <context context-type="linenumber">117,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.reference" datatype="html">
@@ -2717,7 +2717,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">122,123</context>
+          <context context-type="linenumber">123,124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.fee" datatype="html">
@@ -2729,7 +2729,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">127</context>
+          <context context-type="linenumber">128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.note" datatype="html">
@@ -2741,7 +2741,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">131,132</context>
+          <context context-type="linenumber">132,133</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.balanceAfter" datatype="html">
@@ -2753,7 +2753,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">137,138</context>
+          <context context-type="linenumber">138,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.transfer-receipt" datatype="html">
@@ -2765,7 +2765,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">68,70</context>
+          <context context-type="linenumber">69,71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.reversed" datatype="html">
@@ -2777,7 +2777,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">86,87</context>
+          <context context-type="linenumber">87,88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.success" datatype="html">
@@ -2789,7 +2789,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">88,89</context>
+          <context context-type="linenumber">89,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.png.disclaimer" datatype="html">
@@ -2805,7 +2805,7 @@
         <target state="translated">ย้อนกลับ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">46,48</context>
+          <context context-type="linenumber">47,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.digital-wallet" datatype="html">
@@ -2813,7 +2813,7 @@
         <target state="translated">Digital Wallet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">66,67</context>
+          <context context-type="linenumber">67,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.saving" datatype="html">
@@ -2821,7 +2821,7 @@
         <target state="translated">กำลังบันทึก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">154,155</context>
+          <context context-type="linenumber">155,156</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.save-as-image" datatype="html">
@@ -2829,7 +2829,7 @@
         <target state="translated">บันทึกเป็นรูปภาพ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">156,158</context>
+          <context context-type="linenumber">157,159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.save-as" datatype="html">
@@ -2837,7 +2837,7 @@
         <target state="translated">บันทึกเป็น…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">167,168</context>
+          <context context-type="linenumber">168,169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.share-receipt" datatype="html">
@@ -2845,7 +2845,7 @@
         <target state="translated">แชร์ใบเสร็จ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">176,178</context>
+          <context context-type="linenumber">177,179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.in-favorites" datatype="html">
@@ -2853,7 +2853,7 @@
         <target state="translated">★ อยู่ในรายการโปรด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">185,187</context>
+          <context context-type="linenumber">186,188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.add-to-favorites" datatype="html">
@@ -2861,7 +2861,7 @@
         <target state="translated">☆ เพิ่มในรายการโปรด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">194,195</context>
+          <context context-type="linenumber">195,196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.add-to-favorites-2" datatype="html">
@@ -2869,7 +2869,7 @@
         <target state="translated">เพิ่มในรายการโปรด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">208,209</context>
+          <context context-type="linenumber">209,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.nickname" datatype="html">
@@ -2877,7 +2877,7 @@
         <target state="translated">ชื่อเรียก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">212,214</context>
+          <context context-type="linenumber">213,215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.save" datatype="html">
@@ -2885,7 +2885,7 @@
         <target state="translated">บันทึก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">228,229</context>
+          <context context-type="linenumber">229,230</context>
         </context-group>
       </trans-unit>
       <trans-unit id="receipt.loading-receipt" datatype="html">
@@ -2893,7 +2893,7 @@
         <target state="translated">กำลังโหลดใบเสร็จ…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/receipt/receipt.component.ts</context>
-          <context context-type="linenumber">233,238</context>
+          <context context-type="linenumber">235,236</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.scheduled-transfers" datatype="html">
@@ -2901,7 +2901,7 @@
         <target state="translated">การโอนตามกำหนดเวลา</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">38,41</context>
+          <context context-type="linenumber">45,48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.one-time-or-recurring-run-automatically" datatype="html">
@@ -2909,7 +2909,7 @@
         <target state="translated">ครั้งเดียวหรือทำซ้ำ ระบบทำรายการให้อัตโนมัติ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">44,48</context>
+          <context context-type="linenumber">51,55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.close" datatype="html">
@@ -2917,7 +2917,7 @@
         <target state="translated">ปิด</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">53,55</context>
+          <context context-type="linenumber">60,62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.new-schedule" datatype="html">
@@ -2925,7 +2925,7 @@
         <target state="translated">สร้างกำหนดการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">55,58</context>
+          <context context-type="linenumber">62,65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.new-scheduled-transfer" datatype="html">
@@ -2933,7 +2933,7 @@
         <target state="translated">การโอนตามกำหนดเวลาใหม่</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">65,66</context>
+          <context context-type="linenumber">72,73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.amount-thb" datatype="html">
@@ -2941,7 +2941,7 @@
         <target state="translated">จำนวนเงิน (THB)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">81,84</context>
+          <context context-type="linenumber">88,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.repeat" datatype="html">
@@ -2949,7 +2949,7 @@
         <target state="translated">ทำซ้ำ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">98,100</context>
+          <context context-type="linenumber">105,107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.first-run-your-local-time" datatype="html">
@@ -2957,7 +2957,7 @@
         <target state="translated">ครั้งแรก (เวลาท้องถิ่นของคุณ)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">115,118</context>
+          <context context-type="linenumber">122,125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.note-optional" datatype="html">
@@ -2965,7 +2965,7 @@
         <target state="translated">บันทึกช่วยจำ (ไม่บังคับ)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">129,132</context>
+          <context context-type="linenumber">136,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.authentication-code-required-for-this-amount" datatype="html">
@@ -2973,7 +2973,7 @@
         <target state="translated">รหัสยืนยันตัวตน (จำเป็นสำหรับยอดนี้)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">147,151</context>
+          <context context-type="linenumber">154,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.saving" datatype="html">
@@ -2981,7 +2981,7 @@
         <target state="translated">กำลังบันทึก…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">167,169</context>
+          <context context-type="linenumber">174,176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.create-schedule" datatype="html">
@@ -2989,7 +2989,7 @@
         <target state="translated">สร้างกำหนดการ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">170,173</context>
+          <context context-type="linenumber">177,180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.loading-schedules" datatype="html">
@@ -2997,7 +2997,7 @@
         <target state="translated">กำลังโหลดกำหนดการ…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">180,182</context>
+          <context context-type="linenumber">188,190</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.no-scheduled-transfers-yet" datatype="html">
@@ -3005,7 +3005,7 @@
         <target state="translated">ยังไม่มีการโอนตามกำหนดเวลา</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">187,190</context>
+          <context context-type="linenumber">196,199</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.pause" datatype="html">
@@ -3013,7 +3013,7 @@
         <target state="translated">หยุดชั่วคราว</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">230,231</context>
+          <context context-type="linenumber">243,244</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.resume" datatype="html">
@@ -3021,7 +3021,7 @@
         <target state="translated">ทำต่อ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">240,241</context>
+          <context context-type="linenumber">253,254</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scheduled-transfers.cancel" datatype="html">
@@ -3029,7 +3029,7 @@
         <target state="translated">ยกเลิก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/scheduled-transfers.component.ts</context>
-          <context context-type="linenumber">250,251</context>
+          <context context-type="linenumber">263,264</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.title" datatype="html">
@@ -3037,7 +3037,7 @@
         <target state="translated">โอนเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">69,70</context>
+          <context context-type="linenumber">71,72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.send-thb-to-a-bank-account" datatype="html">
@@ -3045,7 +3045,7 @@
         <target state="translated">โอนเงินบาทเข้าบัญชีธนาคาร ตรวจสอบรายละเอียดผู้รับก่อนยืนยัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">71,75</context>
+          <context context-type="linenumber">73,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.available-balance" datatype="html">
@@ -3053,7 +3053,7 @@
         <target state="translated">ยอดเงินที่ใช้ได้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">84,86</context>
+          <context context-type="linenumber">88,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.saved-recipients" datatype="html">
@@ -3061,7 +3061,7 @@
         <target state="translated">ผู้รับที่บันทึกไว้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">127,129</context>
+          <context context-type="linenumber">131,133</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.amount-thb" datatype="html">
@@ -3069,7 +3069,7 @@
         <target state="translated">จำนวนเงิน (THB)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">170,171</context>
+          <context context-type="linenumber">182,183</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.enter-an-amount-greater-than-0" datatype="html">
@@ -3077,7 +3077,7 @@
         <target state="translated">กรุณากรอกจำนวนเงินมากกว่า 0.00</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">186,188</context>
+          <context context-type="linenumber">198,200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.note-optional" datatype="html">
@@ -3085,7 +3085,7 @@
         <target state="translated">บันทึกช่วยจำ (ไม่บังคับ)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">197,198</context>
+          <context context-type="linenumber">209,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.lunch-split-rent-etc" datatype="html">
@@ -3093,7 +3093,7 @@
         <target state="translated">หารค่าข้าว ค่าเช่า ฯลฯ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">204,205</context>
+          <context context-type="linenumber">216,217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.checking" datatype="html">
@@ -3101,7 +3101,7 @@
         <target state="translated">กำลังตรวจสอบผู้รับ…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">216,217</context>
+          <context context-type="linenumber">228,229</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.review" datatype="html">
@@ -3109,7 +3109,7 @@
         <target state="translated">ตรวจสอบการโอน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/transfer.component.ts</context>
-          <context context-type="linenumber">218,219</context>
+          <context context-type="linenumber">230,231</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.mock-email-received" datatype="html">
@@ -3141,7 +3141,7 @@
         <target state="translated">กรอกรหัสให้</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/ui/otp-email-banner.component.ts</context>
-          <context context-type="linenumber">51,53</context>
+          <context context-type="linenumber">51,52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.back" datatype="html">
@@ -3205,7 +3205,7 @@
         <target state="translated">ค่าธรรมเนียม</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/ui/transfer-confirm.component.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">162,163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.note" datatype="html">
@@ -3245,7 +3245,7 @@
         <target state="translated">กำลังส่ง OTP…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/ui/transfer-confirm.component.ts</context>
-          <context context-type="linenumber">206,208</context>
+          <context context-type="linenumber">206,207</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.confirm" datatype="html">
@@ -3277,7 +3277,7 @@
         <target state="translated">กรอกรหัส 6 หลักจากแอปยืนยันตัวตน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/ui/transfer-otp-modal.component.ts</context>
-          <context context-type="linenumber">45,48</context>
+          <context context-type="linenumber">45,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.close-verification-modal" datatype="html">
@@ -3333,7 +3333,7 @@
         <target state="translated">ส่งรหัสอีกครั้ง</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/ui/transfer-otp-modal.component.ts</context>
-          <context context-type="linenumber">117,119</context>
+          <context context-type="linenumber">117,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.open-mailbox" datatype="html">
@@ -3357,7 +3357,7 @@
         <target state="translated">ตรวจสอบสถานะการโอน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transfer/ui/transfer-otp-modal.component.ts</context>
-          <context context-type="linenumber">164,166</context>
+          <context context-type="linenumber">164,165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.confirm-send" datatype="html">
@@ -3425,11 +3425,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">314,316</context>
+          <context context-type="linenumber">314,315</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">427,429</context>
+          <context context-type="linenumber">427,428</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.dashboard" datatype="html">
@@ -3437,11 +3437,11 @@
         <target state="translated">หน้าหลัก</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">125,128</context>
+          <context context-type="linenumber">125,126</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">338,341</context>
+          <context context-type="linenumber">338,340</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.transfer" datatype="html">
@@ -3449,11 +3449,11 @@
         <target state="translated">โอนเงิน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">143,145</context>
+          <context context-type="linenumber">143,144</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">383,386</context>
+          <context context-type="linenumber">383,385</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.history" datatype="html">
@@ -3465,7 +3465,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">360,363</context>
+          <context context-type="linenumber">360,361</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app-shell.mock-mailbox" datatype="html">
@@ -3521,7 +3521,7 @@
         <target state="translated">กล่องข้อความ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/app-shell.component.ts</context>
-          <context context-type="linenumber">405,408</context>
+          <context context-type="linenumber">405,406</context>
         </context-group>
       </trans-unit>
       <trans-unit id="notification-bell.notifications" datatype="html">
@@ -3549,7 +3549,7 @@
         <target state="translated">ยังไม่มีการแจ้งเตือน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/notifications/notification-bell.component.ts</context>
-          <context context-type="linenumber">79,82</context>
+          <context context-type="linenumber">79,81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="notification-bell.unread" datatype="html">
@@ -3657,7 +3657,7 @@
         <target state="translated">ไม่พบธนาคารที่ตรงกัน</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/recipient/recipient-fields.component.ts</context>
-          <context context-type="linenumber">194,196</context>
+          <context context-type="linenumber">196,198</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipient-fields.select-bank" datatype="html">
@@ -3665,7 +3665,7 @@
         <target state="translated">เลือกธนาคาร</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/recipient/recipient-fields.component.ts</context>
-          <context context-type="linenumber">270</context>
+          <context context-type="linenumber">272</context>
         </context-group>
       </trans-unit>
       <trans-unit id="recipient-fields.bank-change" datatype="html">
@@ -3673,7 +3673,15 @@
         <target state="translated">ธนาคาร: <x id="bankName" equiv-text="bank.nameEn"/> (เปลี่ยน)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/recipient/recipient-fields.component.ts</context>
-          <context context-type="linenumber">275</context>
+          <context context-type="linenumber">277</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skeleton.loading" datatype="html">
+        <source>Loading…</source>
+        <target state="translated">กำลังโหลด…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/skeleton.component.ts</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
     </body>

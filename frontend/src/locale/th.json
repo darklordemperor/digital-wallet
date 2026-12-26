@@ -35,6 +35,7 @@
   "nav.history": "ประวัติ",
   "nav.signOut": "ออกจากระบบ",
   "nav.mailbox": "กล่องข้อความ",
+  "skeleton.loading": "กำลังโหลด…",
   "idle.are-you-still-there": "ยังใช้งานอยู่ไหม?",
   "idle.signed-out-in": "เพื่อความปลอดภัย ระบบจะออกจากระบบใน {INTERPOLATION} วินาที",
   "idle.sign-out-now": "ออกจากระบบเลย",

@@ -181,6 +181,8 @@ import {
                     alt=""
                     width="24"
                     height="24"
+                    loading="lazy"
+                    decoding="async"
                     class="h-6 w-6 shrink-0"
                   />
                   <span class="w-14 shrink-0">{{ bank.shortName }}</span>

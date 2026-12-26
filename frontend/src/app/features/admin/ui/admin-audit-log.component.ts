@@ -3,11 +3,12 @@ import { ChangeDetectionStrategy, Component, input, model, output } from '@angul
 import { FormsModule } from '@angular/forms';
 import { AuditLogEntity } from '../../../domain/entities/admin/admin.entity';
 import { AdminPagerComponent } from './admin-pager.component';
+import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 /** Audit trail with action filter; completed transfers can be reversed from here. */
 @Component({
   selector: 'app-admin-audit-log',
-  imports: [FormsModule, DatePipe, JsonPipe, AdminPagerComponent],
+  imports: [FormsModule, DatePipe, JsonPipe, AdminPagerComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -40,9 +41,9 @@ import { AdminPagerComponent } from './admin-pager.component';
         </select>
       </div>
       @if (loading()) {
-        <p class="p-6 text-sm text-slate-500" i18n="@@admin.loading-audit-log">
-          Loading audit log…
-        </p>
+        <app-skeleton variant="list" [rows]="4" [padded]="true">
+          <ng-container i18n="@@admin.loading-audit-log">Loading audit log…</ng-container>
+        </app-skeleton>
       } @else if (logs().length === 0) {
         <p class="p-6 text-sm text-slate-500" i18n="@@admin.no-audit-entries">No audit entries.</p>
       } @else {

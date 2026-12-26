@@ -2,11 +2,12 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { WebhookDeliveryEntity } from '../../../domain/entities/admin/admin.entity';
 import { AdminPagerComponent } from './admin-pager.component';
+import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 /** Payment gateway webhook delivery log with replay. */
 @Component({
   selector: 'app-admin-webhooks',
-  imports: [DatePipe, AdminPagerComponent],
+  imports: [DatePipe, AdminPagerComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -39,9 +40,11 @@ import { AdminPagerComponent } from './admin-pager.component';
       </div>
 
       @if (loading()) {
-        <p class="p-6 text-sm text-slate-500" i18n="@@admin.loading-webhook-deliveries">
-          Loading webhook deliveries…
-        </p>
+        <app-skeleton variant="table" [rows]="4" [columns]="5">
+          <ng-container i18n="@@admin.loading-webhook-deliveries">
+            Loading webhook deliveries…
+          </ng-container>
+        </app-skeleton>
       } @else if (webhooks().length === 0) {
         <p class="p-6 text-sm text-slate-500" i18n="@@admin.no-webhook-deliveries-recorded-yet">
           No webhook deliveries recorded yet.

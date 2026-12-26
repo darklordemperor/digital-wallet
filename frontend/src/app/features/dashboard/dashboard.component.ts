@@ -22,6 +22,7 @@ import { isOutcomeUnknown, problemOf } from '../../core/errors/http-error';
 import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
 import { formatThb } from '../../shared/money/thb-format';
 import { WalletFacade } from '../../core/state/wallet';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -33,6 +34,7 @@ import { WalletFacade } from '../../core/state/wallet';
     DatePipe,
     FavoritesComponent,
     CardTopupComponent,
+    SkeletonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -67,7 +69,7 @@ import { WalletFacade } from '../../core/state/wallet';
               Available Balance
             </p>
             @if (loadingWallet()) {
-              <div class="h-10 w-48 bg-white/20 rounded-lg animate-pulse mt-3"></div>
+              <app-skeleton variant="balance" />
             } @else if (walletError() && !wallet()) {
               <p class="mt-2 text-sm text-sky-100" role="alert">{{ walletError() }}</p>
             } @else if (wallet(); as w) {
@@ -290,10 +292,7 @@ import { WalletFacade } from '../../core/state/wallet';
         </div>
 
         @if (loadingTransactions()) {
-          <div class="p-6 space-y-3">
-            <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
-            <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
-          </div>
+          <app-skeleton variant="list" [rows]="3" [padded]="true" />
         } @else if (recentTransactions().length === 0) {
           <div
             class="p-8 text-center text-sm text-slate-500"

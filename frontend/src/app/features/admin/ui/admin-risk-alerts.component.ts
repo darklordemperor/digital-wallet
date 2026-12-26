@@ -3,11 +3,12 @@ import { ChangeDetectionStrategy, Component, input, model, output } from '@angul
 import { FormsModule } from '@angular/forms';
 import { RiskAlertEntity } from '../../../domain/entities/admin/admin.entity';
 import { AdminPagerComponent } from './admin-pager.component';
+import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 /** Risk & fraud alert queue: freeze the wallet or dismiss the alert. */
 @Component({
   selector: 'app-admin-risk-alerts',
-  imports: [FormsModule, DatePipe, AdminPagerComponent],
+  imports: [FormsModule, DatePipe, AdminPagerComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -56,9 +57,9 @@ import { AdminPagerComponent } from './admin-pager.component';
       </div>
 
       @if (loading()) {
-        <p class="p-6 text-sm text-slate-500" i18n="@@admin.loading-risk-alerts">
-          Loading risk alerts…
-        </p>
+        <app-skeleton variant="list" [rows]="3" [padded]="true">
+          <ng-container i18n="@@admin.loading-risk-alerts">Loading risk alerts…</ng-container>
+        </app-skeleton>
       } @else if (alerts().length === 0) {
         <p class="p-6 text-sm text-slate-500" i18n="@@admin.no-risk-alerts-match-this-filter">
           No risk alerts match this filter.

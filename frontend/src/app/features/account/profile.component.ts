@@ -11,10 +11,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { AccountFacade } from './data-access/account.facade';
 import { ToastService } from '../../core/errors/toast.service';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
@@ -43,129 +44,136 @@ import { ToastService } from '../../core/errors/toast.service';
         </div>
       }
 
-      <div class="flex flex-wrap items-center gap-4">
-        @if (avatarUrl(); as src) {
-          <img
-            [src]="src"
-            alt="Profile picture"
-            class="h-18 w-18 rounded-full object-cover border-2 border-slate-200 shadow-xs shrink-0"
-          />
-        } @else {
-          <div
-            class="h-18 w-18 rounded-full bg-wallet-hero text-white font-bold text-xl flex items-center justify-center shadow-xs shrink-0"
-            aria-hidden="true"
-          >
-            {{ initials() }}
-          </div>
-        }
-
-        <div class="space-y-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <label
-              class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <span>
-                @if (avatarUrl()) {
-                  <ng-container i18n="@@profile.change-photo">Change photo</ng-container>
-                } @else {
-                  <ng-container i18n="@@profile.upload-photo">Upload photo</ng-container>
-                }
-              </span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                (change)="onFileSelected($event)"
-                class="sr-only"
-              />
-            </label>
-            @if (avatarUrl()) {
-              <button
-                type="button"
-                (click)="removePhoto()"
-                class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                i18n="@@profile.remove"
-              >
-                Remove
-              </button>
-            }
-          </div>
-          <p class="text-xs text-slate-500" i18n="@@profile.png-jpeg-or-webp-automatically-resized">
-            PNG, JPEG, or WebP. Automatically resized to 256×256.
-          </p>
-        </div>
-      </div>
-
-      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4" novalidate>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label
-              for="profile-first-name"
-              class="block text-sm font-medium text-slate-700 mb-1"
-              i18n="@@profile.first-name"
-            >
-              First name
-            </label>
-            <input
-              id="profile-first-name"
-              type="text"
-              maxlength="80"
-              formControlName="firstName"
-              placeholder="e.g. Alice"
-              i18n-placeholder="@@profile.e-g-alice"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+      @if (loading()) {
+        <app-skeleton variant="form" [rows]="3" />
+      } @else {
+        <div class="flex flex-wrap items-center gap-4">
+          @if (avatarUrl(); as src) {
+            <img
+              [src]="src"
+              alt="Profile picture"
+              class="h-18 w-18 rounded-full object-cover border-2 border-slate-200 shadow-xs shrink-0"
             />
-          </div>
-          <div>
-            <label
-              for="profile-last-name"
-              class="block text-sm font-medium text-slate-700 mb-1"
-              i18n="@@profile.last-name"
-            >
-              Last name
-            </label>
-            <input
-              id="profile-last-name"
-              type="text"
-              maxlength="80"
-              formControlName="lastName"
-              placeholder="e.g. Somchai"
-              i18n-placeholder="@@profile.e-g-somchai"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label
-            for="profile-nickname"
-            class="block text-sm font-medium text-slate-700 mb-1"
-            i18n="@@profile.nickname-optional"
-          >
-            Nickname (optional)
-          </label>
-          <input
-            id="profile-nickname"
-            type="text"
-            maxlength="60"
-            formControlName="nickname"
-            placeholder="e.g. Ali"
-            i18n-placeholder="@@profile.e-g-ali"
-            class="w-full sm:max-w-xs rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        <button
-          type="submit"
-          [disabled]="saving() || loading()"
-          class="btn-wallet-primary rounded-xl px-5 py-2.5 text-sm font-semibold min-h-10 cursor-pointer disabled:opacity-50"
-        >
-          @if (saving()) {
-            <ng-container i18n="@@profile.saving">Saving…</ng-container>
           } @else {
-            <ng-container i18n="@@profile.save-profile">Save profile</ng-container>
+            <div
+              class="h-18 w-18 rounded-full bg-wallet-hero text-white font-bold text-xl flex items-center justify-center shadow-xs shrink-0"
+              aria-hidden="true"
+            >
+              {{ initials() }}
+            </div>
           }
-        </button>
-      </form>
+
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label
+                class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <span>
+                  @if (avatarUrl()) {
+                    <ng-container i18n="@@profile.change-photo">Change photo</ng-container>
+                  } @else {
+                    <ng-container i18n="@@profile.upload-photo">Upload photo</ng-container>
+                  }
+                </span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  (change)="onFileSelected($event)"
+                  class="sr-only"
+                />
+              </label>
+              @if (avatarUrl()) {
+                <button
+                  type="button"
+                  (click)="removePhoto()"
+                  class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                  i18n="@@profile.remove"
+                >
+                  Remove
+                </button>
+              }
+            </div>
+            <p
+              class="text-xs text-slate-500"
+              i18n="@@profile.png-jpeg-or-webp-automatically-resized"
+            >
+              PNG, JPEG, or WebP. Automatically resized to 256×256.
+            </p>
+          </div>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4" novalidate>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                for="profile-first-name"
+                class="block text-sm font-medium text-slate-700 mb-1"
+                i18n="@@profile.first-name"
+              >
+                First name
+              </label>
+              <input
+                id="profile-first-name"
+                type="text"
+                maxlength="80"
+                formControlName="firstName"
+                placeholder="e.g. Alice"
+                i18n-placeholder="@@profile.e-g-alice"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label
+                for="profile-last-name"
+                class="block text-sm font-medium text-slate-700 mb-1"
+                i18n="@@profile.last-name"
+              >
+                Last name
+              </label>
+              <input
+                id="profile-last-name"
+                type="text"
+                maxlength="80"
+                formControlName="lastName"
+                placeholder="e.g. Somchai"
+                i18n-placeholder="@@profile.e-g-somchai"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              for="profile-nickname"
+              class="block text-sm font-medium text-slate-700 mb-1"
+              i18n="@@profile.nickname-optional"
+            >
+              Nickname (optional)
+            </label>
+            <input
+              id="profile-nickname"
+              type="text"
+              maxlength="60"
+              formControlName="nickname"
+              placeholder="e.g. Ali"
+              i18n-placeholder="@@profile.e-g-ali"
+              class="w-full sm:max-w-xs rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="saving() || loading()"
+            class="btn-wallet-primary rounded-xl px-5 py-2.5 text-sm font-semibold min-h-10 cursor-pointer disabled:opacity-50"
+          >
+            @if (saving()) {
+              <ng-container i18n="@@profile.saving">Saving…</ng-container>
+            } @else {
+              <ng-container i18n="@@profile.save-profile">Save profile</ng-container>
+            }
+          </button>
+        </form>
+      }
     </section>
   `,
 })

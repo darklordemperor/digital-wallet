@@ -42,6 +42,7 @@ import { WalletFacade } from '../../core/state/wallet';
 import { OtpEmailBannerComponent } from './ui/otp-email-banner.component';
 import { TransferConfirmComponent } from './ui/transfer-confirm.component';
 import { TransferOtpModalComponent } from './ui/transfer-otp-modal.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import {
   OUTCOME_UNKNOWN_MESSAGE,
   isSavedRecipient,
@@ -61,6 +62,7 @@ import {
     TransferConfirmComponent,
     OtpEmailBannerComponent,
     TransferOtpModalComponent,
+    SkeletonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -73,7 +75,9 @@ import {
       </div>
 
       <!-- Compact Balance Strip -->
-      @if (wallet(); as w) {
+      @if (loadingWallet()) {
+        <app-skeleton variant="strip" />
+      } @else if (wallet(); as w) {
         <div
           class="bg-wallet-hero text-white rounded-2xl px-6 py-4 flex items-center justify-between shadow-sm"
         >
@@ -134,7 +138,15 @@ import {
                       (click)="useSaved(s)"
                       class="flex items-center gap-2 rounded-full border border-slate-300 bg-white pl-1 pr-3 py-1 text-sm hover:bg-slate-50 cursor-pointer"
                     >
-                      <img [src]="icon(s.type, s.bankCode)" alt="" class="h-6 w-6" />
+                      <img
+                        [src]="icon(s.type, s.bankCode)"
+                        alt=""
+                        width="24"
+                        height="24"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-6 w-6"
+                      />
                       <span class="font-medium text-slate-900">{{ s.nickname }}</span>
                       <span class="text-xs text-slate-500 font-money">{{ s.display }}</span>
                     </button>
@@ -263,6 +275,9 @@ export class TransferComponent implements OnInit {
 
   private readonly walletFacade = inject(WalletFacade);
   protected readonly wallet = this.walletFacade.wallet;
+  protected readonly loadingWallet = computed(
+    () => this.walletFacade.loading() && this.wallet() === null,
+  );
   protected readonly senderProfile = signal<UserProfileEntity | null>(null);
   protected readonly dailyLimit = signal<DailyLimitEntity | null>(null);
   protected readonly banks = signal<readonly BankEntity[]>([]);

@@ -18,10 +18,17 @@ import {
 import { RecipientFieldsComponent } from '../../shared/recipient/recipient-fields.component';
 import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
 import { defaultStartLocal, localInputToIso } from './domain/schedule-time';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 @Component({
   selector: 'app-scheduled-transfers',
-  imports: [ThbCurrencyPipe, ReactiveFormsModule, DatePipe, RecipientFieldsComponent],
+  imports: [
+    ThbCurrencyPipe,
+    ReactiveFormsModule,
+    DatePipe,
+    RecipientFieldsComponent,
+    SkeletonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -176,9 +183,11 @@ import { defaultStartLocal, localInputToIso } from './domain/schedule-time';
       }
 
       @if (loading()) {
-        <p class="p-6 text-sm text-slate-500" i18n="@@scheduled-transfers.loading-schedules">
-          Loading schedules…
-        </p>
+        <app-skeleton variant="list" [rows]="3" [padded]="true">
+          <ng-container i18n="@@scheduled-transfers.loading-schedules">
+            Loading schedules…
+          </ng-container>
+        </app-skeleton>
       } @else if (items().length === 0) {
         <p
           class="p-6 text-sm text-slate-500"
@@ -197,6 +206,10 @@ import { defaultStartLocal, localInputToIso } from './domain/schedule-time';
                   <img
                     [src]="icon(s.recipientType, s.recipientBankCode)"
                     alt=""
+                    width="16"
+                    height="16"
+                    loading="lazy"
+                    decoding="async"
                     class="inline h-4 w-4 align-text-bottom"
                   />
                   <span class="font-money">{{ s.recipientDisplay }}</span>

@@ -105,7 +105,15 @@ let nextId = 0;
             [class.bg-sky-50]="i === active()"
             class="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer"
           >
-            <img [src]="icon(item)" alt="" class="h-6 w-6" />
+            <img
+              [src]="icon(item)"
+              alt=""
+              width="24"
+              height="24"
+              loading="lazy"
+              decoding="async"
+              class="h-6 w-6"
+            />
             <span class="font-medium text-slate-900">{{ item.nickname }}</span>
             <span class="text-xs text-slate-500 font-money">{{ item.display }}</span>
           </li>

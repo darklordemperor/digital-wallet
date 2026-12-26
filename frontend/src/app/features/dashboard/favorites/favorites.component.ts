@@ -4,11 +4,12 @@ import { FavoriteTransferEntity } from '../../../domain/entities/transfer/transf
 import { recipientIcon } from '../../../shared/recipient/recipient-icon';
 import { FavoritesFacade } from '../data-access/favorites.facade';
 import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
+import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 /** Dashboard row of favorite transfers; each opens the Transfer page pre-filled. */
 @Component({
   selector: 'app-favorites',
-  imports: [ThbCurrencyPipe, RouterLink],
+  imports: [ThbCurrencyPipe, RouterLink, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -28,7 +29,9 @@ import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
         >
       </div>
 
-      @if (favorites().length === 0) {
+      @if (loading()) {
+        <app-skeleton variant="cards" [rows]="3" />
+      } @else if (favorites().length === 0) {
         <p
           class="text-sm text-slate-500"
           data-testid="favorites-empty"
@@ -53,6 +56,8 @@ import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
                   alt=""
                   width="24"
                   height="24"
+                  loading="lazy"
+                  decoding="async"
                   class="h-6 w-6 shrink-0"
                 />
                 <span class="min-w-0">
@@ -87,10 +92,17 @@ export class FavoritesComponent implements OnInit {
   private readonly data = inject(FavoritesFacade);
 
   protected readonly favorites = signal<readonly FavoriteTransferEntity[]>([]);
+  protected readonly loading = signal(true);
   protected readonly icon = recipientIcon;
 
   ngOnInit(): void {
-    this.data.listFavorites().subscribe({ next: (list) => this.favorites.set(list) });
+    this.data.listFavorites().subscribe({
+      next: (list) => {
+        this.favorites.set(list);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   protected remove(f: FavoriteTransferEntity): void {
