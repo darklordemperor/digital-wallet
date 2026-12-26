@@ -199,6 +199,8 @@ services:
     command: ["run", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
     environment:
       WALLET_PROJECT: ${COMPOSE_PROJECT_NAME}
+    expose:
+      - "12347"
     volumes:
       - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro

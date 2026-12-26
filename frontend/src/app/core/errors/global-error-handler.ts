@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler, Injectable, inject } from '@angular/core';
 import { FailureEntity } from '../../domain/shared/failure.entity';
+import { FrontendTelemetryService } from '../observability/frontend-telemetry.service';
 import { ToastService } from './toast.service';
 
 const CHUNK_RELOAD_KEY = 'wallet.chunk-reload-at';
@@ -23,6 +24,7 @@ export function isChunkLoadError(error: unknown): boolean {
 export class GlobalErrorHandler implements ErrorHandler {
   private readonly toasts = inject(ToastService);
   private readonly document = inject(DOCUMENT);
+  private readonly telemetry = inject(FrontendTelemetryService);
 
   handleError(error: unknown): void {
     const unwrapped = unwrap(error);
@@ -34,6 +36,7 @@ export class GlobalErrorHandler implements ErrorHandler {
     if (unwrapped instanceof HttpErrorResponse || unwrapped instanceof FailureEntity) {
       return;
     }
+    this.telemetry.recordError(unwrapped, 'GlobalErrorHandler');
     this.toasts.show(
       'error',
       isChunkLoadError(unwrapped)

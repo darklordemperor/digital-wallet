@@ -1,0 +1,112 @@
+{
+  "uid": "digital-wallet-frontend",
+  "title": "Digital Wallet — Frontend RUM & Web Vitals",
+  "tags": ["digital-wallet", "frontend", "rum"],
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "links": [
+    { "type": "link", "title": "Money engine", "url": "/d/digital-wallet-overview", "keepTime": true },
+    { "type": "link", "title": "Logs", "url": "/d/digital-wallet-logs", "keepTime": true }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Frontend Exceptions (1h)",
+      "datasource": { "type": "loki", "uid": "wallet-loki" },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({service=\"frontend-rum\"} |= \"kind=exception\" [$__range]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 10 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Page Views (1h)",
+      "datasource": { "type": "loki", "uid": "wallet-loki" },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({service=\"frontend-rum\"} |= \"event_name=page_view\" [$__range]))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "0" } }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Core Web Vitals — LCP / TTFB / INP (ms)",
+      "datasource": { "type": "loki", "uid": "wallet-loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "LCP p95",
+          "expr": "quantile_over_time(0.95, {service=\"frontend-rum\"} |= \"kind=measurement\" | logfmt | unwrap lcp [5m])"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "TTFB p95",
+          "expr": "quantile_over_time(0.95, {service=\"frontend-rum\"} |= \"kind=measurement\" | logfmt | unwrap ttfb [5m])"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "INP p95",
+          "expr": "quantile_over_time(0.95, {service=\"frontend-rum\"} |= \"kind=measurement\" | logfmt | unwrap inp [5m])"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Page Views by Route",
+      "datasource": { "type": "loki", "uid": "wallet-loki" },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{event_data_path}}",
+          "expr": "sum by (event_data_path) (count_over_time({service=\"frontend-rum\"} |= \"event_name=page_view\" | logfmt [5m]))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "logs",
+      "title": "Recent Browser Exceptions & RUM Events",
+      "datasource": { "type": "loki", "uid": "wallet-loki" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 12 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service=\"frontend-rum\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

@@ -57,3 +57,20 @@ loki.write "wallet" {
     url = "http://loki:3100/loki/api/v1/push"
   }
 }
+
+// Frontend RUM receiver (Grafana Faro protocol): ingests browser Core Web Vitals,
+// route page_views, and uncaught exceptions proxied from nginx (/telemetry/faro).
+faro.receiver "frontend" {
+  server {
+    listen_address           = "0.0.0.0"
+    listen_port              = 12347
+    max_allowed_payload_size = "32KiB"
+  }
+  extra_log_labels = {
+    service     = "frontend-rum",
+    environment = "docker",
+  }
+  output {
+    logs = [loki.process.wallet.receiver]
+  }
+}
