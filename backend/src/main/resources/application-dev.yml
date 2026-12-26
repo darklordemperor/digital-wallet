@@ -19,6 +19,10 @@ wallet:
   messages:
     # Dev-only key, the same as in the notification service; production must set MESSAGE_ENCRYPTION_KEY.
     encryption-key: ${MESSAGE_ENCRYPTION_KEY:ZGV2LW9ubHktbWVzc2FnZS1rZXktMzItYnl0ZXMhISE=}
+  other-bank:
+    # docker compose up -d other-bank
+    url: ${OTHER_BANK_URL:http://localhost:8070}
+    api-key: ${OTHER_BANK_API_KEY:dev-only-other-bank-key}
   payment-gateway:
     # Dev-only webhook secret; production must set PAYMENT_WEBHOOK_SECRET.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:dev-only-webhook-secret-key-at-least-32-bytes}

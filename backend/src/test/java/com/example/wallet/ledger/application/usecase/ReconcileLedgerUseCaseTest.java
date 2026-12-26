@@ -98,6 +98,38 @@ class ReconcileLedgerUseCaseTest {
         then(metrics).should().reconciliationCompleted(anyLong(), eq(1L), any());
     }
 
+    @Test
+    void moneySentToAnotherBankIsMissingFromTheBalancesUntilItComesBack() {
+        MovementSource sent = bankSource("BANK_DEBITS", "BANK_OUT", movement("30.00", UUID.randomUUID(), null));
+        MovementSource returned = bankSource("BANK_REFUNDS", "BANK_REFUND", movement("10.00", null, UUID.randomUUID()));
+        Movement topup = movement("100.00", null, UUID.randomUUID());
+        given(source.findAfter(isNull(), anyInt())).willReturn(List.of(topup));
+        given(repository.check("TOPUP", List.of(topup))).willReturn(new MovementCheck(1, 0));
+        given(repository.countReferences(any())).willReturn(1L);
+        given(repository.sumWalletBalances()).willReturn(new BigDecimal("80.00"));
+
+        ReconciliationReport report = new ReconcileLedgerUseCase(
+                        repository, List.of(source, sent, returned), metrics, Clock.fixed(NOW, ZoneOffset.UTC))
+                .run();
+
+        assertThat(report.consistent()).isTrue();
+        assertThat(report.totalTopups()).isEqualByComparingTo("100.00");
+        assertThat(report.totalSentOut()).isEqualByComparingTo("20.00");
+    }
+
+    private MovementSource bankSource(String name, String type, Movement movement) {
+        MovementSource bank = mock(MovementSource.class);
+        given(bank.checkName()).willReturn(name);
+        given(bank.referenceType()).willReturn(type);
+        given(bank.findAfter(isNull(), anyInt())).willReturn(List.of(movement));
+        given(repository.check(type, List.of(movement))).willReturn(new MovementCheck(1, 0));
+        return bank;
+    }
+
+    private static Movement movement(String amount, UUID from, UUID to) {
+        return new Movement(UUID.randomUUID(), new BigDecimal(amount), from, to);
+    }
+
     private static List<Movement> movements(int count, boolean fromOutside) {
         return IntStream.range(0, count)
                 .mapToObj(i -> new Movement(

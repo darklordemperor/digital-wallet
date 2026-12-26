@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetTransactionHistoryUseCase implements TransactionHistory {
 
     private static final Set<String> ALLOWED_TYPES =
-            Set.of("TOPUP", "TRANSFER_IN", "TRANSFER_OUT", "REVERSAL_IN", "REVERSAL_OUT");
+            Set.of("TOPUP", "TRANSFER_IN", "TRANSFER_OUT", "REVERSAL_IN", "REVERSAL_OUT", "BANK_OUT", "BANK_REFUND");
 
     private static final int EXPORT_BATCH = 500;
 

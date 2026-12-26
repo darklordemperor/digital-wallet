@@ -1,6 +1,12 @@
 /** Kind of ledger entry. */
 export type TransactionType =
-  'TOPUP' | 'TRANSFER_IN' | 'TRANSFER_OUT' | 'REVERSAL_IN' | 'REVERSAL_OUT';
+  | 'TOPUP'
+  | 'TRANSFER_IN'
+  | 'TRANSFER_OUT'
+  | 'REVERSAL_IN'
+  | 'REVERSAL_OUT'
+  | 'BANK_OUT'
+  | 'BANK_REFUND';
 
 /** One ledger entry of the signed-in user's wallet (newest first in every list). */
 export interface TransactionEntity {

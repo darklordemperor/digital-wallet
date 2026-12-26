@@ -218,6 +218,44 @@ one at the same moment. Two bad answers, and everybody is back on the old versio
   against a bad migration: that hits everybody at once.
 - **Few requests, little to measure.** Without traffic the release waits for a person. For real use, take longer steps.
 
+## Transfers to another bank
+
+No transaction spans two banks. So the module `interbank` works in steps (a saga), and each step can be repeated:
+
+1. In one transaction: take the money out of the wallet and store the transfer as `PENDING`. The user has an answer.
+2. A job sends the order with the id of the transfer. The other bank does the same id only once, so asking again is safe.
+3. Paid: `COMPLETED`. Refused: put the money back, `REFUNDED`.
+4. No answer: ask again after 5 s, 10 s, 20 s and so on. After `OTHER_BANK_GIVE_UP_AFTER`, ask the other bank to cancel.
+
+**Silence is not a refusal.** The bank may have paid just before the line broke. The money goes back only after the other
+bank has said that it did not pay and will not. Until then the transfer stays open, for hours if need be
+(`BankTransferStuck`).
+
+The callback `POST /api/v1/webhooks/bank-transfers` is only a hint to ask now. It carries no result, so a forged one
+does no harm. Every hour the job compares yesterday's payments with the other bank's list, which finds what neither side
+noticed (`BankReconciliationDifferences`).
+
+`infra/other-bank/server.mjs` plays the other bank. The last four digits of the account choose what it does:
+
+| Account | The other bank | Result |
+|---|---|---|
+| ...0001 | refuses | money returned |
+| ...0002 | pays, answers after 8 s | arrived |
+| ...0003 | pays, then cuts the line | arrived |
+| ...0004 | pays after 3 s and reports it twice | arrived |
+| ...0005 | never decides | returned after the time limit |
+| ...0006 | pays 1.00 less than ordered | arrived; the comparison finds it |
+| any other | pays at once | arrived |
+
+Tried with two backends, every order sent twice at the same moment: 240 transfers while the other bank was down for 15 s,
+and 240 while each backend was killed once. No transfer was lost, doubled or left open, every balance was right, and the
+lists of both banks agreed.
+
+- **Switch it on after the rollout.** An older version does not know these ledger entries, and its reconciliation would
+  raise an alert. In Kubernetes `OTHER_BANK_URL` is not set, so it is off there.
+- **Risk rules do not see these transfers**, because they create no outbox event. The daily limit does count them.
+- **One bank, no fee, no name of the recipient.** A real one goes through a national network (ITMX, PromptPay).
+
 ## Locks on wallets
 
 A transfer locks both wallets with `FOR NO KEY UPDATE`. Two transfers of the same wallet still wait for each other. A row

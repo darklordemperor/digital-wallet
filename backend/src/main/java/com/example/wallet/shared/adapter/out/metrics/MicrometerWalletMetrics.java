@@ -7,6 +7,7 @@ import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,6 +29,10 @@ public class MicrometerWalletMetrics implements WalletMetrics {
     private final AtomicLong auditChainBroken = new AtomicLong(-1);
     private final AtomicLong auditChainUnsealed = new AtomicLong(0);
     private final AtomicLong auditChainLastRun = new AtomicLong(0);
+
+    private final AtomicLong bankOldestPending = new AtomicLong(0);
+    private final AtomicLong bankDifferences = new AtomicLong(-1);
+    private final AtomicLong bankLastCompared = new AtomicLong(0);
 
     private final Map<String, AtomicLong> labelled = new ConcurrentHashMap<>();
     private final MeterRegistry registry;
@@ -73,6 +78,17 @@ public class MicrometerWalletMetrics implements WalletMetrics {
                 .description("Epoch seconds of the last audit chain verification")
                 .baseUnit("seconds")
                 .register(registry);
+        Gauge.builder("wallet.bank.transfers.oldest.pending", bankOldestPending, AtomicLong::get)
+                .description("Age of the oldest transfer without a final answer of the other bank")
+                .baseUnit("seconds")
+                .register(registry);
+        Gauge.builder("wallet.bank.reconciliation.differences", bankDifferences, AtomicLong::get)
+                .description("Payments that differ from the list of the other bank (-1: not compared yet)")
+                .register(registry);
+        Gauge.builder("wallet.bank.reconciliation.last.run", bankLastCompared, AtomicLong::get)
+                .description("Epoch seconds of the last comparison with the other bank")
+                .baseUnit("seconds")
+                .register(registry);
     }
 
     @Override
@@ -104,6 +120,23 @@ public class MicrometerWalletMetrics implements WalletMetrics {
         auditChainBroken.set(intact ? 0 : 1);
         auditChainUnsealed.set(unsealedRows);
         auditChainLastRun.set(checkedAt.getEpochSecond());
+    }
+
+    @Override
+    public void bankTransferFinished(String result) {
+        afterCommit(() ->
+                registry.counter("wallet.bank.transfers", "result", result).increment());
+    }
+
+    @Override
+    public void oldestPendingBankTransfer(Duration age) {
+        bankOldestPending.set(age.toSeconds());
+    }
+
+    @Override
+    public void otherBankReconciled(long differences, Instant checkedAt) {
+        bankDifferences.set(differences);
+        bankLastCompared.set(checkedAt.getEpochSecond());
     }
 
     @Override

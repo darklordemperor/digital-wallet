@@ -35,6 +35,9 @@ class ModuleArchitectureTest {
             entry("recipient", List.of("shared", "audit", "ledger", "identity")),
             entry("payment", List.of("shared", "audit", "ledger", "identity", "notification")),
             entry("transfer", List.of("shared", "audit", "ledger", "identity", "notification", "recipient")),
+            entry(
+                    "interbank",
+                    List.of("shared", "audit", "ledger", "identity", "notification", "recipient", "transfer")),
             entry("risk", List.of("shared", "audit", "ledger", "identity", "transfer")),
             entry("scheduling", List.of("shared", "audit", "identity", "recipient", "transfer")),
             entry("reporting", List.of("shared", "audit", "ledger", "identity", "notification")),

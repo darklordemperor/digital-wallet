@@ -478,5 +478,21 @@
   "passkeys.not-supported": "เบราว์เซอร์นี้ไม่รองรับ passkey",
   "passkeys.known": "อุปกรณ์นี้มี passkey ของบัญชีคุณอยู่แล้ว",
   "passkeys.failed": "ทำรายการไม่สำเร็จ โปรดลองอีกครั้ง",
-  "history.load-failed": "โหลดธุรกรรมไม่สำเร็จ"
+  "history.load-failed": "โหลดธุรกรรมไม่สำเร็จ",
+  "tx.type.bank-out": "ไปธนาคารอื่น",
+  "tx.type.bank-refund": "ธนาคารอื่นคืนเงิน",
+  "admin.bank-out": "ไปธนาคารอื่น",
+  "admin.bank-refund": "เงินคืนจากธนาคารอื่น",
+  "bank-transfers.title": "ไปธนาคารอื่น",
+  "bank-transfers.hint": "อาจใช้เวลาไม่กี่นาที หากธนาคารปลายทางไม่รับ เงินจะคืนเข้ากระเป๋า",
+  "bank-transfers.account": "บัญชีที่ธนาคารอื่น (10 หลัก)",
+  "bank-transfers.amount": "จำนวนเงินที่จะส่ง (บาท)",
+  "bank-transfers.code-email": "รหัสจากอีเมลที่มีรหัสอ้างอิง {INTERPOLATION}",
+  "bank-transfers.code-app": "รหัสจากแอปยืนยันตัวตน",
+  "bank-transfers.confirm": "ยืนยันและส่ง",
+  "bank-transfers.send": "ส่งไปธนาคารอื่น",
+  "bank-transfers.pending": "กำลังดำเนินการ",
+  "bank-transfers.completed": "ถึงปลายทางแล้ว",
+  "bank-transfers.refunded": "คืนเงินแล้ว",
+  "bank-transfers.failed": "ทำรายการไม่สำเร็จ ลองอีกครั้งได้อย่างปลอดภัย"
 }

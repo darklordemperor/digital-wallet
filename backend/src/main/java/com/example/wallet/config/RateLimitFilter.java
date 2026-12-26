@@ -64,7 +64,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             case "/api/v1/auth/login", "/api/v1/auth/register" -> new Rule("auth", properties.authPerMinute(), false);
             case "/api/v1/auth/refresh", "/api/v1/auth/logout" ->
                 new Rule("refresh", properties.refreshPerMinute(), false);
-            case "/api/v1/transfers" -> new Rule("transfer", properties.transferPerMinute(), true);
+            case "/api/v1/transfers", "/api/v1/bank-transfers" ->
+                new Rule("transfer", properties.transferPerMinute(), true);
             case "/api/v1/topups" -> new Rule("topup", properties.topupPerMinute(), true);
             case "/api/v1/auth/login/mfa",
                     "/api/v1/auth/passkey/options",
@@ -77,8 +78,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     "/api/v1/me/2fa/enable",
                     "/api/v1/me/2fa/disable" -> new Rule("password", properties.authPerMinute(), true);
             // Lookups reveal a masked name: budget them so phone/account numbers cannot be enumerated quickly.
-            case "/api/v1/recipients/lookup", "/api/v1/me/aliases", "/api/v1/transfers/otp" ->
-                new Rule("lookup", properties.transferPerMinute(), true);
+            case "/api/v1/recipients/lookup",
+                    "/api/v1/me/aliases",
+                    "/api/v1/transfers/otp",
+                    "/api/v1/bank-transfers/otp" -> new Rule("lookup", properties.transferPerMinute(), true);
             default -> null;
         };
     }

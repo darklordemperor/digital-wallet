@@ -677,3 +677,10 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Argo Rollouts, Traefik and a small Prometheus in the local cluster (`infra/helm/wallet/templates/canary.yaml`, off by default, on with `scripts/gitops.ps1`): 10%, 50%, 100%, with an automatic way back when the new version is worse than the old one. Results in `docs/operations.md`.
 - Found on the way: behind nginx, the backend took nginx's address for that of every user, so all users shared the limits per IP (10 sign-ins a minute for the whole site with Docker Compose). nginx now passes on the real address, and the backend believes it.
 - Not tried: a version that is ready but slow. The slow ones never became ready. The measurement itself did react once, to a JVM that had just started, and now begins 30 seconds later.
+
+### Step 54: Transfers to another bank (2026-12-26) — DONE
+
+- New module `interbank` (`V32`, `V33`): a saga with a refund. The money returns only after the other bank confirmed that it will not pay. Hourly comparison of both lists, three alerts, a panel on the transfer page, and a simulator in Docker Compose (`infra/other-bank`).
+- Tried with two backends: the other bank down for 15 s, each backend killed once, every order sent twice. 480 transfers, none lost or doubled, and both lists agreed. The comparison found a payment of a wrong amount.
+- Also checked live: behind nginx, one address over its limit no longer affects another, and an invented `X-Forwarded-For` does not help.
+- Not done: these transfers create no outbox event, so the risk rules do not see them; off in Kubernetes. Rules for the rollout are in `docs/operations.md`.

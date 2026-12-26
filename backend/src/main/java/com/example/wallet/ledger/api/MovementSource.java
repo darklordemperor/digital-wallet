@@ -26,6 +26,9 @@ public interface MovementSource {
         return 0;
     }
 
-    /** @param debitWalletId null when the money comes from outside the system, as for a top-up */
+    /**
+     * @param debitWalletId null when the money comes from outside the system, as for a top-up
+     * @param creditWalletId null when it leaves the system, as for a transfer to another bank
+     */
     record Movement(UUID id, BigDecimal amount, UUID debitWalletId, UUID creditWalletId) {}
 }

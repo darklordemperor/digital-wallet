@@ -52,6 +52,8 @@ export interface ReconciliationReportEntity {
   }[];
   readonly totalWalletBalance?: number;
   readonly totalTopups?: number;
+  /** Left for another bank and did not come back. */
+  readonly totalSentOut?: number;
 }
 
 /** A ledger entry of any customer, for the admin monitor. */

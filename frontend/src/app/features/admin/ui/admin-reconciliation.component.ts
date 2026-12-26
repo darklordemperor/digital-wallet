@@ -61,6 +61,9 @@ import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
               <p class="mt-1 text-xs text-slate-500 font-money">
                 Total balance {{ r.totalWalletBalance | thbCurrency }} · total top-ups
                 {{ r.totalTopups | thbCurrency }}
+                @if (r.totalSentOut) {
+                  · sent to other banks {{ r.totalSentOut | thbCurrency }}
+                }
               </p>
             }
           }

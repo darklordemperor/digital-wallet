@@ -49,6 +49,7 @@ class TableOwnershipTest {
             entry(
                     "transfer",
                     Set.of("transfers", "transfer_reversals", "transfer_otp_challenges", "favorite_transfers")),
+            entry("interbank", Set.of("bank_transfers")),
             entry("risk", Set.of("risk_alerts")),
             entry("scheduling", Set.of("scheduled_transfers")),
             entry("reporting", Set.of("daily_wallet_summaries", "monthly_statements")));

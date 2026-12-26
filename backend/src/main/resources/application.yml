@@ -136,6 +136,18 @@ wallet:
     enabled: ${EXPIRED_DATA_CLEANUP_ENABLED:true}
     cron: "0 45 3 * * *"
     challenge-grace: ${CHALLENGE_CLEANUP_GRACE:PT24H}
+  other-bank:
+    # Transfers to another bank. Blank = off. infra/other-bank plays the other side.
+    url: ${OTHER_BANK_URL:}
+    api-key: ${OTHER_BANK_API_KEY:}
+    # For one call. No answer by then says nothing about whether the money arrived.
+    timeout: ${OTHER_BANK_TIMEOUT:PT3S}
+    # After this time it asks the other bank to cancel instead of asking it to pay.
+    give-up-after: ${OTHER_BANK_GIVE_UP_AFTER:PT10M}
+    # Doubles after each attempt, up to five minutes.
+    first-pause: ${OTHER_BANK_FIRST_PAUSE:PT5S}
+    poll-delay-ms: 1000
+    reconciliation-cron: "0 20 * * * *"
   scheduled-transfers:
     enabled: ${SCHEDULED_TRANSFERS_ENABLED:true}
     poll-delay-ms: 30000

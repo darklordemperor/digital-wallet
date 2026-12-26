@@ -7,6 +7,7 @@ import com.example.wallet.ledger.api.WalletOwners;
 import com.example.wallet.ledger.api.WalletOwners.WalletOwner;
 import com.example.wallet.ledger.domain.model.HistoryEntry;
 import com.example.wallet.ledger.domain.model.LedgerEntry;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -19,15 +20,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class TransactionDescriber {
 
-    private static final String TRANSFER = "TRANSFER";
     private static final TransferNote NO_NOTE = new TransferNote(null, null);
 
     private final WalletOwners walletOwners;
-    private final TransferNotes transferNotes;
+    private final List<TransferNotes> transferNotes;
 
-    public TransactionDescriber(WalletOwners walletOwners, TransferNotes transferNotes) {
+    public TransactionDescriber(WalletOwners walletOwners, List<TransferNotes> transferNotes) {
         this.walletOwners = walletOwners;
-        this.transferNotes = transferNotes;
+        this.transferNotes = List.copyOf(transferNotes);
     }
 
     public List<TransactionItem> describe(List<HistoryEntry> entries) {
@@ -35,13 +35,19 @@ public class TransactionDescriber {
                 .map(HistoryEntry::counterpartyUserId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Set<UUID> transferIds = entries.stream()
-                .map(HistoryEntry::entry)
-                .filter(entry -> TRANSFER.equals(entry.referenceType()))
-                .map(LedgerEntry::referenceId)
-                .collect(Collectors.toSet());
         Map<UUID, WalletOwner> owners = userIds.isEmpty() ? Map.of() : walletOwners.findOwners(userIds);
-        Map<UUID, TransferNote> notes = transferIds.isEmpty() ? Map.of() : transferNotes.findNotes(transferIds);
+        // Ids are unique across all kinds of transfers (UUIDs), so one map is enough.
+        Map<UUID, TransferNote> notes = new HashMap<>();
+        for (TransferNotes source : transferNotes) {
+            Set<UUID> ids = entries.stream()
+                    .map(HistoryEntry::entry)
+                    .filter(entry -> source.referenceTypes().contains(entry.referenceType()))
+                    .map(LedgerEntry::referenceId)
+                    .collect(Collectors.toSet());
+            if (!ids.isEmpty()) {
+                notes.putAll(source.findNotes(ids));
+            }
+        }
         return entries.stream().map(row -> describe(row, owners, notes)).toList();
     }
 
@@ -49,8 +55,7 @@ public class TransactionDescriber {
             HistoryEntry row, Map<UUID, WalletOwner> owners, Map<UUID, TransferNote> notes) {
         LedgerEntry entry = row.entry();
         WalletOwner owner = row.counterpartyUserId() == null ? null : owners.get(row.counterpartyUserId());
-        TransferNote note =
-                TRANSFER.equals(entry.referenceType()) ? notes.getOrDefault(entry.referenceId(), NO_NOTE) : NO_NOTE;
+        TransferNote note = notes.getOrDefault(entry.referenceId(), NO_NOTE);
         return new TransactionItem(
                 entry.id(),
                 entry.entryType(),
@@ -72,7 +77,8 @@ public class TransactionDescriber {
             return recipientDisplay;
         }
         if (owner == null) {
-            return null;
+            // Money that another bank sent back.
+            return recipientDisplay;
         }
         return recipientDisplay == null ? owner.email() : owner.fullName();
     }

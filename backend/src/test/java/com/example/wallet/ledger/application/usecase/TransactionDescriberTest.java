@@ -1,9 +1,11 @@
 package com.example.wallet.ledger.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 
 import com.example.wallet.ledger.api.TransactionItem;
 import com.example.wallet.ledger.api.TransferNotes;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TransactionDescriberTest {
@@ -27,7 +30,12 @@ class TransactionDescriberTest {
 
     private final WalletOwners owners = mock(WalletOwners.class);
     private final TransferNotes notes = mock(TransferNotes.class);
-    private final TransactionDescriber describer = new TransactionDescriber(owners, notes);
+    private final TransactionDescriber describer = new TransactionDescriber(owners, List.of(notes));
+
+    @BeforeEach
+    void setUp() {
+        given(notes.referenceTypes()).willReturn(Set.of("TRANSFER"));
+    }
 
     @Test
     void transferAddressedByEmailShowsTheEmailToBothSides() {
@@ -63,7 +71,7 @@ class TransactionDescriberTest {
 
         assertThat(item.counterpartyEmail()).isEqualTo("bob@example.com");
         assertThat(item.note()).isNull();
-        then(notes).shouldHaveNoInteractions();
+        then(notes).should(never()).findNotes(any());
     }
 
     @Test
@@ -75,7 +83,7 @@ class TransactionDescriberTest {
         assertThat(item.counterpartyEmail()).isNull();
         assertThat(item.note()).isNull();
         then(owners).shouldHaveNoInteractions();
-        then(notes).shouldHaveNoInteractions();
+        then(notes).should(never()).findNotes(any());
     }
 
     private static HistoryEntry entry(String direction, String referenceType, UUID referenceId, UUID counterparty) {

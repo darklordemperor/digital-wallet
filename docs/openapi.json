@@ -321,6 +321,93 @@
         },
         "type" : "object"
       },
+      "BankTransferChanged" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
+        "type" : "object"
+      },
+      "BankTransferOtpRequest" : {
+        "properties" : {
+          "accountNumber" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "amount" : {
+            "minimum" : 0.01,
+            "type" : "number"
+          }
+        },
+        "required" : [ "accountNumber", "amount" ],
+        "type" : "object"
+      },
+      "BankTransferRequest" : {
+        "properties" : {
+          "accountNumber" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "amount" : {
+            "minimum" : 0.01,
+            "type" : "number"
+          },
+          "note" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "otp" : {
+            "maxLength" : 16,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "otpChallengeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountNumber", "amount" ],
+        "type" : "object"
+      },
+      "BankTransferResponse" : {
+        "properties" : {
+          "accountDisplay" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "failureReason" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "COMPLETED", "REFUNDED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ChangeDailyLimitRequest" : {
         "properties" : {
           "dailyLimit" : {
@@ -551,6 +638,25 @@
           },
           "type" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Difference" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "UNKNOWN_HERE", "NOT_COMPLETED_HERE", "MISSING_THERE", "AMOUNT_DIFFERS" ],
+            "type" : "string"
+          },
+          "ourAmount" : {
+            "type" : "number"
+          },
+          "theirAmount" : {
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -1026,7 +1132,7 @@
         "properties" : {
           "code" : {
             "description" : "Machine-readable error code; branch on this, not on detail",
-            "enum" : [ "VALIDATION_ERROR", "MISSING_HEADER", "MISSING_PARAMETER", "UNAUTHORIZED", "INVALID_CREDENTIALS", "INVALID_REFRESH_TOKEN", "SESSION_NOT_FOUND", "INVALID_MFA_CHALLENGE", "FORBIDDEN", "MFA_REQUIRED", "MFA_INVALID", "INVALID_MFA_CODE", "OTP_REQUIRED", "OTP_INVALID", "OTP_EXPIRED", "NOT_FOUND", "USER_NOT_FOUND", "WALLET_NOT_FOUND", "STATEMENT_NOT_FOUND", "RECIPIENT_NOT_FOUND", "TRANSFER_NOT_FOUND", "ALIAS_NOT_FOUND", "SAVED_RECIPIENT_NOT_FOUND", "FAVORITE_NOT_FOUND", "SCHEDULED_TRANSFER_NOT_FOUND", "CARD_NOT_FOUND", "TOPUP_INTENT_NOT_FOUND", "WEBHOOK_NOT_FOUND", "ARCHIVE_NOT_FOUND", "RISK_ALERT_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "CONFLICT", "EMAIL_ALREADY_EXISTS", "IDEMPOTENCY_KEY_CONFLICT", "ALIAS_ALREADY_LINKED", "TRANSFER_ALREADY_REVERSED", "INSUFFICIENT_BALANCE", "SELF_TRANSFER_NOT_ALLOWED", "WALLET_FROZEN", "DAILY_LIMIT_EXCEEDED", "INVALID_RECIPIENT", "CURRENT_PASSWORD_INCORRECT", "PASSKEY_REJECTED", "PASSKEY_NOT_FOUND", "EMAIL_LINK_INVALID", "PASSWORD_UNCHANGED", "MFA_ALREADY_ENABLED", "MFA_NOT_ENABLED", "MFA_SETUP_REQUIRED", "ALIAS_LIMIT_REACHED", "SAVED_RECIPIENT_LIMIT_REACHED", "FAVORITE_LIMIT_REACHED", "SCHEDULE_LIMIT_REACHED", "SCHEDULE_INVALID_STATE", "SCHEDULE_NOT_CANCELLABLE", "SCHEDULE_EXPIRED", "REVERSAL_INSUFFICIENT_BALANCE", "ACCOUNT_LOCKED", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE", "DATABASE_BUSY" ],
+            "enum" : [ "VALIDATION_ERROR", "MISSING_HEADER", "MISSING_PARAMETER", "UNAUTHORIZED", "INVALID_CREDENTIALS", "INVALID_REFRESH_TOKEN", "SESSION_NOT_FOUND", "INVALID_MFA_CHALLENGE", "FORBIDDEN", "MFA_REQUIRED", "MFA_INVALID", "INVALID_MFA_CODE", "OTP_REQUIRED", "OTP_INVALID", "OTP_EXPIRED", "NOT_FOUND", "USER_NOT_FOUND", "WALLET_NOT_FOUND", "STATEMENT_NOT_FOUND", "RECIPIENT_NOT_FOUND", "TRANSFER_NOT_FOUND", "ALIAS_NOT_FOUND", "SAVED_RECIPIENT_NOT_FOUND", "FAVORITE_NOT_FOUND", "SCHEDULED_TRANSFER_NOT_FOUND", "CARD_NOT_FOUND", "TOPUP_INTENT_NOT_FOUND", "WEBHOOK_NOT_FOUND", "ARCHIVE_NOT_FOUND", "RISK_ALERT_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "CONFLICT", "EMAIL_ALREADY_EXISTS", "IDEMPOTENCY_KEY_CONFLICT", "ALIAS_ALREADY_LINKED", "TRANSFER_ALREADY_REVERSED", "INSUFFICIENT_BALANCE", "SELF_TRANSFER_NOT_ALLOWED", "WALLET_FROZEN", "DAILY_LIMIT_EXCEEDED", "INVALID_RECIPIENT", "CURRENT_PASSWORD_INCORRECT", "PASSKEY_REJECTED", "PASSKEY_NOT_FOUND", "EMAIL_LINK_INVALID", "PASSWORD_UNCHANGED", "MFA_ALREADY_ENABLED", "MFA_NOT_ENABLED", "MFA_SETUP_REQUIRED", "ALIAS_LIMIT_REACHED", "SAVED_RECIPIENT_LIMIT_REACHED", "FAVORITE_LIMIT_REACHED", "SCHEDULE_LIMIT_REACHED", "SCHEDULE_INVALID_STATE", "SCHEDULE_NOT_CANCELLABLE", "SCHEDULE_EXPIRED", "BANK_TRANSFERS_UNAVAILABLE", "REVERSAL_INSUFFICIENT_BALANCE", "ACCOUNT_LOCKED", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE", "DATABASE_BUSY" ],
             "example" : "VALIDATION_ERROR",
             "type" : "string"
           },
@@ -1181,6 +1287,9 @@
             },
             "type" : "array"
           },
+          "totalSentOut" : {
+            "type" : "number"
+          },
           "totalTopups" : {
             "type" : "number"
           },
@@ -1248,6 +1357,39 @@
             "type" : "string"
           },
           "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Report" : {
+        "properties" : {
+          "differences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Difference"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ourTotal" : {
+            "type" : "number"
+          },
+          "ours" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "theirTotal" : {
+            "type" : "number"
+          },
+          "theirs" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "to" : {
+            "format" : "date-time",
             "type" : "string"
           }
         },
@@ -2443,6 +2585,114 @@
           }
         },
         "summary" : "Browse audit logs newest first, filtered by action, entity id, and time range",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/bank-reconciliation" : {
+      "post" : {
+        "operationId" : "run_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "day",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Report"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Conflict (duplicate, Idempotency-Key reuse, already reversed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Business rule violated (balance, limit, frozen wallet, state)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "Compare the payments of a day with the list of the other bank (read-only)",
         "tags" : [ "Admin" ]
       }
     },
@@ -5101,9 +5351,415 @@
         "tags" : [ "Auth" ]
       }
     },
+    "/api/v1/bank-transfers" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BankTransferResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "My latest transfers to another bank",
+        "tags" : [ "Bank transfers" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankTransferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BankTransferResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Conflict (duplicate, Idempotency-Key reuse, already reversed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Business rule violated (balance, limit, frozen wallet, state)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "Send money to another bank. 202: it has left the wallet, the other bank has not answered yet",
+        "tags" : [ "Bank transfers" ]
+      }
+    },
+    "/api/v1/bank-transfers/otp" : {
+      "post" : {
+        "operationId" : "requestOtp_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankTransferOtpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtpRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Conflict (duplicate, Idempotency-Key reuse, already reversed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Business rule violated (balance, limit, frozen wallet, state)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "Send a one-time code for a transfer to another bank, or say that the authenticator app has it",
+        "tags" : [ "Bank transfers" ]
+      }
+    },
+    "/api/v1/bank-transfers/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BankTransferResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Resource not found"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "One of my transfers to another bank",
+        "tags" : [ "Bank transfers" ]
+      }
+    },
     "/api/v1/banks" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "content" : {
@@ -8408,7 +9064,7 @@
     },
     "/api/v1/statements" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -10252,6 +10908,108 @@
         "tags" : [ "Wallets" ]
       }
     },
+    "/api/v1/webhooks/bank-transfers" : {
+      "post" : {
+        "operationId" : "changed",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankTransferChanged"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request (VALIDATION_ERROR, MISSING_HEADER, MISSING_PARAMETER)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated or credentials rejected"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not allowed, or a 2FA / email one-time code is required or wrong"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Conflict (duplicate, Idempotency-Key reuse, already reversed)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Business rule violated (balance, limit, frozen wallet, state)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Rate limited; see Retry-After"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unexpected error; quote requestId"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Database unavailable or busy; retry after Retry-After"
+          }
+        },
+        "summary" : "The other bank says that a transfer has changed. Only makes this application ask for its state",
+        "tags" : [ "Bank transfers" ]
+      }
+    },
     "/api/v1/webhooks/payment-gateway" : {
       "post" : {
         "operationId" : "receive",
@@ -10386,6 +11144,9 @@
     "description" : "Simulated wallet top-ups with idempotency",
     "name" : "Topups"
   }, {
+    "description" : "Back office (ADMIN role)",
+    "name" : "Admin"
+  }, {
     "description" : "Simulated 3DS credit card top-ups with signed webhooks",
     "name" : "Card Top-Ups & Saved Cards"
   }, {
@@ -10415,6 +11176,9 @@
   }, {
     "description" : "Wallet freeze/unfreeze and audit log browsing (ADMIN role only)",
     "name" : "Admin"
+  }, {
+    "description" : "Transfers to another bank, which end some time after the request",
+    "name" : "Bank transfers"
   }, {
     "description" : "Recipient lookup and saved recipients",
     "name" : "Recipients"

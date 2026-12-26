@@ -14,6 +14,8 @@ import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
 import com.example.wallet.shared.domain.model.NameMasking;
+import com.example.wallet.transfer.api.TransferConfirmation.Method;
+import com.example.wallet.transfer.api.TransferConfirmation.OtpRequest;
 import com.example.wallet.transfer.application.port.out.TransferOtpRepository;
 import com.example.wallet.transfer.domain.exception.TransferOtpException;
 import com.example.wallet.transfer.domain.model.TransferOtpChallenge;
@@ -74,26 +76,23 @@ public class TransferOtpService {
         this.otpRequired = otpRequired;
     }
 
-    public enum Method {
-        EMAIL,
-        TOTP,
-        NONE
-    }
-
-    /** @param challengeId, maskedEmail, reference only for {@link Method#EMAIL} */
-    public record OtpRequest(Method method, UUID challengeId, String maskedEmail, String reference, long expiresIn) {}
-
     /** Issues a code for a transfer the user is about to confirm. */
     @Transactional
     public OtpRequest request(UUID userId, RecipientRef recipient, BigDecimal rawAmount) {
-        BigDecimal amount = RequestHashUtil.normalizeMoney(rawAmount);
-        UserAccount user = userDirectory
-                .findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         ResolvedRecipient resolved = recipientDirectory.resolve(recipient);
         if (resolved.user().id().equals(userId)) {
             throw new SelfTransferNotAllowedException();
         }
+        String name = NameMasking.mask(resolved.user().fullName());
+        return issue(userId, recipient, recipientDirectory.display(recipient) + " (" + name + ")", rawAmount);
+    }
+
+    /** @param display how the email names the recipient */
+    OtpRequest issue(UUID userId, RecipientRef recipient, String display, BigDecimal rawAmount) {
+        BigDecimal amount = RequestHashUtil.normalizeMoney(rawAmount);
+        UserAccount user = userDirectory
+                .findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         if (!otpRequired) {
             return new OtpRequest(Method.NONE, null, null, null, 0);
         }
@@ -109,9 +108,7 @@ public class TransferOtpService {
 
         String body = "Your Digital Wallet one-time code is " + code + ".\n\n"
                 + "It confirms a transfer of " + amount.toPlainString() + " THB to "
-                + recipientDirectory.display(recipient) + " ("
-                + NameMasking.mask(resolved.user().fullName())
-                + ").\nReference: " + reference + ". The code expires in " + TTL.toMinutes() + " minutes.\n\n"
+                + display + ".\nReference: " + reference + ". The code expires in " + TTL.toMinutes() + " minutes.\n\n"
                 + "If you did not start this transfer, do not share the code and change your password.";
         emailSender.send(userId, user.email(), "Your transfer code (ref " + reference + ")", body);
         return new OtpRequest(Method.EMAIL, id, maskEmail(user.email()), reference, TTL.toSeconds());

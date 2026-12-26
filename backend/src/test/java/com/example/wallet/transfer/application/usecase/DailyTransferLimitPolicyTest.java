@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -81,6 +82,6 @@ class DailyTransferLimitPolicyTest {
 
     private DailyTransferLimitPolicy policy(String defaultLimit) {
         return new DailyTransferLimitPolicy(
-                transferRepository, walletAccounts, clock, new BigDecimal(defaultLimit), "Asia/Bangkok");
+                transferRepository, List.of(), walletAccounts, clock, new BigDecimal(defaultLimit), "Asia/Bangkok");
     }
 }

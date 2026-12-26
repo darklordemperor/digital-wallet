@@ -75,9 +75,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     // /actuator/prometheus is unauthenticated for scrapers: never publish the backend port publicly.
                     // /api/v1/webhooks/payment-gateway authenticates via HMAC-SHA256 signature header.
+                    // /api/v1/webhooks/bank-transfers only makes the application ask the other bank again.
                     auth.requestMatchers(
                                     "/api/v1/auth/**",
                                     "/api/v1/webhooks/payment-gateway",
+                                    "/api/v1/webhooks/bank-transfers",
                                     "/.well-known/jwks.json",
                                     "/actuator/health",
                                     "/actuator/health/**",
@@ -90,6 +92,7 @@ public class SecurityConfig {
                                     "/api/v1/wallets/**",
                                     "/api/v1/topups/**",
                                     "/api/v1/transfers/**",
+                                    "/api/v1/bank-transfers/**",
                                     "/api/v1/transactions/**",
                                     "/api/v1/scheduled-transfers/**",
                                     "/api/v1/favorites/**",

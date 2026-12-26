@@ -116,7 +116,12 @@ class LedgerReconciliationIntegrationTest {
         assertThat(baseline.invariants())
                 .extracting(ReconciliationReport.InvariantCheck::name)
                 .containsExactly(
-                        "TRANSFER_PAIRS", "REVERSAL_PAIRS", "TOPUP_CREDITS", ReconcileLedgerUseCase.SYSTEM_TOTAL);
+                        "TRANSFER_PAIRS",
+                        "REVERSAL_PAIRS",
+                        "TOPUP_CREDITS",
+                        "BANK_DEBITS",
+                        "BANK_REFUNDS",
+                        ReconcileLedgerUseCase.SYSTEM_TOTAL);
 
         // A TRANSFER_IN credit that belongs to no transfer (half of a double entry).
         UUID orphanLedgerId = jdbcClient

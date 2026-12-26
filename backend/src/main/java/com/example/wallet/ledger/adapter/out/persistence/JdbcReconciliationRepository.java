@@ -71,9 +71,9 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
                 .sql("""
                         SELECT COUNT(*) FILTER (WHERE l.row_count > 0) AS recorded,
                                COUNT(*) FILTER (
-                                   WHERE l.credits <> 1
+                                   WHERE l.credits <> l.expected_credits
                                       OR l.debits <> l.expected_debits
-                                      OR l.row_count <> 1 + l.expected_debits) AS unbalanced
+                                      OR l.row_count <> l.expected_credits + l.expected_debits) AS unbalanced
                         FROM unnest(:ids, :amounts, :debitWallets, :creditWallets)
                                  AS m(id, amount, debit_wallet, credit_wallet)
                         CROSS JOIN LATERAL (
@@ -82,7 +82,8 @@ public class JdbcReconciliationRepository implements ReconciliationRepository {
                                                       AND le.amount = m.amount) AS debits,
                                    COUNT(*) FILTER (WHERE le.direction = 'CREDIT' AND le.wallet_id = m.credit_wallet
                                                       AND le.amount = m.amount) AS credits,
-                                   CASE WHEN m.debit_wallet IS NULL THEN 0 ELSE 1 END AS expected_debits
+                                   CASE WHEN m.debit_wallet IS NULL THEN 0 ELSE 1 END AS expected_debits,
+                                   CASE WHEN m.credit_wallet IS NULL THEN 0 ELSE 1 END AS expected_credits
                             FROM ledger.ledger_entries le
                             WHERE le.reference_type = :referenceType AND le.reference_id = m.id
                         ) l

@@ -177,6 +177,7 @@ digital-wallet/
 │   ├── notification/    # module: asks the notification service to deliver messages
 │   ├── recipient/       # module: recipient lookup, saved recipients, aliases, banks
 │   ├── transfer/        # module: transfers, OTP, reversals, receipts, daily limit, favorites
+│   ├── interbank/       # module: transfers to another bank (saga, refund, comparison)
 │   ├── payment/         # module: top-ups, saved cards and payment webhooks
 │   ├── risk/            # module: fraud and velocity alerts
 │   ├── scheduling/      # module: one-time and recurring transfers
@@ -728,6 +729,8 @@ docker compose --profile observability up -d   # Prometheus :9091, Alertmanager 
 | `PUBLIC_URL` | `http://localhost:8088` | ที่อยู่ของเว็บที่ใช้ในลิงก์ของอีเมล |
 | `PASSKEY_ORIGINS` | `PUBLIC_URL` | หน้าเว็บที่ใช้ passkey ได้ คั่นด้วยจุลภาค |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server ที่ notification service ใช้ส่งอีเมลจริง |
+| `OTHER_BANK_URL`, `OTHER_BANK_API_KEY` | ว่าง; Compose: ตัวจำลอง `other-bank` | ธนาคารอื่น ถ้าว่างจะปิดการโอนไปธนาคารอื่น |
+| `OTHER_BANK_GIVE_UP_AFTER` | `PT10M` | ถ้าไม่ได้คำตอบภายในเวลานี้ จะขอให้ธนาคารอื่นยกเลิก |
 | `MAILPIT_PORT` | `8025` | Compose: หน้าอ่านอีเมลเหล่านั้น http://localhost:8025 |
 | `SESSION_IDLE` | `PT15M` | เซสชันที่ไม่มีการใช้งานจบหลังเวลานี้ หน้าเว็บมีขีดจำกัดเดียวกัน |
 | `SECURE_COOKIES` | `true` | ฟลาก `Secure` บน cookie session; ตั้ง `false` เฉพาะสำหรับ HTTP ธรรมดาบน host อื่นที่ไม่ใช่ localhost |

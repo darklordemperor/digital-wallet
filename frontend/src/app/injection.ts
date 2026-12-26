@@ -4,6 +4,7 @@ import { WalletRepositoryImpl } from './data/repositories/wallet.repository.impl
 import { TransferRepositoryImpl } from './data/repositories/transfer.repository.impl';
 import { RecipientRepositoryImpl } from './data/repositories/recipient.repository.impl';
 import { CardTopupRepositoryImpl } from './data/repositories/card-topup.repository.impl';
+import { BankTransferRepositoryImpl } from './data/repositories/bank-transfer.repository.impl';
 import { ScheduledTransferRepositoryImpl } from './data/repositories/scheduled-transfer.repository.impl';
 import { MailboxRepositoryImpl } from './data/repositories/mailbox.repository.impl';
 import { AccountRepositoryImpl } from './data/repositories/account.repository.impl';
@@ -12,6 +13,10 @@ import { WalletRepository } from './domain/repositories/wallet.repository';
 import { TransferRepository } from './domain/repositories/transfer.repository';
 import { RecipientRepository } from './domain/repositories/recipient.repository';
 import { CardTopupRepository } from './domain/repositories/card-topup.repository';
+import { BankTransferRepository } from './domain/repositories/bank-transfer.repository';
+import { CreateBankTransferUseCase } from './domain/usecases/bank-transfer/create-bank-transfer.use-case';
+import { ListBankTransfersUseCase } from './domain/usecases/bank-transfer/list-bank-transfers.use-case';
+import { RequestBankTransferOtpUseCase } from './domain/usecases/bank-transfer/request-bank-transfer-otp.use-case';
 import { ScheduledTransferRepository } from './domain/repositories/scheduled-transfer.repository';
 import { MailboxRepository } from './domain/repositories/mailbox.repository';
 import { AccountRepository } from './domain/repositories/account.repository';
@@ -87,6 +92,7 @@ function repositories(): Provider[] {
     { provide: TransferRepository, useClass: TransferRepositoryImpl },
     { provide: RecipientRepository, useClass: RecipientRepositoryImpl },
     { provide: CardTopupRepository, useClass: CardTopupRepositoryImpl },
+    { provide: BankTransferRepository, useClass: BankTransferRepositoryImpl },
     { provide: ScheduledTransferRepository, useClass: ScheduledTransferRepositoryImpl },
     { provide: MailboxRepository, useClass: MailboxRepositoryImpl },
     { provide: AccountRepository, useClass: AccountRepositoryImpl },
@@ -128,6 +134,10 @@ function useCases(): Provider[] {
     useCase(ListSavedCardsUseCase, CardTopupRepository),
     useCase(StartCardTopupUseCase, CardTopupRepository),
     useCase(VerifyCardTopup3dsUseCase, CardTopupRepository),
+    // bank-transfer
+    useCase(CreateBankTransferUseCase, BankTransferRepository),
+    useCase(ListBankTransfersUseCase, BankTransferRepository),
+    useCase(RequestBankTransferOtpUseCase, BankTransferRepository),
     // scheduled-transfer
     useCase(CancelScheduledTransferUseCase, ScheduledTransferRepository),
     useCase(CreateScheduledTransferUseCase, ScheduledTransferRepository),

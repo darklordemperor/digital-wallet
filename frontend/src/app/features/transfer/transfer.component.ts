@@ -34,6 +34,7 @@ import {
 } from '../../shared/recipient/recipient-draft';
 import { RecipientFieldsComponent } from '../../shared/recipient/recipient-fields.component';
 import { RecipientAutocompleteComponent } from '../../shared/recipient/recipient-autocomplete.component';
+import { BankTransfersComponent } from './bank-transfers.component';
 import { ScheduledTransfersComponent } from './scheduled-transfers.component';
 import { TransferSessionService } from './data-access/transfer-session.service';
 import { isOutcomeUnknown, problemOf } from '../../core/errors/http-error';
@@ -57,6 +58,7 @@ import {
     RecipientAutocompleteComponent,
     ThbCurrencyPipe,
     ReactiveFormsModule,
+    BankTransfersComponent,
     ScheduledTransfersComponent,
     RecipientFieldsComponent,
     TransferConfirmComponent,
@@ -233,6 +235,7 @@ import {
           </form>
         </section>
 
+        <app-bank-transfers />
         <app-scheduled-transfers />
       }
     </div>

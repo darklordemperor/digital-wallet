@@ -40,6 +40,25 @@ of `audit.audit_archives` was changed; the archived file itself has the rows and
 ### AuditChainSealingStalled
 New audit rows are not protected yet. Look for errors of `AuditChainJob`.
 
+## Other bank
+
+The money is safe in these cases, but one of two banks holds the wrong record of it. Never refund by hand while the
+other bank may still pay: the customer would get the money twice.
+
+### BankTransferStuck
+The other bank does not answer, or answers "still working on it" even to the cancellation. Look at the INFO log
+("still open") of `SettleBankTransfersUseCase` and at `OTHER_BANK_URL`. Nothing to repair: the service keeps asking and
+ends the transfer by itself. If the other bank is up, ask it about the id of the transfer.
+
+### BankReconciliationDifferences
+`POST /api/v1/admin/bank-reconciliation?day=` lists the payments. `UNKNOWN_HERE`: it paid something this wallet never
+asked for. `NOT_COMPLETED_HERE`: it paid, and here the transfer is open or refunded; refunded means that the customer
+has the money twice. `MISSING_THERE`: completed here, not in its list. `AMOUNT_DIFFERS`: the amounts differ. Settle it
+with the other bank and correct it with a new ledger entry.
+
+### BankReconciliationStale
+The other bank gave no list for three hours. Look at the WARN log of `BankTransferJobs`.
+
 ## Messages
 
 Events wait in the outbox or in Kafka; none is lost while you look for the cause.

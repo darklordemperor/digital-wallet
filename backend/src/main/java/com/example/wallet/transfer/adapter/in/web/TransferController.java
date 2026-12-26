@@ -5,6 +5,7 @@ import com.example.wallet.recipient.api.RecipientInput;
 import com.example.wallet.recipient.api.RecipientRef;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.model.AuthenticatedUser;
+import com.example.wallet.transfer.api.TransferConfirmation.OtpRequest;
 import com.example.wallet.transfer.api.TransferResult;
 import com.example.wallet.transfer.application.usecase.GetTransferReceiptUseCase;
 import com.example.wallet.transfer.application.usecase.TransferOtpService;
@@ -110,7 +111,7 @@ public class TransferController {
     @PostMapping("/otp")
     @Operation(
             summary = "Send a one-time code (mock email) for a transfer, or tell the client to use its authenticator")
-    public TransferOtpService.OtpRequest requestOtp(
+    public OtpRequest requestOtp(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @Valid @RequestBody OtpRequestBody request) {
         RecipientRef recipient = recipientDirectory.normalize(
                 request.recipient().type(),

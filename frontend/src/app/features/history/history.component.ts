@@ -378,6 +378,8 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     { label: $localize`:@@tx.type.sent:Sent`, value: 'TRANSFER_OUT' },
     { label: $localize`:@@tx.type.refund:Refund`, value: 'REVERSAL_IN' },
     { label: $localize`:@@tx.type.reversed:Reversed`, value: 'REVERSAL_OUT' },
+    { label: $localize`:@@tx.type.bank-out:To another bank`, value: 'BANK_OUT' },
+    { label: $localize`:@@tx.type.bank-refund:Returned by the other bank`, value: 'BANK_REFUND' },
   ];
 
   protected readonly periodOptions: { label: string; value: Exclude<PeriodPreset, 'custom'> }[] = [
@@ -555,6 +557,10 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
         return $localize`:@@tx.type.refund:Refund`;
       case 'REVERSAL_OUT':
         return $localize`:@@tx.type.reversed:Reversed`;
+      case 'BANK_OUT':
+        return $localize`:@@tx.type.bank-out:To another bank`;
+      case 'BANK_REFUND':
+        return $localize`:@@tx.type.bank-refund:Returned by the other bank`;
     }
   }
 

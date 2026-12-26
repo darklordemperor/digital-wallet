@@ -1,0 +1,50 @@
+rule_files:
+  - ../alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      # Two instances see the same transfer, which ends after 30 minutes.
+      - series: 'wallet_bank_transfers_oldest_pending_seconds{instance="a"}'
+        values: '0+60x30 0x200'
+      - series: 'wallet_bank_transfers_oldest_pending_seconds{instance="b"}'
+        values: '0+60x30 0x200'
+      # One comparison finds something that the next does not, later a difference that stays.
+      - series: 'wallet_bank_reconciliation_differences{instance="a"}'
+        values: '-1x9 1x59 0x9 2x120'
+      # The comparison stops after 10 minutes.
+      - series: 'wallet_bank_reconciliation_last_run_seconds{instance="a"}'
+        values: '0x9 600x240'
+    alert_rule_test:
+      - eval_time: 24m
+        alertname: BankTransferStuck
+        exp_alerts: []
+      - eval_time: 27m
+        alertname: BankTransferStuck
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "A transfer to another bank has been open for 27m 0s"
+              description: "The money left the wallet and nobody knows yet whether it arrived. The other bank gives no final answer."
+      - eval_time: 32m
+        alertname: BankTransferStuck
+        exp_alerts: []
+      - eval_time: 69m
+        alertname: BankReconciliationDifferences
+        exp_alerts: []
+      - eval_time: 155m
+        alertname: BankReconciliationDifferences
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "2 payment(s) of yesterday differ from the list of the other bank"
+              description: "See the ERROR log of ReconcileOtherBankUseCase, or POST /api/v1/admin/bank-reconciliation for the list."
+      - eval_time: 9m
+        alertname: BankReconciliationStale
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: BankReconciliationStale
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Not compared with the other bank for 3h 10m 0s"

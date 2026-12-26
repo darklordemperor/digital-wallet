@@ -155,6 +155,7 @@ digital-wallet/
 │   ├── notification/    # module: asks the notification service to deliver messages
 │   ├── recipient/       # module: recipient lookup, saved recipients, aliases, banks
 │   ├── transfer/        # module: transfers, OTP, reversals, receipts, daily limit, favorites
+│   ├── interbank/       # module: transfers to another bank (saga, refund, comparison)
 │   ├── payment/         # module: top-ups, saved cards and payment webhooks
 │   ├── risk/            # module: fraud and velocity alerts
 │   ├── scheduling/      # module: one-time and recurring transfers
@@ -658,6 +659,8 @@ See [k6/README.md](k6/README.md) to run opposite-direction concurrent transfers,
 | `PUBLIC_URL` | `http://localhost:8088` | address of the site in the links of emails |
 | `PASSKEY_ORIGINS` | `PUBLIC_URL` | pages that may use passkeys, separated by commas |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Mailpit | mail server of the notification service for real emails |
+| `OTHER_BANK_URL`, `OTHER_BANK_API_KEY` | blank; Compose: the simulator `other-bank` | the other bank. Blank turns transfers to another bank off |
+| `OTHER_BANK_GIVE_UP_AFTER` | `PT10M` | after this time without an answer the other bank is asked to cancel |
 | `MAILPIT_PORT` | `8025` | Compose: where to read those emails, http://localhost:8025 |
 | `SESSION_IDLE` | `PT15M` | a session without activity ends after this time; the page has the same limit |
 | `SECURE_COOKIES` | `true` | `Secure` flag on the session cookies; set `false` only for plain HTTP on a host other than localhost |

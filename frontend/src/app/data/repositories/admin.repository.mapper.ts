@@ -71,6 +71,7 @@ export function toReconciliationReportEntity(
     })),
     totalWalletBalance: dto.totalWalletBalance,
     totalTopups: dto.totalTopups,
+    totalSentOut: dto.totalSentOut,
   };
 }
 

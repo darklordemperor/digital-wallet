@@ -52,6 +52,36 @@ groups:
           summary: "Ledger reconciliation has not completed for over 1 hour"
           description: "Last successful run was {{ $value | humanizeDuration }} ago."
 
+  - name: wallet-other-bank
+    rules:
+      - alert: BankTransferStuck
+        # The service gives up after 10 minutes, but refunds only when the other bank confirms that it will not pay.
+        expr: max(wallet_bank_transfers_oldest_pending_seconds) > 1200
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A transfer to another bank has been open for {{ $value | humanizeDuration }}"
+          description: "The money left the wallet and nobody knows yet whether it arrived. The other bank gives no final answer."
+
+      - alert: BankReconciliationDifferences
+        # Longer than one comparison, so a transfer around midnight that ends a moment later does not count.
+        expr: max(wallet_bank_reconciliation_differences) > 0
+        for: 70m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} payment(s) of yesterday differ from the list of the other bank"
+          description: "See the ERROR log of ReconcileOtherBankUseCase, or POST /api/v1/admin/bank-reconciliation for the list."
+
+      - alert: BankReconciliationStale
+        expr: time() - max(wallet_bank_reconciliation_last_run_seconds) > 10800 and max(wallet_bank_reconciliation_last_run_seconds) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Not compared with the other bank for {{ $value | humanizeDuration }}"
+
   - name: wallet-messaging
     rules:
       - alert: OutboxPublisherLagging

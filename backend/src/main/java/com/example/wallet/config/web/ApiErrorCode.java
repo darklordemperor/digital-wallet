@@ -70,6 +70,7 @@ public enum ApiErrorCode {
     SCHEDULE_INVALID_STATE(422, "Action not allowed in the schedule's current state"),
     SCHEDULE_NOT_CANCELLABLE(422, "Schedule can no longer be cancelled"),
     SCHEDULE_EXPIRED(422, "Schedule has no future occurrence"),
+    BANK_TRANSFERS_UNAVAILABLE(422, "Transfers to other banks are switched off"),
     REVERSAL_INSUFFICIENT_BALANCE(422, "Recipient balance too low to reverse"),
     // 423 / 429
     ACCOUNT_LOCKED(423, "Too many failed logins; see Retry-After"),

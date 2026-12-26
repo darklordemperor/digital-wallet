@@ -12,8 +12,9 @@ import java.util.UUID;
  * @param mismatches at most {@code sampleLimit} rows, ordered by wallet id; {@code mismatchCount} is the full count
  * @param invariants one entry per system-wide check, in a fixed order
  * @param totalWalletBalance sum of all wallet balances
- * @param totalTopups sum of all completed top-ups: the only way money enters the system, so it must equal
- *     {@code totalWalletBalance} (transfers and reversals move money between wallets and net to zero)
+ * @param totalTopups sum of all completed top-ups: the only way money enters the system
+ * @param totalSentOut what went to other banks and did not come back: the only way it leaves. All wallets together
+ *     hold {@code totalTopups - totalSentOut} (transfers and reversals between wallets net to zero)
  */
 public record ReconciliationReport(
         Instant checkedAt,
@@ -22,7 +23,8 @@ public record ReconciliationReport(
         List<Mismatch> mismatches,
         List<InvariantCheck> invariants,
         BigDecimal totalWalletBalance,
-        BigDecimal totalTopups) {
+        BigDecimal totalTopups,
+        BigDecimal totalSentOut) {
 
     public ReconciliationReport {
         mismatches = List.copyOf(mismatches);

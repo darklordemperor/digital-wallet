@@ -35,6 +35,31 @@ services:
       retries: 10
 
   # Takes the real emails and delivers none: read them at http://localhost:8025.
+  # Plays another bank, a separate system that can be slow, fail or answer twice: see the start of the file.
+  other-bank:
+    image: node:24-alpine
+    command: ["node", "/app/server.mjs"]
+    user: node
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      API_KEY: ${OTHER_BANK_API_KEY:-dev-only-other-bank-key}
+      DATA_FILE: /home/node/transfers.jsonl
+      CALLBACK_URL: ${OTHER_BANK_CALLBACK_URL:-http://backend:8080/api/v1/webhooks/bank-transfers}
+    volumes:
+      - ./infra/other-bank/server.mjs:/app/server.mjs:ro
+      # The home directory belongs to the user node, so the new volume does too.
+      - other_bank_data:/home/node
+    ports:
+      - "127.0.0.1:${OTHER_BANK_PORT:-8070}:8070"
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8070/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   mailpit:
     image: axllent/mailpit:v1.27
     container_name: digital-wallet-mailpit
@@ -115,6 +140,10 @@ services:
       # Encrypts emails for the notification service; both sides need the same key.
       MESSAGE_ENCRYPTION_KEY: ${MESSAGE_ENCRYPTION_KEY:-}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+      # Transfers to another bank. It is not needed to start: without it, they wait.
+      OTHER_BANK_URL: ${OTHER_BANK_URL:-http://other-bank:8070}
+      OTHER_BANK_API_KEY: ${OTHER_BANK_API_KEY:-dev-only-other-bank-key}
+      OTHER_BANK_GIVE_UP_AFTER: ${OTHER_BANK_GIVE_UP_AFTER:-PT10M}
       # Shared rate-limit buckets, so all instances enforce the same budgets.
       RATE_LIMIT_STORE: redis
       # Only load tests turn the limits off.
@@ -303,6 +332,7 @@ services:
 
 volumes:
   postgres_data:
+  other_bank_data:
   notification_postgres_data:
   loki_data:
   alloy_data:

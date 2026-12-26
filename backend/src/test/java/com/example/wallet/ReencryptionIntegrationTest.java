@@ -112,7 +112,7 @@ class ReencryptionIntegrationTest {
                 .flatMap(module -> module.columns().stream())
                 .map(column -> column.table() + "." + column.column())
                 .collect(Collectors.toSet());
-        // The constraints of V24 name the columns; the 2FA secret has none.
+        // The constraints of V24 and V32 name the columns; the 2FA secret has none.
         Set<String> constrained = Set.copyOf(jdbcClient
                 .sql("SELECT n.nspname || '.' || t.relname || '.' || a.attname FROM pg_constraint c"
                         + " JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace"
@@ -120,11 +120,11 @@ class ReencryptionIntegrationTest {
                         + " WHERE c.conname LIKE '%_encrypted_check'")
                 .query(String.class)
                 .list());
-        assertThat(constrained).hasSize(5);
+        assertThat(constrained).hasSize(6);
         assertThat(listed)
                 .containsAll(constrained)
                 .contains("identity.user_totp.secret_ciphertext")
-                .hasSize(6);
+                .hasSize(7);
         assertThat(secretCipher.hasOtherKeys()).isFalse();
 
         assertThatThrownBy(() -> jdbcClient

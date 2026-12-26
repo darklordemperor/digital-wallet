@@ -1,6 +1,7 @@
 package com.example.wallet.shared.application.port.out;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -21,6 +22,15 @@ public interface WalletMetrics {
 
     /** Records an audit hash chain verification (gauges: broken 0/1, unsealed rows, last run time). */
     void auditChainVerified(boolean intact, long unsealedRows, Instant checkedAt);
+
+    /** Counts a transfer to another bank that has come to its end ({@code COMPLETED} or {@code REFUNDED}). */
+    void bankTransferFinished(String result);
+
+    /** Records how long the oldest open transfer to another bank has been waiting; zero if there is none. */
+    void oldestPendingBankTransfer(Duration age);
+
+    /** Records how many payments differ between this application and the other bank (gauge, -1: not compared yet). */
+    void otherBankReconciled(long differences, Instant checkedAt);
 
     /** Records how many values of an encrypted column still use an old key (gauge per column). */
     void oldEncryptedValues(String column, long count);

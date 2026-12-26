@@ -23,6 +23,12 @@ public interface LedgerPosting {
     /** Moves money back for a reversal: {@code from} is the original recipient, {@code to} the original sender. */
     Posted postReversal(Wallet from, Wallet to, BigDecimal amount, UUID reversalId);
 
+    /** Debits money that goes to another bank and returns the wallet with its new balance. */
+    Wallet postBankOut(Wallet wallet, BigDecimal amount, UUID bankTransferId);
+
+    /** Credits money that another bank did not take. */
+    Wallet postBankRefund(Wallet wallet, BigDecimal amount, UUID bankTransferId);
+
     /** The wallet's balance right after that top-up, for idempotent replays. */
     Optional<BigDecimal> findBalanceAfterTopup(UUID topupId, UUID walletId);
 

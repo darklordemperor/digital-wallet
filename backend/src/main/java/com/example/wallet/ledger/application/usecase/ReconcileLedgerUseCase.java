@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class ReconcileLedgerUseCase implements LedgerReconciliation {
 
     static final int SAMPLE_LIMIT = 100;
     private static final int PAGE_SIZE = 1_000;
+    private static final String TOPUP = "TOPUP";
     public static final String SYSTEM_TOTAL = "SYSTEM_TOTAL";
 
     private static final Logger log = LoggerFactory.getLogger(ReconcileLedgerUseCase.class);
@@ -59,19 +61,25 @@ public class ReconcileLedgerUseCase implements LedgerReconciliation {
                 mismatchCount == 0 ? List.of() : reconciliationRepository.findMismatches(SAMPLE_LIMIT);
         BigDecimal totalBalance = reconciliationRepository.sumWalletBalances();
         BigDecimal totalTopups = BigDecimal.ZERO.setScale(2);
+        BigDecimal totalSentOut = BigDecimal.ZERO.setScale(2);
         List<ReconciliationReport.InvariantCheck> invariants = new ArrayList<>();
         for (MovementSource source : movementSources) {
             SourceResult result = check(source);
-            totalTopups = totalTopups.add(result.enteredTotal());
+            if (TOPUP.equals(source.referenceType())) {
+                totalTopups = totalTopups.add(result.enteredTotal());
+            } else {
+                // What enters in another way is money that another bank sent back.
+                totalSentOut = totalSentOut.add(result.leftTotal()).subtract(result.enteredTotal());
+            }
             invariants.add(new ReconciliationReport.InvariantCheck(
                     source.checkName(), source.description(), result.violations()));
         }
         invariants.add(new ReconciliationReport.InvariantCheck(
                 SYSTEM_TOTAL,
-                "Sum of all wallet balances equals sum of all top-ups (money only enters via top-ups)",
-                totalBalance.compareTo(totalTopups) == 0 ? 0 : 1));
-        ReconciliationReport report =
-                new ReconciliationReport(now, wallets, mismatchCount, sample, invariants, totalBalance, totalTopups);
+                "Sum of all wallet balances equals top-ups minus money sent to other banks",
+                totalBalance.compareTo(totalTopups.subtract(totalSentOut)) == 0 ? 0 : 1));
+        ReconciliationReport report = new ReconciliationReport(
+                now, wallets, mismatchCount, sample, invariants, totalBalance, totalTopups, totalSentOut);
 
         if (report.consistent()) {
             log.info("Ledger reconciliation OK: {} wallets checked, all double-entry invariants hold", wallets);
@@ -90,11 +98,12 @@ public class ReconcileLedgerUseCase implements LedgerReconciliation {
             report.invariants().stream()
                     .filter(check -> !check.holds())
                     .forEach(check -> log.error(
-                            "Double-entry invariant {} violated by {} record(s); total balance {} vs top-ups {}",
+                            "Double-entry invariant {} violated by {} record(s); balances {}, top-ups {}, sent out {}",
                             check.name(),
                             check.violations(),
                             report.totalWalletBalance(),
-                            report.totalTopups()));
+                            report.totalTopups(),
+                            report.totalSentOut()));
         }
         walletMetrics.reconciliationCompleted(mismatchCount, report.invariantViolations(), now);
         return report;
@@ -105,6 +114,7 @@ public class ReconcileLedgerUseCase implements LedgerReconciliation {
         long recorded = 0;
         long violations = source.countOwnViolations();
         BigDecimal enteredTotal = BigDecimal.ZERO;
+        BigDecimal leftTotal = BigDecimal.ZERO;
         UUID lastId = null;
         List<Movement> page;
         do {
@@ -115,15 +125,17 @@ public class ReconcileLedgerUseCase implements LedgerReconciliation {
             MovementCheck result = reconciliationRepository.check(source.referenceType(), page);
             recorded += result.recorded();
             violations += result.unbalanced();
-            enteredTotal = page.stream()
-                    .filter(movement -> movement.debitWalletId() == null)
-                    .map(Movement::amount)
-                    .reduce(enteredTotal, BigDecimal::add);
+            enteredTotal = enteredTotal.add(sum(page, movement -> movement.debitWalletId() == null));
+            leftTotal = leftTotal.add(sum(page, movement -> movement.creditWalletId() == null));
             lastId = page.getLast().id();
         } while (page.size() == PAGE_SIZE);
         long orphans = reconciliationRepository.countReferences(source.referenceType()) - recorded;
-        return new SourceResult(violations + orphans, enteredTotal);
+        return new SourceResult(violations + orphans, enteredTotal, leftTotal);
     }
 
-    private record SourceResult(long violations, BigDecimal enteredTotal) {}
+    private static BigDecimal sum(List<Movement> movements, Predicate<Movement> filter) {
+        return movements.stream().filter(filter).map(Movement::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private record SourceResult(long violations, BigDecimal enteredTotal, BigDecimal leftTotal) {}
 }

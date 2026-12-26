@@ -99,7 +99,13 @@ export interface TransferResponse {
 }
 
 export type TransactionEntryType =
-  'TOPUP' | 'TRANSFER_IN' | 'TRANSFER_OUT' | 'REVERSAL_IN' | 'REVERSAL_OUT';
+  | 'TOPUP'
+  | 'TRANSFER_IN'
+  | 'TRANSFER_OUT'
+  | 'REVERSAL_IN'
+  | 'REVERSAL_OUT'
+  | 'BANK_OUT'
+  | 'BANK_REFUND';
 
 export interface TransactionItem {
   id: string;
@@ -262,6 +268,7 @@ export interface ReconciliationReport {
   invariants?: { name: string; description: string; violations: number }[];
   totalWalletBalance?: number;
   totalTopups?: number;
+  totalSentOut?: number;
 }
 
 export type RecipientType = 'EMAIL' | 'PROMPTPAY_PHONE' | 'BANK_ACCOUNT';
@@ -317,6 +324,25 @@ export interface TransferOtpRequest {
   maskedEmail: string | null;
   reference: string | null;
   expiresIn: number;
+}
+
+export interface BankTransfer {
+  id: string;
+  accountDisplay: string;
+  amount: number;
+  note: string | null;
+  status: 'PENDING' | 'COMPLETED' | 'REFUNDED';
+  failureReason: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface CreateBankTransfer {
+  accountNumber: string;
+  amount: number;
+  note: string | null;
+  otp?: string;
+  otpChallengeId?: string | null;
 }
 
 export interface MockEmail {

@@ -481,6 +481,10 @@ export class DashboardComponent implements OnInit {
         return $localize`:@@tx.type.refund:Refund`;
       case 'REVERSAL_OUT':
         return $localize`:@@tx.type.reversed:Reversed`;
+      case 'BANK_OUT':
+        return $localize`:@@tx.type.bank-out:To another bank`;
+      case 'BANK_REFUND':
+        return $localize`:@@tx.type.bank-refund:Returned by the other bank`;
     }
   }
 

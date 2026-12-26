@@ -55,6 +55,8 @@ import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
             <option value="TRANSFER_IN" i18n="@@admin.transfer-in">Transfer In</option>
             <option value="REVERSAL_IN" i18n="@@admin.reversal-in">Reversal In</option>
             <option value="REVERSAL_OUT" i18n="@@admin.reversal-out">Reversal Out</option>
+            <option value="BANK_OUT" i18n="@@admin.bank-out">To Another Bank</option>
+            <option value="BANK_REFUND" i18n="@@admin.bank-refund">Bank Refund</option>
           </select>
         </div>
         <button
