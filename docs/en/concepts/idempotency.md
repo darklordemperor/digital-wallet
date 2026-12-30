@@ -34,7 +34,7 @@ error: (err: unknown) => {
 
 The screen distinguishes an unknown outcome from a confirmed rejection. Keeping the key lets the server recognize the original instruction. A new key would represent another payment, even for the same amount.
 
-[TransferUseCase.java · L163–173](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L163-L173)
+[TransferUseCase.java · L164–174](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L164-L174)
 
 ```java
 // Check idempotency after acquiring locks

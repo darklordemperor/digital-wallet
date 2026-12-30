@@ -27,7 +27,7 @@ private CompletableFuture<?> send(OutboxEvent event) throws Exception {
     record.headers().add(EVENT_ID_HEADER, event.id().toString().getBytes(StandardCharsets.UTF_8));
 ```
 
-The application publisher uses the event type as topic, aggregate ID as key and JSON as value. The transfer use case supplies [the transfer ID](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L240) as aggregate ID. The separate header contains the outbox row ID.
+The application publisher uses the event type as topic, aggregate ID as key and JSON as value. The transfer use case supplies [the transfer ID](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L241) as aggregate ID. The separate header contains the outbox row ID.
 
 [EventIds.java · L14–21](../../../backend/src/main/java/com/example/wallet/shared/adapter/in/kafka/EventIds.java#L14-L21)
 

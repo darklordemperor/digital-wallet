@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferUseCase.java · L188–197](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L188-L197)
+[TransferUseCase.java · L189–198](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L189-L198)
 
 ```java
 if (!"ACTIVE".equals(senderWallet.status()) || !"ACTIVE".equals(recipientWallet.status())) {
@@ -34,7 +34,7 @@ dailyTransferLimitPolicy.check(senderWallet.id(), amount);
 
 These checks happen after acquiring both wallets. Whichever request wins the lock goes first. The sender lock also protects the daily total check against a second payment using the old total.
 
-[TransferIntegrationTest.java · L224–227](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L224-L227)
+[TransferIntegrationTest.java · L241–244](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L241-L244)
 
 ```java
 assertThat(succeeded).isEqualTo(5);

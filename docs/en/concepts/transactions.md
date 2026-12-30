@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferUseCase.java · L118–129](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L118-L129)
+[TransferUseCase.java · L119–130](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L119-L130)
 
 ```java
 @Transactional(noRollbackFor = TransferOtpException.class)

@@ -60,7 +60,7 @@ The service locks the challenge for the current user and checks usability. Chang
 
 ## What to check
 
-See [transfer OTP tests](../../../backend/src/test/java/com/example/wallet/TransferOtpIntegrationTest.java). In [the transfer transaction](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L163-L200), replay detection comes before approval. A retry of an already completed payment should return its result without consuming another code.
+See [transfer OTP tests](../../../backend/src/test/java/com/example/wallet/TransferOtpIntegrationTest.java). In [the transfer transaction](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L164-L201), replay detection comes before approval. A retry of an already completed payment should return its result without consuming another code.
 
 ---
 

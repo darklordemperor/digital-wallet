@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferUseCase.java · L240](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L240)
+[TransferUseCase.java · L241](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L241)
 
 ```java
 outboxEventRepository.insert("TRANSFER", transfer.id(), OUTBOX_EVENT_TYPE, outboxPayload);

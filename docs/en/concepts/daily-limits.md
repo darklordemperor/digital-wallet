@@ -38,7 +38,7 @@ public DailyLimitStatus status(UUID walletId) {
 
 The policy uses its configured time zone to calculate the day boundary and next reset. It uses the wallet override when present and otherwise uses the default. Transfers to [another bank](saga.md) count as well; returned ones do not. Remaining allowance is clamped at zero if a lower limit is introduced after earlier payments.
 
-[TransferUseCase.java · L192–200](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L192-L200)
+[TransferUseCase.java · L193–201](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L193-L201)
 
 ```java
 if (senderWallet.balance().compareTo(amount) < 0) {

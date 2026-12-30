@@ -27,7 +27,7 @@ private CompletableFuture<?> send(OutboxEvent event) throws Exception {
     record.headers().add(EVENT_ID_HEADER, event.id().toString().getBytes(StandardCharsets.UTF_8));
 ```
 
-The topic comes from the event type. The aggregate ID becomes the message key. The separate event ID travels in a header for deduplication. [TransferUseCase](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L240) uses the transfer ID as the aggregate ID, so two payments from the same wallet can have different keys.
+The topic comes from the event type. The aggregate ID becomes the message key. The separate event ID travels in a header for deduplication. [TransferUseCase](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L241) uses the transfer ID as the aggregate ID, so two payments from the same wallet can have different keys.
 
 [KafkaConfig.java · L59–64](../../../backend/src/main/java/com/example/wallet/shared/config/KafkaConfig.java#L59-L64)
 

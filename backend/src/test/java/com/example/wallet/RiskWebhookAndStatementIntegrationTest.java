@@ -172,6 +172,47 @@ class RiskWebhookAndStatementIntegrationTest {
                 .andExpect(jsonPath("$.attemptCount").value(2));
     }
 
+    @Test
+    void replayOfADeclinedPaymentKeepsTheReason() throws Exception {
+        String userToken = register("wh-declined-" + UUID.randomUUID() + "@example.com");
+        String adminToken = registerAdmin("wh-declined-admin-" + UUID.randomUUID() + "@example.com");
+        String intentRes = mockMvc.perform(post("/api/v1/topups/card/intents")
+                        .header("Authorization", "Bearer " + userToken)
+                        .header("Idempotency-Key", "wh-declined-" + UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "cardNumber": "4242424242424242",
+                                  "expMonth": 12,
+                                  "expYear": 2030,
+                                  "cvv": "123",
+                                  "holderName": "WH User",
+                                  "amount": 150.00
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String intentId = objectMapper.readTree(intentRes).get("intentId").asString();
+        mockMvc.perform(post("/api/v1/topups/card/intents/" + intentId + "/3ds/verify")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"simulateDecline\":true}"))
+                .andExpect(status().isOk());
+        UUID deliveryId = jdbcClient
+                .sql("SELECT id FROM payment.webhook_deliveries WHERE intent_id = :id")
+                .param("id", UUID.fromString(intentId))
+                .query(UUID.class)
+                .single();
+
+        mockMvc.perform(post("/api/v1/admin/webhooks/" + deliveryId + "/retry")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attemptCount").value(2))
+                .andExpect(jsonPath("$.errorMessage").value("Card declined by issuing bank (simulated 3DS failure)."));
+    }
+
     private String register(String email) throws Exception {
         String res = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

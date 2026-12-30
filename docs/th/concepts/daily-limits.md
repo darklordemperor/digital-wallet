@@ -38,7 +38,7 @@ public DailyLimitStatus status(UUID walletId) {
 
 นโยบายใช้เขตเวลาที่ตั้งค่าไว้เพื่อคำนวณขอบเขตวันและรีเซ็ตถัดไป ใช้การทับซ้อนของกระเป๋าก่อนถ้ามี มิฉะนั้นใช้ค่าเริ่มต้น การโอนไป[ธนาคารอื่น](saga.md)ถูกนับด้วย ยกเว้นรายการที่ได้เงินคืน ส่วนที่เหลือถูก clamp ที่ศูนย์หากมีขีดจำกัดต่ำกว่าหลังจากชำระเงินก่อนหน้า
 
-[TransferUseCase.java · L192–200](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L192-L200)
+[TransferUseCase.java · L193–201](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L193-L201)
 
 ```java
 if (senderWallet.balance().compareTo(amount) < 0) {

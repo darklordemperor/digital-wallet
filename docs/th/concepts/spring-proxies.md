@@ -15,7 +15,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransferUseCase.java · L80–96](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L80-L96)
+[TransferUseCase.java · L81–97](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L81-L97)
 
 ```java
 @Transactional(noRollbackFor = TransferOtpException.class)
@@ -57,7 +57,7 @@ assertThat(count("transfer", "success")).isEqualTo(successBefore + 1);
 
 ## วิธีตรวจสอบ
 
-เปรียบเทียบ [overload](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L98-L110) อื่นๆ กับคำเรียก [bean ledgers แยกต่างหาก](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L212-L214) ตัวหลังสามารถประยุกต์คำแนะนำธุรกรรมของตัวเองได้ การเรียกโดยตรงภายในวัตถุเดียวกันไม่สามารถพึ่งพาการจับตัวแทนที่สดใหม่ได้
+เปรียบเทียบ [overload](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L99-L111) อื่นๆ กับคำเรียก [bean ledgers แยกต่างหาก](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L213-L215) ตัวหลังสามารถประยุกต์คำแนะนำธุรกรรมของตัวเองได้ การเรียกโดยตรงภายในวัตถุเดียวกันไม่สามารถพึ่งพาการจับตัวแทนที่สดใหม่ได้
 
 ---
 

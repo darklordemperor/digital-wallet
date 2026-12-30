@@ -34,7 +34,7 @@ error: (err: unknown) => {
 
 หน้าจอแยกผลลัพธ์ที่ไม่ทราบจากปฏิเสธที่ยืนยันไว้ การเก็บ key ให้เซิร์ฟเวอร์จดจำคำสั่งเดิมได้ Key ใหม่จะแทนการชำระเงินอื่นแม้เป็นจำนวนเดียวกัน
 
-[TransferUseCase.java · L163–173](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L163-L173)
+[TransferUseCase.java · L164–174](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L164-L174)
 
 ```java
 // Check idempotency after acquiring locks

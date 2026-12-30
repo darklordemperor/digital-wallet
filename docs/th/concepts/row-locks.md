@@ -47,7 +47,7 @@ private List<Wallet> lockWallets(UUID firstWalletId, UUID secondWalletId) {
 
 `FOR NO KEY UPDATE` จัดการการอัปเดตยอดเงินที่แข่งขันกันในขณะที่อนุญาตให้ธุรกรรมอื่นอ้างอิง ID กระเป๋าเงินเดียวกันผ่าน foreign key ฐานข้อมูลเก็บพวกมันเกินกว่าวิธี Java นี้จนกว่าธุรกรรมรอบข้างจะสิ้นสุด อนุประโยค WHERE จำกัดแถวที่เลือกสำหรับการล็อก
 
-[TransferUseCase.java · L155–158](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L155-L158)
+[TransferUseCase.java · L156–159](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L156-L159)
 
 ```java
 // Lock both wallets in ascending UUID order inside PostgreSQL to prevent deadlocks

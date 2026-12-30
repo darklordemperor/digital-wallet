@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
@@ -218,6 +219,91 @@ class CardTopupWebhookIntegrationTest {
         mockMvc.perform(get("/api/v1/wallets/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(0));
+    }
+
+    @Test
+    void replayOfAnIntentReturnsTheFirstResultEvenIfTheWalletIsFrozenByNow() throws Exception {
+        String email = "card-replay-" + UUID.randomUUID() + "@example.com";
+        String token = registerUser(email);
+        String key = "card-replay-" + UUID.randomUUID();
+        String intentId = createIntent(token, key);
+        freezeWallet(email);
+
+        mockMvc.perform(intentRequest(token, key))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.intentId").value(intentId));
+        mockMvc.perform(intentRequest(token, "card-new-" + UUID.randomUUID()))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("WALLET_FROZEN"));
+    }
+
+    @Test
+    void paymentForAFrozenWalletFailsWithAuditAndDeliveryRecord() throws Exception {
+        String email = "card-frozen-" + UUID.randomUUID() + "@example.com";
+        String token = registerUser(email);
+        UUID intentId = UUID.fromString(createIntent(token, "card-frozen-" + UUID.randomUUID()));
+        freezeWallet(email);
+
+        String payload = "{\"eventId\":\"evt_" + UUID.randomUUID() + "\",\"type\":\"payment_intent.succeeded\","
+                + "\"intentId\":\"" + intentId + "\",\"failureReason\":null}";
+        mockMvc.perform(post("/api/v1/webhooks/payment-gateway")
+                        .header(
+                                "X-Webhook-Signature",
+                                WebhookSignature.sign(
+                                        webhookSecret, Instant.now().getEpochSecond(), payload))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.balanceAfter").value(0));
+
+        assertThat(jdbcClient
+                        .sql("SELECT metadata ->> 'reason' FROM audit.audit_logs"
+                                + " WHERE action = 'CARD_TOPUP_FAILED' AND entity_id = :id")
+                        .param("id", intentId)
+                        .query(String.class)
+                        .list())
+                .containsExactly("Wallet is frozen.");
+        assertThat(jdbcClient
+                        .sql("SELECT error_message FROM payment.webhook_deliveries WHERE intent_id = :id")
+                        .param("id", intentId)
+                        .query(String.class)
+                        .list())
+                .containsExactly("Wallet is frozen.");
+    }
+
+    private String createIntent(String token, String idempotencyKey) throws Exception {
+        String res = mockMvc.perform(intentRequest(token, idempotencyKey))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return objectMapper.readTree(res).get("intentId").asString();
+    }
+
+    private static MockHttpServletRequestBuilder intentRequest(String token, String idempotencyKey) {
+        return post("/api/v1/topups/card/intents")
+                .header("Authorization", "Bearer " + token)
+                .header("Idempotency-Key", idempotencyKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "cardNumber": "4242424242424242",
+                          "expMonth": 12,
+                          "expYear": 2030,
+                          "cvv": "123",
+                          "holderName": "Card Tester",
+                          "amount": 100.00
+                        }
+                        """);
+    }
+
+    private void freezeWallet(String email) {
+        jdbcClient
+                .sql("UPDATE ledger.wallets SET status = 'FROZEN'"
+                        + " WHERE user_id = (SELECT id FROM identity.users WHERE email = :email)")
+                .param("email", email)
+                .update();
     }
 
     private String registerUser(String email) throws Exception {

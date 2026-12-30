@@ -23,6 +23,7 @@ import com.example.wallet.payment.domain.model.SavedCard;
 import com.example.wallet.payment.domain.model.Topup;
 import com.example.wallet.payment.domain.model.WebhookSignature;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
+import com.example.wallet.shared.application.usecase.JsonText;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
@@ -132,6 +133,10 @@ public class CardTopupUseCase implements WebhookDeliveries {
         return webhookDeliveryRepository.findRecent(page, size);
     }
 
+    /**
+     * Replays a delivery through the normal handler. Only handled deliveries are recorded, so the intent is already
+     * settled and the replay never moves money: it counts the attempt and keeps the recorded reason.
+     */
     @Override
     @Transactional
     public WebhookDelivery retryWebhookDelivery(UUID deliveryId, String requestId) {
@@ -148,7 +153,7 @@ public class CardTopupUseCase implements WebhookDeliveries {
                 new WebhookEvent(
                         existing.eventId(), existing.eventType(), existing.intentId(), existing.errorMessage()),
                 requestId);
-        return webhookDeliveryRepository.recordRetry(deliveryId, 200, "DELIVERED", null);
+        return webhookDeliveryRepository.recordRetry(deliveryId, 200, "DELIVERED", existing.errorMessage());
     }
 
     @Transactional(readOnly = true)
@@ -174,9 +179,6 @@ public class CardTopupUseCase implements WebhookDeliveries {
         Wallet wallet = walletAccounts
                 .lockByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
-        if (!"ACTIVE".equals(wallet.status())) {
-            throw new WalletFrozenException();
-        }
 
         CardDetails card = resolveCard(userId, cmd);
         String requestHash = RequestHashUtil.sha256Hex("CARD_TOPUP|" + amount.toPlainString() + "|" + card.brand() + "|"
@@ -189,6 +191,10 @@ public class CardTopupUseCase implements WebhookDeliveries {
                 throw new IdempotencyKeyConflictException(trimmedKey);
             }
             return toView(prev, user.email(), null);
+        }
+        // After the replay check: a repeated request gets its first result, whatever the wallet's status is now.
+        if (!"ACTIVE".equals(wallet.status())) {
+            throw new WalletFrozenException();
         }
 
         String otpCode = String.format("%06d", random.nextInt(1_000_000));
@@ -330,16 +336,7 @@ public class CardTopupUseCase implements WebhookDeliveries {
                     event.failureReason() != null && !event.failureReason().isBlank()
                             ? event.failureReason().trim()
                             : "Payment declined by card issuer.";
-            CardTopupIntent failed = intentRepository.markFailed(intent.id(), event.eventId(), reason);
-            auditTrail.record(new AuditLog(
-                    intent.userId(),
-                    "CARD_TOPUP_FAILED",
-                    "CARD_TOPUP_INTENT",
-                    intent.id(),
-                    requestId,
-                    "{\"eventId\":\"" + event.eventId() + "\",\"reason\":\"" + reason.replace("\"", "'") + "\"}"));
-            webhookDeliveryRepository.insert(intent.id(), event.eventId(), event.type(), 200, "DELIVERED", reason);
-            return toView(failed, user.email(), null);
+            return toView(fail(intent, event, reason, requestId), user.email(), null);
         }
 
         if (!"payment_intent.succeeded".equals(event.type())) {
@@ -350,8 +347,7 @@ public class CardTopupUseCase implements WebhookDeliveries {
                 .lockByUserId(intent.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
         if (!"ACTIVE".equals(wallet.status())) {
-            CardTopupIntent failed = intentRepository.markFailed(intent.id(), event.eventId(), "Wallet is frozen.");
-            return toView(failed, user.email(), wallet.balance());
+            return toView(fail(intent, event, "Wallet is frozen.", requestId), user.email(), wallet.balance());
         }
 
         String topupKey = "card-" + intent.id();
@@ -387,6 +383,21 @@ public class CardTopupUseCase implements WebhookDeliveries {
         walletMetrics.topupCompleted(intent.amount());
 
         return toView(succeeded, user.email(), updatedWallet.balance());
+    }
+
+    /** Ends the intent without a credit. The delivery itself was handled, so it is recorded as delivered. */
+    private CardTopupIntent fail(CardTopupIntent intent, WebhookEvent event, String reason, String requestId) {
+        CardTopupIntent failed = intentRepository.markFailed(intent.id(), event.eventId(), reason);
+        auditTrail.record(new AuditLog(
+                intent.userId(),
+                "CARD_TOPUP_FAILED",
+                "CARD_TOPUP_INTENT",
+                intent.id(),
+                requestId,
+                "{\"eventId\":\"" + JsonText.escape(event.eventId()) + "\",\"reason\":\"" + JsonText.escape(reason)
+                        + "\"}"));
+        webhookDeliveryRepository.insert(intent.id(), event.eventId(), event.type(), 200, "DELIVERED", reason);
+        return failed;
     }
 
     private CardDetails resolveCard(UUID userId, CreateIntentCommand cmd) {

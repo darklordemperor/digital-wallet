@@ -17,7 +17,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransferUseCase.java · L188–197](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L188-L197)
+[TransferUseCase.java · L189–198](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L189-L198)
 
 ```java
 if (!"ACTIVE".equals(senderWallet.status()) || !"ACTIVE".equals(recipientWallet.status())) {
@@ -34,7 +34,7 @@ dailyTransferLimitPolicy.check(senderWallet.id(), amount);
 
 การตรวจสอบเหล่านี้เกิดขึ้นหลังจากได้รับกระเป๋าเงินทั้งสองแล้ว ไม่ว่าคำขอใดจะชนะล็อคจะมาก่อน ล็อคผู้ส่งยังปกป้องการตรวจสอบรายวันรวมต่อการชำระเงินครั้งที่สองโดยใช้ยอดรวมเก่า
 
-[TransferIntegrationTest.java · L224–227](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L224-L227)
+[TransferIntegrationTest.java · L241–244](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L241-L244)
 
 ```java
 assertThat(succeeded).isEqualTo(5);

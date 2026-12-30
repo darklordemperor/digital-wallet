@@ -146,6 +146,23 @@ class TransferIntegrationTest {
     }
 
     @Test
+    void senderNameWithControlCharactersIsEscapedInTheOutboxEvent() throws Exception {
+        RegisteredUser alice = registerUser("alice-newline", "Alice\\n\\t\\\"Al\\\" Smith");
+        RegisteredUser bob = registerUser("bob-newline");
+        topupUseCase.execute(alice.userId(), "seed-" + UUID.randomUUID(), new BigDecimal("100.00"), "req-seed");
+
+        TransferResult result = transferUseCase.execute(
+                alice.userId(), "tx-" + UUID.randomUUID(), bob.email(), new BigDecimal("10.00"), null, "req-newline");
+
+        String senderName = jdbcClient
+                .sql("SELECT payload ->> 'senderName' FROM shared.outbox_events WHERE aggregate_id = :id")
+                .param("id", result.transferId())
+                .query(String.class)
+                .single();
+        assertThat(senderName).isEqualTo("Alice\n\t\"Al\" Smith");
+    }
+
+    @Test
     void transferShouldRejectSelfTransferMissingRecipientAndInsufficientBalance() throws Exception {
         RegisteredUser alice = registerUser("alice-err");
         RegisteredUser bob = registerUser("bob-err");
@@ -334,14 +351,19 @@ class TransferIntegrationTest {
     }
 
     private RegisteredUser registerUser(String prefix) throws Exception {
+        return registerUser(prefix, prefix + " User");
+    }
+
+    /** @param fullNameJson the name as it is written inside a JSON string */
+    private RegisteredUser registerUser(String prefix, String fullNameJson) throws Exception {
         String email = prefix + "-" + UUID.randomUUID() + "@example.com";
         String body = """
                 {
                   "email": "%s",
                   "password": "StrongPassword123!",
-                  "fullName": "%s User"
+                  "fullName": "%s"
                 }
-                """.formatted(email, prefix);
+                """.formatted(email, fullNameJson);
         MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

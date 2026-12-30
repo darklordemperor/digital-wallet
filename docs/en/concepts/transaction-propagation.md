@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferUseCase.java · L118–129](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L118-L129)
+[TransferUseCase.java · L119–130](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L119-L130)
 
 ```java
 @Transactional(noRollbackFor = TransferOtpException.class)
@@ -45,7 +45,7 @@ public Posted postTransfer(Wallet from, Wallet to, BigDecimal amount, UUID trans
 }
 ```
 
-The [transfer calls the ledger](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L212-L214) through a different bean. `MANDATORY` requires an existing transaction and participates in it. A call through this proxy without a transaction fails before move runs. The ledger method cannot commit just its half of this payment.
+The [transfer calls the ledger](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L213-L215) through a different bean. `MANDATORY` requires an existing transaction and participates in it. A call through this proxy without a transaction fails before move runs. The ledger method cannot commit just its half of this payment.
 
 ## What to check
 

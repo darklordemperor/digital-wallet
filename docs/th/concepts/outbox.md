@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransferUseCase.java · L240](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L240)
+[TransferUseCase.java · L241](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L241)
 
 ```java
 outboxEventRepository.insert("TRANSFER", transfer.id(), OUTBOX_EVENT_TYPE, outboxPayload);

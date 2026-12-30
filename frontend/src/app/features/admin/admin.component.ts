@@ -20,6 +20,14 @@ import { AdminTransactionsComponent } from './ui/admin-transactions.component';
 import { AdminWalletsComponent, PendingStatusChange } from './ui/admin-wallets.component';
 import { AdminWebhooksComponent } from './ui/admin-webhooks.component';
 
+/** The same transfer can be on screen in both lists; the form opens only in the one that was used. */
+type ReversalList = 'transactions' | 'audit-log';
+
+interface PendingReversal {
+  transferId: string;
+  openedFrom: ReversalList;
+}
+
 @Component({
   selector: 'app-admin',
   imports: [
@@ -85,7 +93,13 @@ import { AdminWebhooksComponent } from './ui/admin-webhooks.component';
         [(emailQuery)]="txEmailQuery"
         [(typeFilter)]="txTypeFilter"
         (pageRequested)="loadTransactions($event)"
-        (reversalRequested)="startReversal($event)"
+        [saving]="saving()"
+        [reversalTarget]="reversalTargetIn('transactions')"
+        [reversalError]="reversalError()"
+        [(reversalReason)]="reversalReason"
+        (reversalRequested)="startReversal($event, 'transactions')"
+        (confirmReversal)="confirmReversal()"
+        (cancelReversal)="reversal.set(null)"
       />
 
       <app-admin-risk-alerts
@@ -120,14 +134,14 @@ import { AdminWebhooksComponent } from './ui/admin-webhooks.component';
         [page]="auditPage()"
         [pages]="auditPages()"
         [saving]="saving()"
-        [reversalTarget]="reversalTarget()"
+        [reversalTarget]="reversalTargetIn('audit-log')"
         [reversalError]="reversalError()"
         [(actionFilter)]="actionFilter"
         [(reversalReason)]="reversalReason"
         (pageRequested)="loadAuditLogs($event)"
-        (startReversal)="startReversal($event)"
+        (startReversal)="startReversal($event, 'audit-log')"
         (confirmReversal)="confirmReversal()"
-        (cancelReversal)="reversalTarget.set(null)"
+        (cancelReversal)="reversal.set(null)"
       />
       <app-statement-jobs />
     </div>
@@ -166,7 +180,7 @@ export class AdminComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly actionError = signal<string | null>(null);
 
-  protected readonly reversalTarget = signal<string | null>(null);
+  protected readonly reversal = signal<PendingReversal | null>(null);
   protected readonly reversalReason = signal('');
 
   protected readonly txEmailQuery = signal('');
@@ -412,8 +426,13 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  protected startReversal(transferId: string): void {
-    this.reversalTarget.set(transferId);
+  protected reversalTargetIn(list: ReversalList): string | null {
+    const reversal = this.reversal();
+    return reversal?.openedFrom === list ? reversal.transferId : null;
+  }
+
+  protected startReversal(transferId: string, openedFrom: ReversalList): void {
+    this.reversal.set({ transferId, openedFrom });
     this.reversalReason.set('');
     this.reversalError.set(null);
     // One key per reversal attempt, reused on retry, so a double submit cannot reverse twice.
@@ -421,7 +440,7 @@ export class AdminComponent implements OnInit {
   }
 
   protected confirmReversal(): void {
-    const transferId = this.reversalTarget();
+    const transferId = this.reversal()?.transferId;
     if (!transferId || !this.reversalReason().trim()) {
       return;
     }
@@ -430,7 +449,8 @@ export class AdminComponent implements OnInit {
     this.data.reverseTransfer(transferId, this.reversalReason(), this.reversalKey).subscribe({
       next: () => {
         this.saving.set(false);
-        this.reversalTarget.set(null);
+        this.reversal.set(null);
+        this.loadTransactions(this.txPage());
         this.loadAuditLogs(0);
         this.loadWallets(this.walletsPage());
       },

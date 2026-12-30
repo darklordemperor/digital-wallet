@@ -15,7 +15,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferUseCase.java · L80–96](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L80-L96)
+[TransferUseCase.java · L81–97](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L81-L97)
 
 ```java
 @Transactional(noRollbackFor = TransferOtpException.class)
@@ -57,7 +57,7 @@ The integration test captures a counter before the call and checks the change af
 
 ## What to check
 
-Compare the other [overload](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L98-L110) with the call to [a separate ledger bean](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L212-L214). The latter can apply its own transaction advice. A direct call within the same object cannot rely on fresh proxy interception.
+Compare the other [overload](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L99-L111) with the call to [a separate ledger bean](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L213-L215). The latter can apply its own transaction advice. A direct call within the same object cannot rely on fresh proxy interception.
 
 ---
 

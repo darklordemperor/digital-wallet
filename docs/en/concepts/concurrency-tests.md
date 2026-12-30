@@ -19,7 +19,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[TransferIntegrationTest.java · L191–206](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L191-L206)
+[TransferIntegrationTest.java · L208–223](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L208-L223)
 
 ```java
 int totalRequests = 10;
@@ -42,7 +42,7 @@ try {
 
 The ready latch waits for the workers. A separate start latch releases them. The thread pool has enough workers to reach the barrier. The operating system and database still determine the order of execution.
 
-[TransferIntegrationTest.java · L224–227](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L224-L227)
+[TransferIntegrationTest.java · L241–244](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L241-L244)
 
 ```java
 assertThat(succeeded).isEqualTo(5);
@@ -55,7 +55,7 @@ The fixture starts with 500 THB. The expected result is five successful transfer
 
 ## What to check
 
-Compare [opposite-direction transfers](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L231) and [duplicate submissions](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L280). These exercise lock ordering and idempotency respectively. Passing one schedule cannot prove that every possible interleaving is safe.
+Compare [opposite-direction transfers](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L248) and [duplicate submissions](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L297). These exercise lock ordering and idempotency respectively. Passing one schedule cannot prove that every possible interleaving is safe.
 
 ---
 

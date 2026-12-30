@@ -60,7 +60,7 @@ otpRepository.consume(challengeId, now);
 
 ## วิธีตรวจสอบ
 
-ดู [การทดสอบ OTP การโอนเงิน](../../../backend/src/test/java/com/example/wallet/TransferOtpIntegrationTest.java) ใน [การโอนเงินธุรการ](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L163-L200) การตรวจจับการเล่นซ้ำมาก่อนการอนุมัติ การลองซ้ำการชำระเงินที่เสร็จสมบูรณ์แล้วควรกลับผลลัพธ์โดยไม่ต้องบริโภคโค้ดอีก
+ดู [การทดสอบ OTP การโอนเงิน](../../../backend/src/test/java/com/example/wallet/TransferOtpIntegrationTest.java) ใน [การโอนเงินธุรการ](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L164-L201) การตรวจจับการเล่นซ้ำมาก่อนการอนุมัติ การลองซ้ำการชำระเงินที่เสร็จสมบูรณ์แล้วควรกลับผลลัพธ์โดยไม่ต้องบริโภคโค้ดอีก
 
 ---
 

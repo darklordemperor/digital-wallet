@@ -4,12 +4,20 @@ import { FormsModule } from '@angular/forms';
 import { AdminTransactionEntity } from '../../../domain/entities/admin/admin.entity';
 import { ThbCurrencyPipe } from '../../../shared/money/thb-currency.pipe';
 import { AdminPagerComponent } from './admin-pager.component';
+import { AdminReversalFormComponent } from './admin-reversal-form.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 /** Monitor of every customer's ledger entries, with a Reverse action on completed transfers. */
 @Component({
   selector: 'app-admin-transactions',
-  imports: [FormsModule, DatePipe, ThbCurrencyPipe, AdminPagerComponent, SkeletonComponent],
+  imports: [
+    FormsModule,
+    DatePipe,
+    ThbCurrencyPipe,
+    AdminPagerComponent,
+    AdminReversalFormComponent,
+    SkeletonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -125,7 +133,7 @@ import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
                     {{ tx.direction === 'CREDIT' ? '+' : '-' }}{{ tx.amount | thbCurrency: 'none' }}
                   </td>
                   <td class="px-4 py-3 text-right whitespace-nowrap">
-                    @if (tx.entryType === 'TRANSFER_OUT' && tx.transferStatus === 'COMPLETED') {
+                    @if (canReverse(tx)) {
                       <button
                         type="button"
                         (click)="reversalRequested.emit(tx.referenceId)"
@@ -137,6 +145,19 @@ import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
                     }
                   </td>
                 </tr>
+                @if (canReverse(tx) && reversalTarget() === tx.referenceId) {
+                  <tr>
+                    <td colspan="5" class="px-4 py-3 bg-slate-50">
+                      <app-admin-reversal-form
+                        [(reason)]="reversalReason"
+                        [saving]="saving()"
+                        [error]="reversalError()"
+                        (confirmed)="confirmReversal.emit()"
+                        (cancelled)="cancelReversal.emit()"
+                      />
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -159,11 +180,22 @@ export class AdminTransactionsComponent {
   readonly total = input(0);
   readonly page = input(0);
   readonly pages = input(0);
+  readonly saving = input(false);
+  /** Transfer id whose reversal form is open in this table. */
+  readonly reversalTarget = input<string | null>(null);
+  readonly reversalError = input<string | null>(null);
 
   readonly emailQuery = model('');
   readonly typeFilter = model('');
+  readonly reversalReason = model('');
 
   readonly pageRequested = output<number>();
   /** Transfer id of a completed TRANSFER_OUT the admin wants to reverse. */
   readonly reversalRequested = output<string>();
+  readonly confirmReversal = output<void>();
+  readonly cancelReversal = output<void>();
+
+  protected canReverse(tx: AdminTransactionEntity): boolean {
+    return tx.entryType === 'TRANSFER_OUT' && tx.transferStatus === 'COMPLETED';
+  }
 }

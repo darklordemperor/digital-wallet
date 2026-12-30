@@ -3,12 +3,20 @@ import { ChangeDetectionStrategy, Component, input, model, output } from '@angul
 import { FormsModule } from '@angular/forms';
 import { AuditLogEntity } from '../../../domain/entities/admin/admin.entity';
 import { AdminPagerComponent } from './admin-pager.component';
+import { AdminReversalFormComponent } from './admin-reversal-form.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
 
 /** Audit trail with action filter; completed transfers can be reversed from here. */
 @Component({
   selector: 'app-admin-audit-log',
-  imports: [FormsModule, DatePipe, JsonPipe, AdminPagerComponent, SkeletonComponent],
+  imports: [
+    FormsModule,
+    DatePipe,
+    JsonPipe,
+    AdminPagerComponent,
+    AdminReversalFormComponent,
+    SkeletonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -67,54 +75,14 @@ import { SkeletonComponent } from '../../../shared/ui/skeleton.component';
               }
               @if (log.action === 'TRANSFER_COMPLETED' && log.entityId) {
                 @if (reversalTarget() === log.entityId) {
-                  <form
-                    class="mt-2 flex flex-wrap items-end gap-2"
-                    (ngSubmit)="confirmReversal.emit()"
-                    aria-label="Reverse transfer"
-                    i18n-aria-label="@@admin.reverse-transfer"
-                  >
-                    <div class="flex-1 min-w-48">
-                      <label
-                        for="reversal-reason"
-                        class="block text-xs font-medium text-slate-700"
-                        i18n="@@admin.reason-required"
-                        >Reason (required)</label
-                      >
-                      <input
-                        id="reversal-reason"
-                        name="reversalReason"
-                        maxlength="255"
-                        required
-                        [ngModel]="reversalReason()"
-                        (ngModelChange)="reversalReason.set($event)"
-                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm min-h-10 bg-white"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      [disabled]="!reversalReason().trim() || saving()"
-                      class="rounded-xl bg-rose-600 text-white py-2 px-4 text-sm font-semibold min-h-10 cursor-pointer disabled:opacity-40"
-                    >
-                      @if (saving()) {
-                        <ng-container i18n="@@admin.reversing">Reversing…</ng-container>
-                      } @else {
-                        <ng-container i18n="@@admin.confirm-reversal"
-                          >Confirm reversal</ng-container
-                        >
-                      }
-                    </button>
-                    <button
-                      type="button"
-                      (click)="cancelReversal.emit()"
-                      class="rounded-xl border border-slate-300 bg-white py-2 px-4 text-sm font-medium text-slate-700 min-h-10 cursor-pointer"
-                      i18n="@@admin.cancel"
-                    >
-                      Cancel
-                    </button>
-                    @if (reversalError(); as error) {
-                      <p class="w-full text-sm text-rose-600" role="alert">{{ error }}</p>
-                    }
-                  </form>
+                  <app-admin-reversal-form
+                    class="mt-2 block"
+                    [(reason)]="reversalReason"
+                    [saving]="saving()"
+                    [error]="reversalError()"
+                    (confirmed)="confirmReversal.emit()"
+                    (cancelled)="cancelReversal.emit()"
+                  />
                 } @else {
                   <button
                     type="button"
@@ -148,7 +116,7 @@ export class AdminAuditLogComponent {
   readonly page = input(0);
   readonly pages = input(0);
   readonly saving = input(false);
-  /** Transfer id whose reversal form is open. */
+  /** Transfer id whose reversal form is open in this list. */
   readonly reversalTarget = input<string | null>(null);
   readonly reversalError = input<string | null>(null);
 

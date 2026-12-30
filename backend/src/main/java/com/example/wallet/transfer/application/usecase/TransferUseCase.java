@@ -17,6 +17,7 @@ import com.example.wallet.shared.application.observability.TrackExecutionTime;
 import com.example.wallet.shared.application.port.out.OutboxEventRepository;
 import com.example.wallet.shared.application.port.out.PersonalDataCipher;
 import com.example.wallet.shared.application.port.out.WalletMetrics;
+import com.example.wallet.shared.application.usecase.JsonText;
 import com.example.wallet.shared.application.usecase.RequestHashUtil;
 import com.example.wallet.shared.domain.exception.IdempotencyKeyConflictException;
 import com.example.wallet.shared.domain.exception.ResourceNotFoundException;
@@ -230,9 +231,9 @@ public class TransferUseCase implements TransferExecution {
                 + "\"toWalletId\":\"" + recipientWallet.id() + "\","
                 + "\"fromUserId\":\"" + senderUser.id() + "\","
                 + "\"toUserId\":\"" + recipientUser.id() + "\","
-                + "\"senderEmail\":\"" + escapeJson(senderUser.email()) + "\","
-                + "\"senderName\":\"" + escapeJson(senderUser.fullName()) + "\","
-                + "\"recipientEmail\":\"" + escapeJson(recipientUser.email()) + "\","
+                + "\"senderEmail\":\"" + JsonText.escape(senderUser.email()) + "\","
+                + "\"senderName\":\"" + JsonText.escape(senderUser.fullName()) + "\","
+                + "\"recipientEmail\":\"" + JsonText.escape(recipientUser.email()) + "\","
                 + "\"amount\":\"" + amount.toPlainString() + "\","
                 + "\"currency\":\"" + updatedSender.currency() + "\","
                 + "\"occurredAt\":\"" + transfer.createdAt() + "\""
@@ -259,9 +260,5 @@ public class TransferUseCase implements TransferExecution {
                 .filter(w -> w.id().equals(targetId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("WALLET_NOT_FOUND", "Wallet not found."));
-    }
-
-    private String escapeJson(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }

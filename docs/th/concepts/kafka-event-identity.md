@@ -27,7 +27,7 @@ private CompletableFuture<?> send(OutboxEvent event) throws Exception {
     record.headers().add(EVENT_ID_HEADER, event.id().toString().getBytes(StandardCharsets.UTF_8));
 ```
 
-ผู้เผยแพร่แอปพลิเคชันใช้ประเภทเหตุการณ์เป็นหัวข้อ ID รวมเป็นคีย์ และ JSON เป็นค่า กรณีใช้การโอนจ่าย [รหัสโอน](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L240) เป็น ID รวม ส่วนหัวแยกมี ID แถวกล่องออก
+ผู้เผยแพร่แอปพลิเคชันใช้ประเภทเหตุการณ์เป็นหัวข้อ ID รวมเป็นคีย์ และ JSON เป็นค่า กรณีใช้การโอนจ่าย [รหัสโอน](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L241) เป็น ID รวม ส่วนหัวแยกมี ID แถวกล่องออก
 
 [EventIds.java · L14–21](../../../backend/src/main/java/com/example/wallet/shared/adapter/in/kafka/EventIds.java#L14-L21)
 

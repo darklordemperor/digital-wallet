@@ -35,7 +35,7 @@ FOR NO KEY UPDATE
 
 PostgreSQL เรียงลำดับ UUID ทั้งสองก่อนจะล็อกแถว ทั้งสองทิศทางใช้คำสั่งเดียวกัน เมื่อล็อก ID ต่ำกว่าไว้แล้ว อีกธุรกรรมจะรอจนกว่าจะถือ ID สูงกว่าในคู่นี้ได้
 
-[TransferIntegrationTest.java · L271–276](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L271-L276)
+[TransferIntegrationTest.java · L288–293](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L288-L293)
 
 ```java
 // Alice: 1000 - (5 * 50) + (5 * 30) = 900.00; Bob: 1000 + 250 - 150 = 1100.00

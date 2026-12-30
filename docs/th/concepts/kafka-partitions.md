@@ -27,7 +27,7 @@ private CompletableFuture<?> send(OutboxEvent event) throws Exception {
     record.headers().add(EVENT_ID_HEADER, event.id().toString().getBytes(StandardCharsets.UTF_8));
 ```
 
-หัวข้อมาจากประเภทเหตุการณ์ ID รวม (aggregate ID) กลายเป็นคีย์ของข้อความ ส่วน ID เหตุการณ์แยกกันเดินทางในหัวเพื่อลดความซ้ำซ้อน [TransferUseCase](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L240) ใช้ ID การโอน (transfer ID) เป็น ID รวม ดังนั้นการชำระเงินสองครั้งจากกระเป๋าเงินเดียวกันจึงสามารถมีคีย์ต่างกัน
+หัวข้อมาจากประเภทเหตุการณ์ ID รวม (aggregate ID) กลายเป็นคีย์ของข้อความ ส่วน ID เหตุการณ์แยกกันเดินทางในหัวเพื่อลดความซ้ำซ้อน [TransferUseCase](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L241) ใช้ ID การโอน (transfer ID) เป็น ID รวม ดังนั้นการชำระเงินสองครั้งจากกระเป๋าเงินเดียวกันจึงสามารถมีคีย์ต่างกัน
 
 [KafkaConfig.java · L59–64](../../../backend/src/main/java/com/example/wallet/shared/config/KafkaConfig.java#L59-L64)
 

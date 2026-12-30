@@ -1,6 +1,6 @@
 # Digital Wallet — Project Progress
 
-Last updated: 2026-12-25
+Last updated: 2026-12-31
 Repository root: `C:\projects\digital-wallet`
 
 ## Frontend Image Optimization & Page Latency E2E Spec (2026-12-25)
@@ -686,3 +686,12 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Not done: these transfers create no outbox event, so the risk rules do not see them; off in Kubernetes. Rules for the rollout are in `docs/operations.md`.
 - Checks on the final code: 408 backend tests, 22 of the notification service, 267 of the frontend, 23 browser tests, mutation score 89%, SonarQube gate passed, ZAP without failures, Trivy clean.
 - The concept guides quote the current code again (916 excerpts compared), with seven new ones in both languages (223–229). The database diagram has the five new tables.
+
+### Fixes from the readability review (2026-12-31) — DONE
+
+- A sender whose name contains a line break could not send money: the outbox JSON was invalid and the transfer rolled back. `TransferUseCase` now uses `JsonText.escape`.
+- Reverse in the admin transactions table opens its form (`AdminReversalFormComponent`) under that row. Before, it only appeared if the audit log happened to show the same transfer. The table reloads after a reversal.
+- Replaying a webhook keeps the recorded reason. A replay still never moves money, because only handled deliveries are recorded.
+- Card top-ups check the idempotency key before the wallet status. A payment that arrives for a frozen wallet now writes `CARD_TOPUP_FAILED` and a delivery record.
+- Checks: 412 backend tests, 268 frontend tests, lint, format, API check and build. Browser tests were not run. On this PC the backend tests need `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/tmp/jdkuds`.
+- Still open from the review: split `CardTopupUseCase`, `AdminComponent` and `TransferUseCase.execute`; statuses as enums.

@@ -233,4 +233,50 @@ describe('AdminComponent', () => {
       expect.stringMatching(/^rev-/),
     );
   });
+
+  it('reverses a transfer from the transactions table when the audit page does not list it', async () => {
+    const transaction = {
+      entryId: 'e-1',
+      referenceId: 't-1',
+      userEmail: 'alice@example.com',
+      counterpartyEmail: 'bob@example.com',
+      entryType: 'TRANSFER_OUT',
+      direction: 'DEBIT',
+      amount: 200,
+      note: null,
+      transferStatus: 'COMPLETED',
+      createdAt: '2026-12-18T00:00:00Z',
+    };
+    const page = { page: 0, size: 10, totalElements: 1, totalPages: 1 };
+    api.listTransactions.mockReturnValue(of({ items: [transaction], ...page }));
+    const fixture = TestBed.createComponent(AdminComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    button(root, 'Reverse').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const inputs = root.querySelectorAll<HTMLInputElement>('#reversal-reason');
+    expect(inputs.length).toBe(1);
+    inputs[0].value = 'Fraud';
+    inputs[0].dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    api.listTransactions.mockReturnValue(
+      of({ items: [{ ...transaction, transferStatus: 'REVERSED' }], ...page }),
+    );
+
+    button(root, 'Confirm reversal').click();
+    fixture.detectChanges();
+
+    expect(api.reverseTransfer).toHaveBeenCalledWith(
+      't-1',
+      'Fraud',
+      expect.stringMatching(/^rev-/),
+    );
+    expect(root.querySelector('#reversal-reason')).toBeNull();
+    expect(root.textContent).toContain('REVERSED');
+    expect(() => button(root, 'Reverse')).toThrow();
+  });
 });

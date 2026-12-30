@@ -35,7 +35,7 @@ FOR NO KEY UPDATE
 
 PostgreSQL orders the two UUIDs before acquiring the row locks. Both directions use the same query. With the lower ID already locked, the other transaction waits before it can hold the higher ID in this pair.
 
-[TransferIntegrationTest.java · L271–276](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L271-L276)
+[TransferIntegrationTest.java · L288–293](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L288-L293)
 
 ```java
 // Alice: 1000 - (5 * 50) + (5 * 30) = 900.00; Bob: 1000 + 250 - 150 = 1100.00

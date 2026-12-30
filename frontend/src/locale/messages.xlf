@@ -820,14 +820,14 @@
         <source> Admin Console </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
-          <context context-type="linenumber">39,41</context>
+          <context context-type="linenumber">47,49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.monitor-customer-wallets-inspect-all-transaction" datatype="html">
         <source> Monitor customer wallets, inspect all transaction flows, and review the audit trail. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/admin.component.ts</context>
-          <context context-type="linenumber">45,49</context>
+          <context context-type="linenumber">53,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="statement-jobs.monthly-statement-jobs" datatype="html">
@@ -908,86 +908,46 @@
         <source> Audit Log </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">26,28</context>
+          <context context-type="linenumber">34,36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.filter-by-action" datatype="html">
         <source>Filter by action</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">29,32</context>
+          <context context-type="linenumber">37,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.all-actions" datatype="html">
         <source>All actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">37,38</context>
+          <context context-type="linenumber">45,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.loading-audit-log" datatype="html">
         <source>Loading audit log…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">45,46</context>
+          <context context-type="linenumber">53,54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.no-audit-entries" datatype="html">
         <source>No audit entries.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">48,50</context>
+          <context context-type="linenumber">56,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reverse-transfer" datatype="html">
-        <source>Reverse transfer</source>
+        <source> Reverse transfer </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">73,74</context>
+          <context context-type="linenumber">93,94</context>
         </context-group>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">125,126</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.reason-required" datatype="html">
-        <source>Reason (required)</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">81,83</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">166,168</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.reversing" datatype="html">
-        <source>Reversing…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">99,100</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.confirm-reversal" datatype="html">
-        <source>Confirm reversal</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">102,103</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.cancel" datatype="html">
-        <source> Cancel </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-audit-log.component.ts</context>
-          <context context-type="linenumber">112,113</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">122,123</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
-          <context context-type="linenumber">200,201</context>
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-reversal-form.component.ts</context>
+          <context context-type="linenumber">13,14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.prev" datatype="html">
@@ -1030,6 +990,46 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-reconciliation.component.ts</context>
           <context context-type="linenumber">86,88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.reason-required" datatype="html">
+        <source>Reason (required)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-reversal-form.component.ts</context>
+          <context context-type="linenumber">21,24</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
+          <context context-type="linenumber">166,168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.reversing" datatype="html">
+        <source>Reversing…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-reversal-form.component.ts</context>
+          <context context-type="linenumber">39,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.confirm-reversal" datatype="html">
+        <source>Confirm reversal</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-reversal-form.component.ts</context>
+          <context context-type="linenumber">41,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.cancel" datatype="html">
+        <source> Cancel </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-reversal-form.component.ts</context>
+          <context context-type="linenumber">50,52</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
+          <context context-type="linenumber">122,123</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
+          <context context-type="linenumber">200,201</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.risk-fraud-alerts" datatype="html">
@@ -1124,88 +1124,88 @@
         <source> Monitor user transactions (email) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">25,28</context>
+          <context context-type="linenumber">33,36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.alice-wallet-demo" datatype="html">
         <source>alice@wallet.demo</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">30,31</context>
+          <context context-type="linenumber">38,39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.type" datatype="html">
         <source> Type </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">44,45</context>
+          <context context-type="linenumber">52,53</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">89,90</context>
+          <context context-type="linenumber">97,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.all-types" datatype="html">
         <source>All types</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">52,53</context>
+          <context context-type="linenumber">60,61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.top-up" datatype="html">
         <source>Top Up</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">53,54</context>
+          <context context-type="linenumber">61,62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.transfer-out" datatype="html">
         <source>Transfer Out</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">54,55</context>
+          <context context-type="linenumber">62,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.transfer-in" datatype="html">
         <source>Transfer In</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">55,56</context>
+          <context context-type="linenumber">63,64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reversal-in" datatype="html">
         <source>Reversal In</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">56,57</context>
+          <context context-type="linenumber">64,65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.reversal-out" datatype="html">
         <source>Reversal Out</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">57,58</context>
+          <context context-type="linenumber">65,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.bank-out" datatype="html">
         <source>To Another Bank</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">58,59</context>
+          <context context-type="linenumber">66,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.bank-refund" datatype="html">
         <source>Bank Refund</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">59,61</context>
+          <context context-type="linenumber">67,69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.search" datatype="html">
         <source> Search </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">68,69</context>
+          <context context-type="linenumber">76,77</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
@@ -1216,21 +1216,21 @@
         <source>Loading transactions…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">74,76</context>
+          <context context-type="linenumber">82,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.no-transactions-match-your-filter" datatype="html">
         <source> No transactions match your filter. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">78,81</context>
+          <context context-type="linenumber">86,89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.time" datatype="html">
         <source>Time</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">85,86</context>
+          <context context-type="linenumber">93,94</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-webhooks.component.ts</context>
@@ -1241,21 +1241,21 @@
         <source> User / Counterparty </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">87,88</context>
+          <context context-type="linenumber">95,96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.amount" datatype="html">
         <source>Amount</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">90,91</context>
+          <context context-type="linenumber">98,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.action" datatype="html">
         <source>Action</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">91,93</context>
+          <context context-type="linenumber">99,101</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-wallets.component.ts</context>
@@ -1270,7 +1270,7 @@
         <source> Reverse </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/ui/admin-transactions.component.ts</context>
-          <context context-type="linenumber">135,136</context>
+          <context context-type="linenumber">143,144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.wallets" datatype="html">

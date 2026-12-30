@@ -19,7 +19,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransferIntegrationTest.java · L191–206](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L191-L206)
+[TransferIntegrationTest.java · L208–223](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L208-L223)
 
 ```java
 int totalRequests = 10;
@@ -42,7 +42,7 @@ try {
 
 ลัตช์พร้อมใช้งานรอให้ตัวงานเสร็จ ลัตช์เริ่มต้นแยกปล่อยพวกมัน บ่อเธรดมีตัวงานเพียงพอที่จะไปถึงจุดกั้น ระบบปฏิบัติการและฐานข้อมูลยังคงกำหนดลำดับการดำเนินการ
 
-[TransferIntegrationTest.java · L224–227](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L224-L227)
+[TransferIntegrationTest.java · L241–244](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L241-L244)
 
 ```java
 assertThat(succeeded).isEqualTo(5);
@@ -55,7 +55,7 @@ assertThat(walletBalance(bob.walletId())).isEqualByComparingTo("500.00");
 
 ## วิธีตรวจสอบ
 
-เปรียบเทียบ [การโอนย้ายในทิศทางตรงกันข้าม](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L231) และ [การส่งซ้ำ](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L280) สิ่งเหล่านี้ฝึกการเรียงลำดับล็อคและความเป็นเอกลักษณ์ตามลำดับตามลำดับ การผ่านตารางเวลาหนึ่งไม่สามารถพิสูจน์ได้ว่าทุกการสลับที่ที่เป็นไปได้ปลอดภัย
+เปรียบเทียบ [การโอนย้ายในทิศทางตรงกันข้าม](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L248) และ [การส่งซ้ำ](../../../backend/src/test/java/com/example/wallet/TransferIntegrationTest.java#L297) สิ่งเหล่านี้ฝึกการเรียงลำดับล็อคและความเป็นเอกลักษณ์ตามลำดับตามลำดับ การผ่านตารางเวลาหนึ่งไม่สามารถพิสูจน์ได้ว่าทุกการสลับที่ที่เป็นไปได้ปลอดภัย
 
 ---
 

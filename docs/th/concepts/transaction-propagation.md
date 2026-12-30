@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[TransferUseCase.java · L118–129](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L118-L129)
+[TransferUseCase.java · L119–130](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L119-L130)
 
 ```java
 @Transactional(noRollbackFor = TransferOtpException.class)
@@ -45,7 +45,7 @@ public Posted postTransfer(Wallet from, Wallet to, BigDecimal amount, UUID trans
 }
 ```
 
-ผ่าน [transfer เรียก ledger](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L212-L214) ผ่าน bean ที่ต่างกัน `MANDATORY` ต้องการธุรกรรมที่มีอยู่และเข้าร่วมในธุรกรรมนั้น การเรียกผ่าน proxy นี้โดยไม่มีธุรกรรมจะล้มเหลวก่อน move ทำงาน Ledger method ไม่สามารถ commit ครึ่งส่วนของการชำระเงินนี้เพียงอย่างเดียว
+ผ่าน [transfer เรียก ledger](../../../backend/src/main/java/com/example/wallet/transfer/application/usecase/TransferUseCase.java#L213-L215) ผ่าน bean ที่ต่างกัน `MANDATORY` ต้องการธุรกรรมที่มีอยู่และเข้าร่วมในธุรกรรมนั้น การเรียกผ่าน proxy นี้โดยไม่มีธุรกรรมจะล้มเหลวก่อน move ทำงาน Ledger method ไม่สามารถ commit ครึ่งส่วนของการชำระเงินนี้เพียงอย่างเดียว
 
 ## วิธีตรวจสอบ
 
