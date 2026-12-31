@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
+import { ToastService } from '../../core/errors/toast.service';
 import { WalletApiService } from '../../core/api/wallet-api.service';
 import { CardTopupIntentView, SavedCard } from '../../core/models/wallet.models';
 import { CardTopupComponent } from './card-topup.component';
@@ -189,6 +190,22 @@ describe('CardTopupComponent', () => {
       { savedCardId: 'c-1', cvv: '123', amount: 500 },
       expect.any(String),
     );
+  });
+
+  it('says so and keeps the card when it could not be removed', () => {
+    api.listSavedCards.mockReturnValueOnce(of([savedCard]));
+    api.deleteSavedCard.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 409 })),
+    );
+    open();
+
+    click('Remove saved card');
+
+    const messages = TestBed.inject(ToastService)
+      .toasts()
+      .map((toast) => toast.message);
+    expect(messages).toEqual(['Could not remove the saved card.']);
+    expect(root.querySelector('app-saved-cards')).not.toBeNull();
   });
 
   it('goes back to the new card form when the selected card is removed', () => {

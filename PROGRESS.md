@@ -718,4 +718,4 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - NgRx DevTools are no longer in the production bundle: initial total 512 kB -> 499 kB, just under the 500 kB budget. The history store must stay in `app.config.ts`: registered later, it would miss `userChanged` and drop its rows.
 - New specs for `CardTopupComponent` and `DashboardComponent`, more cases for transfer and history.
 - Checks: 313 frontend tests, lint, format, API check, build, 23 browser tests on the Docker stack with the admin page included. The backend did not change.
-- Open: a failed removal of a saved card shows no message unless the global error layer reports it. The cards on the admin page, and the last two on the transfer page, touch each other (`space-y` has no effect on inline host elements).
+- Fixed after the split: a failed removal of a saved card now shows a message, and the cards on the admin and transfer pages have their gap back (a child component inside `space-y-*` needs `class="block"`). 314 frontend tests.

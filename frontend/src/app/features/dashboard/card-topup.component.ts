@@ -333,6 +333,8 @@ export class CardTopupComponent implements OnInit {
         }
         this.loadSavedCards();
       },
+      error: (err: unknown) =>
+        this.toasts.reportUnlessGlobal(err, 'Could not remove the saved card.'),
     });
   }
 

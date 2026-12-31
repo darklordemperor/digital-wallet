@@ -36,22 +36,25 @@ import { WebhooksSectionComponent } from './webhooks-section.component';
         </p>
       </div>
 
-      <app-reconciliation-section />
-      <app-wallets-section #wallets (changed)="audit.showLatest()" />
+      <app-reconciliation-section class="block" />
+      <app-wallets-section class="block" #wallets (changed)="audit.showLatest()" />
       <app-transactions-section
+        class="block"
         #transactions
         (reversed)="transactions.reload(); wallets.reload(); audit.showLatest()"
       />
       <app-risk-alerts-section
+        class="block"
         (dismissed)="audit.showLatest()"
         (walletFrozen)="wallets.reload(); audit.showLatest()"
       />
-      <app-webhooks-section />
+      <app-webhooks-section class="block" />
       <app-audit-log-section
+        class="block"
         #audit
         (reversed)="transactions.reload(); wallets.reload(); audit.showLatest()"
       />
-      <app-statement-jobs />
+      <app-statement-jobs class="block" />
     </div>
   `,
 })

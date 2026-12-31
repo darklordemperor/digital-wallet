@@ -117,8 +117,8 @@ import { OUTCOME_UNKNOWN_MESSAGE, isSavedRecipient, otpRecoveryFor } from './dom
           (submitted)="proceedToConfirm()"
         />
 
-        <app-bank-transfers />
-        <app-scheduled-transfers />
+        <app-bank-transfers class="block" />
+        <app-scheduled-transfers class="block" />
       }
     </div>
 
