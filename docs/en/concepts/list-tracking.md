@@ -17,7 +17,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[history.component.ts · L232–236](../../../frontend/src/app/features/history/history.component.ts#L232-L236)
+[transaction-table.component.ts · L45–49](../../../frontend/src/app/features/history/ui/transaction-table.component.ts#L45-L49)
 
 ```typescript
 @for (tx of items(); track tx.id) {
@@ -29,7 +29,7 @@ flowchart TD
 
 The desktop table tracks each transaction by its ID. If the order changes, Angular can move an existing element. Tracking by position would associate an element with whichever transaction moved into that position.
 
-[history.component.ts · L284–286](../../../frontend/src/app/features/history/history.component.ts#L284-L286)
+[transaction-table.component.ts · L96–98](../../../frontend/src/app/features/history/ui/transaction-table.component.ts#L96-L98)
 
 ```typescript
 @for (tx of items(); track tx.id) {

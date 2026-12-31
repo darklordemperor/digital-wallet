@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -6,26 +5,37 @@ import {
   ElementRef,
   OnDestroy,
   OnInit,
+  WritableSignal,
   inject,
   signal,
   viewChild,
   effect,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import flatpickr from 'flatpickr';
 import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instance';
 import { TransactionType } from '../../domain/entities/wallet/transaction.entity';
 import { HistoryFilesFacade } from './data-access/history-files.facade';
 import { ToastService } from '../../core/errors/toast.service';
-import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
 import { HistoryFacade } from './data-access';
 
 import { PeriodPreset, periodStart } from './domain/period';
-import { SkeletonComponent } from '../../shared/ui/skeleton.component';
+import { saveFile } from '../../shared/files/save-file';
+import { transactionTypeLabel } from '../../shared/transactions/transaction-type-label';
+import { TransactionTableComponent } from './ui/transaction-table.component';
+
+const FILTER_TYPES: readonly TransactionType[] = [
+  'TOPUP',
+  'TRANSFER_IN',
+  'TRANSFER_OUT',
+  'REVERSAL_IN',
+  'REVERSAL_OUT',
+  'BANK_OUT',
+  'BANK_REFUND',
+];
 
 @Component({
   selector: 'app-history',
-  imports: [ThbCurrencyPipe, DatePipe, RouterLink, SkeletonComponent],
+  imports: [TransactionTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
@@ -199,166 +209,13 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
       </section>
 
       <!-- Results -->
-      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        @if (loading()) {
-          <app-skeleton variant="list" [rows]="4" [padded]="true" />
-        } @else if (items().length === 0) {
-          <div
-            class="p-10 text-center text-sm text-slate-500"
-            i18n="@@history.no-transactions-match-your-filters"
-          >
-            No transactions match your filters.
-          </div>
-        } @else {
-          <!-- Desktop Table -->
-          <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="px-6 py-3 font-semibold" i18n="@@history.date">Date</th>
-                  <th class="px-6 py-3 font-semibold" i18n="@@history.type">Type</th>
-                  <th class="px-6 py-3 font-semibold" i18n="@@history.counterparty-note">
-                    Counterparty / Note
-                  </th>
-                  <th class="px-6 py-3 font-semibold text-right" i18n="@@history.amount-thb">
-                    Amount (THB)
-                  </th>
-                  <th class="px-6 py-3 font-semibold text-right" i18n="@@history.balance-after">
-                    Balance After
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                @for (tx of items(); track tx.id) {
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="px-6 py-4 text-slate-600 whitespace-nowrap">
-                      {{ tx.createdAt | date: 'medium' }}
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <span
-                        [class]="
-                          tx.direction === 'CREDIT'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-red-50 text-red-700'
-                        "
-                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                      >
-                        {{ formatType(tx.entryType) }}
-                      </span>
-                    </td>
-                    <td class="px-6 py-4">
-                      <p class="text-slate-900">
-                        {{ tx.counterpartyEmail ?? walletTopUpLabel }}
-                      </p>
-                      @if (tx.note) {
-                        <p class="text-xs text-slate-500">{{ tx.note }}</p>
-                      }
-                      @if (tx.entryType === 'TRANSFER_IN' || tx.entryType === 'TRANSFER_OUT') {
-                        <a
-                          [routerLink]="['/transfer/receipt', tx.referenceId]"
-                          [state]="{ from: '/history' }"
-                          class="text-xs font-medium text-blue-700 hover:underline"
-                          i18n="@@history.view-receipt"
-                          >View receipt</a
-                        >
-                      }
-                    </td>
-                    <td
-                      [class]="tx.direction === 'CREDIT' ? 'text-emerald-700' : 'text-red-600'"
-                      class="px-6 py-4 text-right font-money font-semibold whitespace-nowrap"
-                    >
-                      {{ tx.direction === 'CREDIT' ? '+' : '-'
-                      }}{{ tx.amount | thbCurrency: 'none' }}
-                    </td>
-                    <td class="px-6 py-4 text-right font-money text-slate-700 whitespace-nowrap">
-                      {{ tx.balanceAfter | thbCurrency: 'none' }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Mobile Stacked Cards -->
-          <ul class="md:hidden divide-y divide-slate-100">
-            @for (tx of items(); track tx.id) {
-              <li class="p-4 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span
-                    [class]="
-                      tx.direction === 'CREDIT'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-red-50 text-red-700'
-                    "
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                  >
-                    {{ formatType(tx.entryType) }}
-                  </span>
-                  <span
-                    [class]="tx.direction === 'CREDIT' ? 'text-emerald-700' : 'text-red-600'"
-                    class="font-money text-base font-bold"
-                  >
-                    {{ tx.direction === 'CREDIT' ? '+' : '-' }}{{ tx.amount | thbCurrency: 'none' }}
-                  </span>
-                </div>
-                <p class="text-sm font-medium text-slate-900">
-                  {{ tx.counterpartyEmail ?? walletTopUpLabel }}
-                </p>
-                @if (tx.note) {
-                  <p class="text-xs text-slate-500">{{ tx.note }}</p>
-                }
-                @if (tx.entryType === 'TRANSFER_IN' || tx.entryType === 'TRANSFER_OUT') {
-                  <a
-                    [routerLink]="['/transfer/receipt', tx.referenceId]"
-                    [state]="{ from: '/history' }"
-                    class="text-xs font-medium text-blue-700 hover:underline"
-                    i18n="@@history.view-receipt"
-                    >View receipt</a
-                  >
-                }
-                <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
-                  <span>{{ tx.createdAt | date: 'short' }}</span>
-                  <span class="font-money" i18n="@@history.bal"
-                    >Bal: {{ tx.balanceAfter | thbCurrency: 'none' }}</span
-                  >
-                </div>
-              </li>
-            }
-          </ul>
-        }
-
-        <!-- Pagination -->
-        <div
-          class="px-4 sm:px-6 py-4 border-t border-slate-200 flex items-center justify-between text-xs sm:text-sm text-slate-600"
-        >
-          <span aria-live="polite">
-            <ng-container i18n="@@history.showing-count"
-              >Showing
-              {items().length, plural,
-                =1 {1 transaction}
-                other {{{ items().length }} transactions}
-              }</ng-container
-            >
-            @if (!hasMore()) {
-              <ng-container i18n="@@history.end-of-history"> (end of history)</ng-container>
-            }
-          </span>
-          @if (hasMore()) {
-            <button
-              type="button"
-              (click)="loadMore()"
-              [disabled]="loading()"
-              class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              @if (loading()) {
-                <ng-container i18n="@@history.loading">Loading…</ng-container>
-              } @else {
-                <ng-container i18n="@@history.load-more">Load more</ng-container>
-              }
-            </button>
-          }
-        </div>
-      </section>
+      <app-transaction-table
+        class="block"
+        [items]="items()"
+        [loading]="loading()"
+        [hasMore]="hasMore()"
+        (loadMoreRequested)="loadMore()"
+      />
     </div>
   `,
 })
@@ -373,13 +230,7 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected readonly typeOptions: { label: string; value: TransactionType | '' }[] = [
     { label: $localize`:@@history.option.all:All`, value: '' },
-    { label: $localize`:@@tx.type.topup:Top Up`, value: 'TOPUP' },
-    { label: $localize`:@@tx.type.received:Received`, value: 'TRANSFER_IN' },
-    { label: $localize`:@@tx.type.sent:Sent`, value: 'TRANSFER_OUT' },
-    { label: $localize`:@@tx.type.refund:Refund`, value: 'REVERSAL_IN' },
-    { label: $localize`:@@tx.type.reversed:Reversed`, value: 'REVERSAL_OUT' },
-    { label: $localize`:@@tx.type.bank-out:To another bank`, value: 'BANK_OUT' },
-    { label: $localize`:@@tx.type.bank-refund:Returned by the other bank`, value: 'BANK_REFUND' },
+    ...FILTER_TYPES.map((value) => ({ label: transactionTypeLabel(value), value })),
   ];
 
   protected readonly periodOptions: { label: string; value: Exclude<PeriodPreset, 'custom'> }[] = [
@@ -399,7 +250,6 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly items = this.history.items;
   protected readonly hasMore = this.history.hasMore;
   protected readonly loading = this.history.loading;
-  protected readonly walletTopUpLabel = $localize`:@@history.wallet-top-up:Wallet Top Up`;
   private readonly reportErrors = effect(() => {
     const error = this.history.error();
     if (error && !this.history.errorReported()) {
@@ -416,34 +266,28 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    const fromEl = this.fromInput()?.nativeElement;
-    if (fromEl) {
-      this.fromPicker = flatpickr(fromEl, {
-        enableTime: true,
-        time_24hr: true,
-        monthSelectorType: 'static',
-        dateFormat: 'Y-m-d H:i',
-        allowInput: false,
-        onChange: (dates) => {
-          this.fromDate.set(dates[0] ?? null);
-          this.activePeriod.set(dates[0] || this.toDate() ? 'custom' : '');
-        },
-      });
+    this.fromPicker = this.createPicker(this.fromInput(), this.fromDate);
+    this.toPicker = this.createPicker(this.toInput(), this.toDate);
+  }
+
+  private createPicker(
+    input: ElementRef<HTMLInputElement> | undefined,
+    chosen: WritableSignal<Date | null>,
+  ): FlatpickrInstance | null {
+    if (!input) {
+      return null;
     }
-    const toEl = this.toInput()?.nativeElement;
-    if (toEl) {
-      this.toPicker = flatpickr(toEl, {
-        enableTime: true,
-        time_24hr: true,
-        monthSelectorType: 'static',
-        dateFormat: 'Y-m-d H:i',
-        allowInput: false,
-        onChange: (dates) => {
-          this.toDate.set(dates[0] ?? null);
-          this.activePeriod.set(this.fromDate() || dates[0] ? 'custom' : '');
-        },
-      });
-    }
+    return flatpickr(input.nativeElement, {
+      enableTime: true,
+      time_24hr: true,
+      monthSelectorType: 'static',
+      dateFormat: 'Y-m-d H:i',
+      allowInput: false,
+      onChange: (dates) => {
+        chosen.set(dates[0] ?? null);
+        this.activePeriod.set(this.fromDate() || this.toDate() ? 'custom' : '');
+      },
+    });
   }
 
   ngOnDestroy(): void {
@@ -459,10 +303,7 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   protected selectPeriod(preset: Exclude<PeriodPreset, 'custom'>): void {
     this.activePeriod.set(preset);
     if (!preset) {
-      this.fromDate.set(null);
-      this.toDate.set(null);
-      this.fromPicker?.clear(false);
-      this.toPicker?.clear(false);
+      this.clearDates();
       this.reload();
       return;
     }
@@ -482,11 +323,15 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   protected clearFilters(): void {
     this.selectedType.set('');
     this.activePeriod.set('');
+    this.clearDates();
+    this.reload();
+  }
+
+  private clearDates(): void {
     this.fromDate.set(null);
     this.toDate.set(null);
     this.fromPicker?.clear(false);
     this.toPicker?.clear(false);
-    this.reload();
   }
 
   protected exportCsv(): void {
@@ -495,13 +340,7 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     const { from, to } = this.dateRange();
     this.data.exportTransactionsCsv({ type: this.selectedType(), from, to }).subscribe({
       next: (blob) => {
-        // Anchor download keeps the bearer-authenticated request in HttpClient instead of a plain link.
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
-        anchor.click();
-        URL.revokeObjectURL(url);
+        saveFile(blob, `transactions-${new Date().toISOString().slice(0, 10)}.csv`);
         this.exporting.set(false);
       },
       error: () => {
@@ -524,12 +363,7 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
     this.exportError.set(null);
     this.data.downloadStatementPdf(month).subscribe({
       next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = `statement-${month}.pdf`;
-        anchor.click();
-        URL.revokeObjectURL(url);
+        saveFile(blob, `statement-${month}.pdf`);
         this.downloadingPdf.set(false);
       },
       error: () => {
@@ -542,25 +376,6 @@ export class HistoryComponent implements OnInit, AfterViewInit, OnDestroy {
   protected loadMore(): void {
     if (this.hasMore()) {
       this.history.loadMore();
-    }
-  }
-
-  protected formatType(type: TransactionType): string {
-    switch (type) {
-      case 'TOPUP':
-        return $localize`:@@tx.type.topup:Top Up`;
-      case 'TRANSFER_IN':
-        return $localize`:@@tx.type.received:Received`;
-      case 'TRANSFER_OUT':
-        return $localize`:@@tx.type.sent:Sent`;
-      case 'REVERSAL_IN':
-        return $localize`:@@tx.type.refund:Refund`;
-      case 'REVERSAL_OUT':
-        return $localize`:@@tx.type.reversed:Reversed`;
-      case 'BANK_OUT':
-        return $localize`:@@tx.type.bank-out:To another bank`;
-      case 'BANK_REFUND':
-        return $localize`:@@tx.type.bank-refund:Returned by the other bank`;
     }
   }
 

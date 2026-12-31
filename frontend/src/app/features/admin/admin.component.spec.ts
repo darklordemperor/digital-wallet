@@ -328,6 +328,25 @@ describe('AdminComponent', () => {
     expect(() => button(root, 'Reverse')).toThrow();
   });
 
+  it('filters the audit log by an action from its first page', () => {
+    const fixture = TestBed.createComponent(AdminComponent);
+    fixture.detectChanges();
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '#audit-action',
+    )!;
+
+    select.value = Array.from(select.options).find(
+      (o) => o.textContent === 'CARD_TOPUP_FAILED',
+    )!.value;
+    select.dispatchEvent(new Event('change'));
+
+    expect(api.listAuditLogs).toHaveBeenLastCalledWith({
+      action: 'CARD_TOPUP_FAILED',
+      page: 0,
+      size: 10,
+    });
+  });
+
   describe('what each action refreshes', () => {
     /** Every list has three pages and answers with the page that was asked for. */
     function givenLists(): void {

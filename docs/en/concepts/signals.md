@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[history.component.ts · L409–411](../../../frontend/src/app/features/history/history.component.ts#L409-L411)
+[history.component.ts · L259–261](../../../frontend/src/app/features/history/history.component.ts#L259-L261)
 
 ```typescript
 protected readonly exporting = signal(false);
@@ -26,7 +26,7 @@ protected readonly statementMonth = signal(new Date().toISOString().slice(0, 7))
 
 These values have the lifetime of the screen instance. Calling `exporting()` reads the current value. The export handler calls `exporting.set(true)` before starting and clears it on success or failure.
 
-[history.component.ts · L147–154](../../../frontend/src/app/features/history/history.component.ts#L147-L154)
+[history.component.ts · L157–164](../../../frontend/src/app/features/history/history.component.ts#L157-L164)
 
 ```typescript
   [disabled]="exporting()"

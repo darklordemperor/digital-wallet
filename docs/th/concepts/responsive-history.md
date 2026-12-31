@@ -18,7 +18,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[history.component.ts · L213–219](../../../frontend/src/app/features/history/history.component.ts#L213-L219)
+[transaction-table.component.ts · L26–32](../../../frontend/src/app/features/history/ui/transaction-table.component.ts#L26-L32)
 
 ```typescript
 <!-- Desktop Table -->
@@ -32,7 +32,7 @@ flowchart TD
 
 ตัวห่อหุ้มตารางซ่อนอยู่ใต้จุดตัดกลาง บนหน้าจอขนาดใหญ่การตั้งค่าล้นของมันก็ช่วยให้ตารางกว้างเลื่อนภายในภูมิภาคของมันเอง วันที่และหัวเรื่องประเภทใช้เครื่องหมายแปลภาษา
 
-[history.component.ts · L283–293](../../../frontend/src/app/features/history/history.component.ts#L283-L293)
+[transaction-table.component.ts · L95–105](../../../frontend/src/app/features/history/ui/transaction-table.component.ts#L95-L105)
 
 ```typescript
 <ul class="md:hidden divide-y divide-slate-100">

@@ -16,11 +16,11 @@ flowchart TD
 
 ## How the wallet implements it
 
-[history.component.ts · L27–29](../../../frontend/src/app/features/history/history.component.ts#L27-L29)
+[history.component.ts · L37–39](../../../frontend/src/app/features/history/history.component.ts#L37-L39)
 
 ```typescript
 selector: 'app-history',
-imports: [ThbCurrencyPipe, DatePipe, RouterLink, SkeletonComponent],
+imports: [TransactionTableComponent],
 changeDetection: ChangeDetectionStrategy.OnPush,
 ```
 

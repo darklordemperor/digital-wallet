@@ -17,14 +17,17 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[history.component.spec.ts · L42–52](../../../frontend/src/app/features/history/history.component.spec.ts#L42-L52)
+[history.component.spec.ts · L44–57](../../../frontend/src/app/features/history/history.component.spec.ts#L44-L57)
 
 ```typescript
 await TestBed.configureTestingModule({
   imports: [HistoryComponent],
   providers: [
     provideRouter([]),
-    { provide: WalletApiService, useValue: { getTransactionFeed, exportTransactionsCsv } },
+    {
+      provide: WalletApiService,
+      useValue: { getTransactionFeed, exportTransactionsCsv, downloadStatementPdf },
+    },
     { provide: AuthService, useValue: { user: signal({ id: 'u-1' }) } },
     provideStore(),
     provideState(historyFeature),
@@ -35,7 +38,7 @@ await TestBed.configureTestingModule({
 
 การทดสอบนำเข้าคอมโพเนนต์แบบแยกส่วนและลงทะเบียนสถานะฟีเจอร์ แทนที่ WalletApiService และ AuthService ผ่าน providers ทำให้การทดสอบสังเกตสิ่งที่หน้าจอขอโดยไม่ต้องเริ่ม Spring Boot
 
-[history.component.spec.ts · L73–83](../../../frontend/src/app/features/history/history.component.spec.ts#L73-L83)
+[history.component.spec.ts · L91–101](../../../frontend/src/app/features/history/history.component.spec.ts#L91-L101)
 
 ```typescript
 it('loads the first keyset page without filters', () => {

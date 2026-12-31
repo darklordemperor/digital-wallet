@@ -34,10 +34,9 @@ on(HistoryActions.pageLoaded, (state, action) => {
 
 Reducer จะตั้งค่า loading เมื่อมี cursor มีอยู่ มันจะรักษา entities ที่มีอยู่ระหว่างการร้องขอ จากนั้นจะรวมหน้าถัดไปโดย ID ดังนั้น collection จึงสามารถมีหน้าแรกในขณะที่หน้าจอแสดงเฉพาะ placeholder
 
-[history.component.ts · L201–212](../../../frontend/src/app/features/history/history.component.ts#L201-L212)
+[transaction-table.component.ts · L15–25](../../../frontend/src/app/features/history/ui/transaction-table.component.ts#L15-L25)
 
 ```typescript
-<!-- Results -->
 <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
   @if (loading()) {
     <app-skeleton variant="list" [rows]="4" [padded]="true" />

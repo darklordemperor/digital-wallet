@@ -119,7 +119,7 @@ The [transfer screen](../../frontend/src/app/features/transfer/transfer.componen
 | An export in progress or a selected statement month | Local signals in [HistoryComponent](../../frontend/src/app/features/history/history.component.ts) | Only this screen needs these values. |
 | Rows, filters, loading state, errors and the next page marker | [NgRx history reducer](../../frontend/src/app/features/history/data-access/history.reducer.ts) | One place defines when to replace, merge or clear rows. |
 | Whether more rows are available | [HistoryFacade](../../frontend/src/app/features/history/data-access/history.facade.ts) exposes `selectSignal` values | The template can read the store without maintaining a second copy. |
-| A filtered list of saved bank recipients | [TransferComponent](../../frontend/src/app/features/transfer/transfer.component.ts) uses `computed` | Angular reuses the derived value until a signal it reads changes. |
+| A filtered list of saved bank recipients | [TransferFormComponent](../../frontend/src/app/features/transfer/ui/transfer-form.component.ts) uses `computed` | Angular reuses the derived value until a signal it reads changes. |
 
 ### Follow a filter change
 

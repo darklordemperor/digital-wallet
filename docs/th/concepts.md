@@ -133,7 +133,7 @@ FOR NO KEY UPDATE
 | การส่งออกที่กำลังดำเนินการหรือเดือนงบที่เลือก | สัญญาณท้องถิ่นใน [HistoryComponent](../../frontend/src/app/features/history/history.component.ts) | เฉพาะหน้าจอนี้ต้องการค่าเหล่านี้ |
 | แถว ตัวกรอง สถานะการโหลด ข้อผิดพลาด และตัวทำเครื่องหมายหน้าถัดไป | [Reducer ประวัติ NgRx](../../frontend/src/app/features/history/data-access/history.reducer.ts) | สถานที่เดียวกำหนดว่าเมื่อไหร่จะแทนที่ รวม หรือล้างแถว |
 | ว่ามีแถวเพิ่มเติมหรือไม่ | [HistoryFacade](../../frontend/src/app/features/history/data-access/history.facade.ts) เปิดเผยค่า `selectSignal` | เทมเพลตสามารถอ่านข้อมูลจาก Store โดยไม่ต้องเก็บสำเนาที่สอง |
-| รายการผู้รับธนาคารที่บันทึกไว้แบบกรองแล้ว | [TransferComponent](../../frontend/src/app/features/transfer/transfer.component.ts) ใช้ `computed` | Angular นำค่าที่ได้กลับมาใช้ใหม่จนกว่าสัญญาณที่อ่านจะเปลี่ยน |
+| รายการผู้รับธนาคารที่บันทึกไว้แบบกรองแล้ว | [TransferFormComponent](../../frontend/src/app/features/transfer/ui/transfer-form.component.ts) ใช้ `computed` | Angular นำค่าที่ได้กลับมาใช้ใหม่จนกว่าสัญญาณที่อ่านจะเปลี่ยน |
 
 <a id="follow-a-filter-change"></a>
 

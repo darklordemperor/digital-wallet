@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[transfer.component.ts · L314–317](../../../frontend/src/app/features/transfer/transfer.component.ts#L314-L317)
+[transfer.component.ts · L185–188](../../../frontend/src/app/features/transfer/transfer.component.ts#L185-L188)
 
 ```typescript
 protected readonly form = this.fb.group({

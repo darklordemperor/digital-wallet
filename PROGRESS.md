@@ -708,5 +708,14 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Six section components in `features/admin` keep their own state: wallets, transactions, audit log, risk alerts, webhooks, reconciliation. `AdminComponent` only lays out the page and says which sections an action refreshes. The `ui/` components did not change.
 - `PagedList` replaces five copies of the page loading code. `ReversalState` holds the one reversal form that the transactions and the audit log share, with its idempotency key.
 - One change for the admin: while an action is saving, only the buttons of its section are disabled, not those of the whole page. A reversal still disables both reversal lists.
-- Open: the audit log filter does not offer `CARD_TOPUP_COMPLETED` and `CARD_TOPUP_FAILED`.
 - Checks: 283 frontend tests, lint, format, API check and build. The backend did not change. Browser tests were not run.
+
+### Transfer, dashboard and history pages split (2026-12-31) — DONE
+
+- Transfer: `TransferOtpState` holds the one-time code, its window and its email; `ui/transfer-form` is the first step. `TransferComponent` keeps the payment itself and its idempotency key.
+- Dashboard: `InstantTopupComponent` (form, retry key), `ui/transfer-activity-chart`, `ui/recent-transactions`. History: `ui/transaction-table`. Both use `transactionTypeLabel`; `saveFile` replaces two copies of the download code.
+- The audit log filter offers all 40 actions that the backend writes (`features/admin/domain/audit-actions.ts`). A new action in the backend must be added there.
+- NgRx DevTools are no longer in the production bundle: initial total 512 kB -> 499 kB, just under the 500 kB budget. The history store must stay in `app.config.ts`: registered later, it would miss `userChanged` and drop its rows.
+- New specs for `CardTopupComponent` and `DashboardComponent`, more cases for transfer and history.
+- Checks: 313 frontend tests, lint, format, API check, build, 23 browser tests on the Docker stack with the admin page included. The backend did not change.
+- Open: a failed removal of a saved card shows no message unless the global error layer reports it. The cards on the admin page, and the last two on the transfer page, touch each other (`space-y` has no effect on inline host elements).

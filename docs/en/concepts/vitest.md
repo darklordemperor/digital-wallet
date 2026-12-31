@@ -17,14 +17,17 @@ flowchart TD
 
 ## How the wallet implements it
 
-[history.component.spec.ts · L42–52](../../../frontend/src/app/features/history/history.component.spec.ts#L42-L52)
+[history.component.spec.ts · L44–57](../../../frontend/src/app/features/history/history.component.spec.ts#L44-L57)
 
 ```typescript
 await TestBed.configureTestingModule({
   imports: [HistoryComponent],
   providers: [
     provideRouter([]),
-    { provide: WalletApiService, useValue: { getTransactionFeed, exportTransactionsCsv } },
+    {
+      provide: WalletApiService,
+      useValue: { getTransactionFeed, exportTransactionsCsv, downloadStatementPdf },
+    },
     { provide: AuthService, useValue: { user: signal({ id: 'u-1' }) } },
     provideStore(),
     provideState(historyFeature),
@@ -35,7 +38,7 @@ await TestBed.configureTestingModule({
 
 The test imports the standalone component and registers the feature state. It replaces WalletApiService and AuthService through providers. This lets the test observe what the screen asks for without starting Spring Boot.
 
-[history.component.spec.ts · L73–83](../../../frontend/src/app/features/history/history.component.spec.ts#L73-L83)
+[history.component.spec.ts · L91–101](../../../frontend/src/app/features/history/history.component.spec.ts#L91-L101)
 
 ```typescript
 it('loads the first keyset page without filters', () => {

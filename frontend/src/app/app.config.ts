@@ -3,7 +3,6 @@ import {
   ApplicationConfig,
   ErrorHandler,
   inject,
-  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -45,8 +44,9 @@ export const appConfig: ApplicationConfig = {
     provideState(walletFeature),
     provideState(historyFeature),
     provideEffects(sessionEffects, walletEffects, historyEffects),
-    // DevTools only in development, with personal data masked.
-    isDevMode()
+    // DevTools only in development, with personal data masked. The production build replaces ngDevMode with
+    // false, so it also leaves the DevTools code out of the bundle; isDevMode() would keep it.
+    ngDevMode
       ? provideStoreDevtools({
           maxAge: 25,
           connectInZone: true,

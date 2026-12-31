@@ -4,6 +4,7 @@ import { AuditLogEntity } from '../../domain/entities/admin/admin.entity';
 import { AdminFacade } from './data-access/admin.facade';
 import { PagedList } from './data-access/paged-list';
 import { ReversalState } from './data-access/reversal-state';
+import { AUDIT_ACTIONS } from './domain/audit-actions';
 import { AdminAuditLogComponent } from './ui/admin-audit-log.component';
 
 /** Admin: the audit trail. A completed transfer can be reversed here. */
@@ -36,22 +37,7 @@ export class AuditLogSectionComponent implements OnInit {
   private readonly toasts = inject(ToastService);
   protected readonly reversal = inject(ReversalState);
 
-  protected readonly actions: readonly string[] = [
-    'WALLET_FROZEN',
-    'WALLET_UNFROZEN',
-    'TRANSFER_COMPLETED',
-    'TOPUP_COMPLETED',
-    'USER_REGISTERED',
-    'USER_LOGGED_OUT',
-    'REFRESH_TOKEN_REUSE_DETECTED',
-    'WALLET_DAILY_LIMIT_CHANGED',
-    'LOGIN_FAILED',
-    'ACCOUNT_LOCKED',
-    'PASSWORD_CHANGED',
-    'TRANSFER_REVERSED',
-    'PAYMENT_ALIAS_LINKED',
-  ];
-
+  protected readonly actions = AUDIT_ACTIONS;
   protected readonly actionFilter = signal('');
   protected readonly list = new PagedList<AuditLogEntity>(
     (page, size) => this.data.listAuditLogs({ action: this.actionFilter(), page, size }),

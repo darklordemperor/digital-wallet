@@ -16,7 +16,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[transfer.component.ts · L289–291](../../../frontend/src/app/features/transfer/transfer.component.ts#L289-L291)
+[transfer-form.component.ts · L146–148](../../../frontend/src/app/features/transfer/ui/transfer-form.component.ts#L146-L148)
 
 ```typescript
 protected readonly savedBankRecipients = computed(() =>
@@ -26,7 +26,7 @@ protected readonly savedBankRecipients = computed(() =>
 
 The callback reads `saved()`, so Angular tracks that signal as a dependency. On the next read after a change, the filter runs again. Subsequent reads reuse the result until a dependency changes.
 
-[transfer.component.ts · L295–301](../../../frontend/src/app/features/transfer/transfer.component.ts#L295-L301)
+[transfer.component.ts · L174–180](../../../frontend/src/app/features/transfer/transfer.component.ts#L174-L180)
 
 ```typescript
 protected readonly lookingUp = signal(false);

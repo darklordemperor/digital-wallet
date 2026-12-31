@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -368,5 +368,147 @@ describe('TransferComponent', () => {
       '482913',
       'otp-1',
     );
+  });
+
+  describe('one-time code and pending transfer', () => {
+    const recipient = { type: 'BANK_ACCOUNT', bankCode: '004', value: '1234567890' };
+
+    function open(): { fixture: ComponentFixture<TransferComponent>; root: HTMLElement } {
+      const fixture = TestBed.createComponent(TransferComponent);
+      fixture.detectChanges();
+      return { fixture, root: fixture.nativeElement as HTMLElement };
+    }
+
+    function review(fixture: ComponentFixture<TransferComponent>): void {
+      const root = fixture.nativeElement as HTMLElement;
+      fillKbankTransfer(root);
+      root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    }
+
+    function click(fixture: ComponentFixture<TransferComponent>, label: string): void {
+      const found = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+      ).find((b) => b.textContent?.trim() === label || b.getAttribute('aria-label') === label);
+      if (!found) {
+        throw new Error(`button "${label}" not found`);
+      }
+      found.click();
+      fixture.detectChanges();
+    }
+
+    function rejectWith(code: string): void {
+      transferSpy.mockReturnValueOnce(
+        throwError(
+          () =>
+            new HttpErrorResponse({ status: 403, error: { code, detail: `Rejected: ${code}` } }),
+        ),
+      );
+    }
+
+    it('sends the money at once when no code is needed', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      requestOtpSpy.mockReturnValue(of({ method: 'NONE' }));
+      transferSpy.mockReturnValue(of(mockTransferResponse));
+      const { fixture, root } = open();
+      review(fixture);
+
+      click(fixture, 'Confirm');
+
+      expect(transferSpy).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith(['/transfer/receipt', 'tx-1']);
+      expect(root.querySelector('#tx-otp')).toBeNull();
+    });
+
+    it('sends a new code and empties the field when the code has expired', () => {
+      const { fixture, root } = open();
+      review(fixture);
+      click(fixture, 'Confirm');
+      typeInto(root, '#tx-otp', '111111');
+      fixture.detectChanges();
+      rejectWith('OTP_EXPIRED');
+
+      click(fixture, 'Confirm & Send');
+
+      expect(requestOtpSpy).toHaveBeenCalledTimes(2);
+      expect(root.querySelector<HTMLInputElement>('#tx-otp')!.value).toBe('');
+      expect(root.textContent).toContain('Rejected: OTP_EXPIRED');
+    });
+
+    it('keeps the window open and empties the field after a wrong code', () => {
+      const { fixture, root } = open();
+      review(fixture);
+      click(fixture, 'Confirm');
+      typeInto(root, '#tx-otp', '111111');
+      fixture.detectChanges();
+      rejectWith('MFA_INVALID');
+
+      click(fixture, 'Confirm & Send');
+
+      expect(requestOtpSpy).toHaveBeenCalledTimes(1);
+      expect(root.querySelector<HTMLInputElement>('#tx-otp')!.value).toBe('');
+    });
+
+    it('shows why a code could not be sent and leaves the window closed', () => {
+      requestOtpSpy.mockReturnValue(
+        throwError(
+          () => new HttpErrorResponse({ status: 422, error: { detail: 'Daily limit exceeded.' } }),
+        ),
+      );
+      const { fixture, root } = open();
+      review(fixture);
+
+      click(fixture, 'Confirm');
+
+      expect(root.textContent).toContain('Daily limit exceeded.');
+      expect(root.querySelector('#tx-otp')).toBeNull();
+    });
+
+    it('continues the same transfer with the same key after a visit to another page', () => {
+      const first = open();
+      review(first.fixture);
+      click(first.fixture, 'Confirm');
+      const key = first.fixture.componentInstance.idempotencyKey();
+      first.fixture.destroy();
+
+      const { fixture, root } = open();
+
+      expect(fixture.componentInstance.idempotencyKey()).toBe(key);
+      expect(root.querySelector('[data-testid="recipient-name"]')?.textContent).toContain('Bob');
+      typeInto(root, '#tx-otp', '482913');
+      fixture.detectChanges();
+      transferSpy.mockReturnValue(of(mockTransferResponse));
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      click(fixture, 'Confirm & Send');
+      expect(transferSpy).toHaveBeenCalledWith(recipient, 250, 'Lunch', key, '482913', 'otp-1');
+      expect(requestOtpSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('fills the form from a saved recipient under a new key', () => {
+      recipients.listSaved.mockReturnValue(
+        of([
+          {
+            id: 's-1',
+            type: 'BANK_ACCOUNT',
+            bankCode: '004',
+            value: '1234567890',
+            nickname: 'Landlord',
+            display: 'KBANK xxx-x-x7890-x',
+          },
+        ]),
+      );
+      const { fixture, root } = open();
+      const key = fixture.componentInstance.idempotencyKey();
+
+      Array.from(root.querySelectorAll('li button'))
+        .find((b) => b.textContent?.includes('Landlord'))!
+        .dispatchEvent(new Event('click'));
+      fixture.detectChanges();
+
+      expect(root.querySelector<HTMLInputElement>('#tx-recipient-value')!.value).toBe(
+        '123-4-56789-0',
+      );
+      expect(fixture.componentInstance.idempotencyKey()).not.toBe(key);
+    });
   });
 });

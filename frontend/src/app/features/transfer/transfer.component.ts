@@ -1,14 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   BankEntity,
@@ -16,56 +14,42 @@ import {
   SavedRecipientEntity,
 } from '../../domain/entities/recipient/recipient.entity';
 import { DailyLimitEntity } from '../../domain/entities/wallet/wallet.entity';
-import { MockEmailEntity } from '../../domain/entities/mailbox/mock-email.entity';
-import {
-  TransferOtpEntity,
-  TransferResultEntity,
-} from '../../domain/entities/transfer/transfer.entity';
+import { TransferResultEntity } from '../../domain/entities/transfer/transfer.entity';
 import { UserProfileEntity } from '../../domain/entities/account/account.entity';
-import { waitForEmail } from '../../shared/mock-email/wait-for-email';
-import { recipientIcon } from '../../shared/recipient/recipient-icon';
 import { TransferFacade } from './data-access/transfer.facade';
 import {
   EMPTY_RECIPIENT,
   RecipientDraft,
-  formatRecipientValue,
   toRecipientInput,
   validateRecipient,
 } from '../../shared/recipient/recipient-draft';
-import { RecipientFieldsComponent } from '../../shared/recipient/recipient-fields.component';
-import { RecipientAutocompleteComponent } from '../../shared/recipient/recipient-autocomplete.component';
 import { BankTransfersComponent } from './bank-transfers.component';
 import { ScheduledTransfersComponent } from './scheduled-transfers.component';
+import { TransferOtpState } from './data-access/transfer-otp-state';
 import { TransferSessionService } from './data-access/transfer-session.service';
 import { isOutcomeUnknown, problemOf } from '../../core/errors/http-error';
 import { ThbCurrencyPipe } from '../../shared/money/thb-currency.pipe';
 import { WalletFacade } from '../../core/state/wallet';
 import { OtpEmailBannerComponent } from './ui/otp-email-banner.component';
 import { TransferConfirmComponent } from './ui/transfer-confirm.component';
+import { TransferFormComponent } from './ui/transfer-form.component';
 import { TransferOtpModalComponent } from './ui/transfer-otp-modal.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
-import {
-  OUTCOME_UNKNOWN_MESSAGE,
-  isSavedRecipient,
-  maxRecipientLength,
-  needsCode,
-  otpRecoveryFor,
-} from './domain/transfer-rules';
+import { OUTCOME_UNKNOWN_MESSAGE, isSavedRecipient, otpRecoveryFor } from './domain/transfer-rules';
 
 @Component({
   selector: 'app-transfer',
   imports: [
-    RecipientAutocompleteComponent,
     ThbCurrencyPipe,
-    ReactiveFormsModule,
     BankTransfersComponent,
     ScheduledTransfersComponent,
-    RecipientFieldsComponent,
+    TransferFormComponent,
     TransferConfirmComponent,
     OtpEmailBannerComponent,
     TransferOtpModalComponent,
     SkeletonComponent,
   ],
+  providers: [TransferOtpState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-2xl mx-auto space-y-6">
@@ -112,7 +96,7 @@ import {
           [note]="form.controls.note.value"
           [errorMessage]="errorMessage()"
           [alreadySaved]="isSaved()"
-          [sendingOtp]="sendingOtp()"
+          [sendingOtp]="otp.sending()"
           [submitting]="submitting()"
           [(saveRecipient)]="saveRecipient"
           [(nickname)]="nickname"
@@ -121,119 +105,17 @@ import {
         />
       } @else {
         <!-- Step 1: Transfer Form -->
-        <section
-          class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5"
-        >
-          @if (saved().length > 0) {
-            <app-recipient-autocomplete [banks]="banks()" (selected)="useSaved($event)" />
-          }
-          @if (savedBankRecipients().length > 0) {
-            <div>
-              <p class="text-sm font-medium text-slate-700 mb-2" i18n="@@transfer.saved-recipients">
-                Saved recipients
-              </p>
-              <ul class="flex flex-wrap gap-2">
-                @for (s of savedBankRecipients(); track s.id) {
-                  <li>
-                    <button
-                      type="button"
-                      (click)="useSaved(s)"
-                      class="flex items-center gap-2 rounded-full border border-slate-300 bg-white pl-1 pr-3 py-1 text-sm hover:bg-slate-50 cursor-pointer"
-                    >
-                      <img
-                        [src]="icon(s.type, s.bankCode)"
-                        alt=""
-                        width="24"
-                        height="24"
-                        loading="lazy"
-                        decoding="async"
-                        class="h-6 w-6"
-                      />
-                      <span class="font-medium text-slate-900">{{ s.nickname }}</span>
-                      <span class="text-xs text-slate-500 font-money">{{ s.display }}</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-
-          @if (errorMessage(); as error) {
-            <div
-              role="alert"
-              class="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700"
-            >
-              {{ error }}
-            </div>
-          }
-
-          <form [formGroup]="form" (ngSubmit)="proceedToConfirm()" class="space-y-4" novalidate>
-            <app-recipient-fields
-              [banks]="banks()"
-              [draft]="recipient()"
-              (draftChange)="onRecipientChange($event)"
-              idPrefix="tx-recipient"
-            />
-
-            <div>
-              <label
-                for="tx-amount"
-                class="block text-sm font-medium text-slate-700 mb-1.5"
-                i18n="@@transfer.amount-thb"
-              >
-                Amount (THB)
-              </label>
-              <input
-                id="tx-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
-                placeholder="0.00"
-                formControlName="amount"
-                class="font-money w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              @if (form.controls.amount.touched && form.controls.amount.invalid) {
-                <p
-                  class="mt-1 text-xs text-red-600"
-                  i18n="@@transfer.enter-an-amount-greater-than-0"
-                >
-                  Enter an amount greater than 0.00.
-                </p>
-              }
-            </div>
-
-            <div>
-              <label
-                for="tx-note"
-                class="block text-sm font-medium text-slate-700 mb-1.5"
-                i18n="@@transfer.note-optional"
-              >
-                Note (optional)
-              </label>
-              <input
-                id="tx-note"
-                type="text"
-                maxlength="255"
-                formControlName="note"
-                placeholder="Lunch split, rent, etc."
-                i18n-placeholder="@@transfer.lunch-split-rent-etc"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <button
-              type="submit"
-              [disabled]="lookingUp()"
-              class="w-full btn-wallet-primary rounded-xl py-3 px-4 text-sm font-semibold min-h-12 cursor-pointer"
-            >
-              @if (lookingUp()) {
-                <ng-container i18n="@@transfer.checking">Checking recipient…</ng-container>
-              } @else {
-                <ng-container i18n="@@transfer.review">Review Transfer</ng-container>
-              }
-            </button>
-          </form>
-        </section>
+        <app-transfer-form
+          class="block"
+          [form]="form"
+          [banks]="banks()"
+          [saved]="saved()"
+          [recipient]="recipient()"
+          [errorMessage]="errorMessage()"
+          [lookingUp]="lookingUp()"
+          (recipientChange)="onRecipientChange($event)"
+          (submitted)="proceedToConfirm()"
+        />
 
         <app-bank-transfers />
         <app-scheduled-transfers />
@@ -241,29 +123,29 @@ import {
     </div>
 
     <!-- Simulated Push Email Notification Banner (above the OTP modal so user never has to close the modal) -->
-    @if (emailBanner(); as banner) {
+    @if (otp.banner(); as banner) {
       <app-otp-email-banner
         [banner]="banner"
-        (dismissed)="emailBanner.set(null)"
-        (codeUsed)="useOtpCode($event)"
+        (dismissed)="otp.dismissBanner()"
+        (codeUsed)="otp.use($event)"
       />
     }
 
     <!-- OTP Verification Modal -->
-    @if (otpModalOpen()) {
+    @if (otp.windowOpen()) {
       <app-transfer-otp-modal
-        [otpInfo]="otpInfo()"
+        [otpInfo]="otp.info()"
         [errorMessage]="errorMessage()"
         [submitting]="submitting()"
-        [sendingOtp]="sendingOtp()"
-        [mail]="mail()"
-        [needsCode]="needsCode()"
+        [sendingOtp]="otp.sending()"
+        [mail]="otp.mail()"
+        [needsCode]="otp.needsCode()"
         [outcomeUnknown]="outcomeUnknown()"
-        [(otp)]="otp"
-        (closed)="closeOtpModal()"
-        (mailToggled)="toggleMail()"
-        (resendRequested)="requestOtp(true)"
-        (codeUsed)="useOtpCode($event)"
+        [(otp)]="otp.code"
+        (closed)="otp.close()"
+        (mailToggled)="otp.toggleMail()"
+        (resendRequested)="requestOtp()"
+        (codeUsed)="otp.use($event)"
         (confirmRequested)="confirmTransfer()"
       />
     }
@@ -275,6 +157,7 @@ export class TransferComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly transferSession = inject(TransferSessionService);
+  protected readonly otp = inject(TransferOtpState);
 
   private readonly walletFacade = inject(WalletFacade);
   protected readonly wallet = this.walletFacade.wallet;
@@ -285,10 +168,6 @@ export class TransferComponent implements OnInit {
   protected readonly dailyLimit = signal<DailyLimitEntity | null>(null);
   protected readonly banks = signal<readonly BankEntity[]>([]);
   protected readonly saved = signal<readonly SavedRecipientEntity[]>([]);
-  // PromptPay chips hidden while PromptPay QR flow is commented out.
-  protected readonly savedBankRecipients = computed(() =>
-    this.saved().filter((s) => s.type === 'BANK_ACCOUNT'),
-  );
   protected readonly recipient = signal<RecipientDraft>(EMPTY_RECIPIENT);
   protected readonly preview = signal<RecipientPreviewEntity | null>(null);
   protected readonly step = signal<'form' | 'confirm'>('form');
@@ -299,14 +178,6 @@ export class TransferComponent implements OnInit {
   protected readonly outcomeUnknown = signal(false);
   protected readonly saveRecipient = signal(false);
   protected readonly nickname = signal('');
-  protected readonly otpRequired = signal(false);
-  protected readonly otpInfo = signal<TransferOtpEntity | null>(null);
-  protected readonly otpModalOpen = signal(false);
-  protected readonly sendingOtp = signal(false);
-  protected readonly mail = signal<MockEmailEntity | null>(null);
-  private readonly destroyRef = inject(DestroyRef);
-  protected readonly emailBanner = signal<MockEmailEntity | null>(null);
-  protected readonly otp = signal('');
 
   // Exposed for unit testing idempotency-key lifecycle
   readonly idempotencyKey = signal<string>('');
@@ -315,8 +186,6 @@ export class TransferComponent implements OnInit {
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     note: this.fb.nonNullable.control('', [Validators.maxLength(255)]),
   });
-
-  protected readonly icon = recipientIcon;
 
   constructor() {
     this.renewIdempotencyKey();
@@ -368,12 +237,6 @@ export class TransferComponent implements OnInit {
     this.errorMessage.set(null);
   }
 
-  protected useSaved(s: SavedRecipientEntity): void {
-    const limit = maxRecipientLength(this.banks(), s.type, s.bankCode);
-    const formatted = formatRecipientValue(s.type, s.bankCode, s.value, limit);
-    this.onRecipientChange({ type: s.type, bankCode: s.bankCode, value: formatted });
-  }
-
   protected isSaved(): boolean {
     return isSavedRecipient(this.saved(), toRecipientInput(this.recipient()));
   }
@@ -391,9 +254,7 @@ export class TransferComponent implements OnInit {
       next: (preview) => {
         this.lookingUp.set(false);
         this.preview.set(preview);
-        this.otpInfo.set(null);
-        this.otpModalOpen.set(false);
-        this.emailBanner.set(null);
+        this.otp.forget();
         this.step.set('confirm');
         this.savePending();
       },
@@ -406,23 +267,14 @@ export class TransferComponent implements OnInit {
 
   protected openConfirmModal(): void {
     this.errorMessage.set(null);
-    const existing = this.otpInfo();
-    if (existing && existing.method !== 'NONE') {
-      this.otpModalOpen.set(true);
-      return;
+    if (!this.otp.reopen()) {
+      this.requestOtp();
     }
-    this.requestOtp(true);
-  }
-
-  protected closeOtpModal(): void {
-    this.otpModalOpen.set(false);
-    this.emailBanner.set(null);
   }
 
   protected backToEdit(): void {
     this.errorMessage.set(null);
-    this.otpModalOpen.set(false);
-    this.emailBanner.set(null);
+    this.otp.close();
     this.transferSession.clear();
     this.step.set('form');
   }
@@ -437,18 +289,17 @@ export class TransferComponent implements OnInit {
     const { amount, note } = this.form.getRawValue();
     const input = toRecipientInput(this.recipient());
     // Reuse the current idempotency key on retries
-    const otp = this.otp().trim();
+    const code = this.otp.code().trim();
     // Same idempotency key with or without the code: adding the code is a retry, not a new transfer.
-    const challengeId = this.otpInfo()?.challengeId ?? null;
-    const request = otp
-      ? this.data.transfer(input, Number(amount), note, this.idempotencyKey(), otp, challengeId)
+    const challengeId = this.otp.info()?.challengeId ?? null;
+    const request = code
+      ? this.data.transfer(input, Number(amount), note, this.idempotencyKey(), code, challengeId)
       : this.data.transfer(input, Number(amount), note, this.idempotencyKey());
     request.subscribe({
       next: (res) => {
         this.submitting.set(false);
         this.outcomeUnknown.set(false);
-        this.otpModalOpen.set(false);
-        this.emailBanner.set(null);
+        this.otp.close();
         this.transferSession.clear();
         // Renew key after a successful transfer
         this.renewIdempotencyKey();
@@ -468,98 +319,31 @@ export class TransferComponent implements OnInit {
         this.outcomeUnknown.set(false);
         const recovery = otpRecoveryFor(problemCode(err));
         if (recovery === 'reopen') {
-          this.otpRequired.set(true);
-          this.otpModalOpen.set(true);
-          this.otp.set('');
+          this.otp.askAgain();
         }
         if (recovery === 'resend') {
           // The old code is dead: send a fresh one automatically.
-          this.requestOtp(true);
+          this.requestOtp();
         }
         this.errorMessage.set(problemDetail(err) ?? 'Transfer failed. You can safely retry.');
       },
     });
   }
 
-  protected needsCode(): boolean {
-    return needsCode(this.otpInfo(), this.otpRequired());
-  }
-
-  protected requestOtp(openModalAfter = false): void {
-    const { amount } = this.form.getRawValue();
-    this.sendingOtp.set(true);
-    this.mail.set(null);
-    this.otp.set('');
-    this.data.requestTransferOtp(toRecipientInput(this.recipient()), Number(amount)).subscribe({
+  protected requestOtp(): void {
+    const amount = Number(this.form.getRawValue().amount);
+    this.otp.request(toRecipientInput(this.recipient()), amount).subscribe({
       next: (info) => {
-        this.sendingOtp.set(false);
-        this.otpInfo.set(info);
         this.savePending();
         if (info.method === 'NONE') {
-          // No OTP needed: submit directly
+          // No code needed: submit directly
           this.confirmTransfer();
-          return;
-        }
-        if (openModalAfter) {
-          this.otpModalOpen.set(true);
-        }
-        if (info.method === 'EMAIL') {
-          // Show the email in the floating banner above the modal
-          this.onEmail(info.reference, (mail) => this.emailBanner.set(mail));
         }
       },
       error: (err: unknown) => {
-        this.sendingOtp.set(false);
         this.errorMessage.set(problemDetail(err) ?? 'Could not send the one-time code.');
       },
     });
-  }
-
-  protected toggleMail(): void {
-    if (this.mail()) {
-      this.mail.set(null);
-      return;
-    }
-    this.onEmail(this.otpInfo()?.reference, (mail) => this.mail.set(mail));
-  }
-
-  /** Emails arrive a moment after the request. Ignores one that comes when another code was requested since. */
-  private onEmail(
-    reference: string | null | undefined,
-    use: (mail: MockEmailEntity) => void,
-  ): void {
-    if (!reference) {
-      return;
-    }
-    waitForEmail(this.data, reference)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((mail) => {
-        if (this.otpInfo()?.reference === reference) {
-          use(mail);
-        }
-      });
-  }
-
-  protected useOtpCode(code: string): void {
-    this.otp.set(code);
-    this.emailBanner.set(null);
-  }
-
-  protected startNewTransfer(): void {
-    this.transferSession.clear();
-    this.otpModalOpen.set(false);
-    this.emailBanner.set(null);
-    this.preview.set(null);
-    this.saveRecipient.set(false);
-    this.nickname.set('');
-    this.otpInfo.set(null);
-    this.mail.set(null);
-    this.otpRequired.set(false);
-    this.otp.set('');
-    this.step.set('form');
-    this.recipient.set(EMPTY_RECIPIENT);
-    this.form.reset({ amount: null, note: '' });
-    this.renewIdempotencyKey();
   }
 
   private savePending(): void {
@@ -573,8 +357,8 @@ export class TransferComponent implements OnInit {
       amount: Number(amount),
       note,
       preview,
-      otpInfo: this.otpInfo(),
-      otpRequired: this.otpRequired(),
+      otpInfo: this.otp.info(),
+      otpRequired: this.otp.required(),
       idempotencyKey: this.idempotencyKey(),
       saveRecipient: this.saveRecipient(),
       nickname: this.nickname(),
@@ -589,15 +373,11 @@ export class TransferComponent implements OnInit {
     this.recipient.set(pending.recipient);
     this.form.patchValue({ amount: pending.amount, note: pending.note }, { emitEvent: false });
     this.preview.set(pending.preview);
-    this.otpInfo.set(pending.otpInfo);
-    this.otpRequired.set(pending.otpRequired);
+    this.otp.restore(pending.otpInfo, pending.otpRequired);
     this.idempotencyKey.set(pending.idempotencyKey);
     this.saveRecipient.set(pending.saveRecipient);
     this.nickname.set(pending.nickname);
     this.step.set('confirm');
-    if (pending.otpInfo && pending.otpInfo.method !== 'NONE') {
-      this.otpModalOpen.set(true);
-    }
   }
 
   private maybeSaveRecipient(res: TransferResultEntity): void {

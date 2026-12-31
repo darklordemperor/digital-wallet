@@ -18,7 +18,7 @@ flowchart TD
 
 ## How the wallet implements it
 
-[transfer.component.ts · L459–467](../../../frontend/src/app/features/transfer/transfer.component.ts#L459-L467)
+[transfer.component.ts · L310–318](../../../frontend/src/app/features/transfer/transfer.component.ts#L310-L318)
 
 ```typescript
 error: (err: unknown) => {

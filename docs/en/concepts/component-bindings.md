@@ -41,22 +41,22 @@ readonly confirmRequested = output<void>();
 
 The dialog uses input for values it receives, model for the editable code and output for events. The typed codeUsed event carries a string, while confirmRequested only announces that the user pressed the button.
 
-[transfer.component.ts · L254–268](../../../frontend/src/app/features/transfer/transfer.component.ts#L254-L268)
+[transfer.component.ts · L136–150](../../../frontend/src/app/features/transfer/transfer.component.ts#L136-L150)
 
 ```typescript
 <app-transfer-otp-modal
-  [otpInfo]="otpInfo()"
+  [otpInfo]="otp.info()"
   [errorMessage]="errorMessage()"
   [submitting]="submitting()"
-  [sendingOtp]="sendingOtp()"
-  [mail]="mail()"
-  [needsCode]="needsCode()"
+  [sendingOtp]="otp.sending()"
+  [mail]="otp.mail()"
+  [needsCode]="otp.needsCode()"
   [outcomeUnknown]="outcomeUnknown()"
-  [(otp)]="otp"
-  (closed)="closeOtpModal()"
-  (mailToggled)="toggleMail()"
-  (resendRequested)="requestOtp(true)"
-  (codeUsed)="useOtpCode($event)"
+  [(otp)]="otp.code"
+  (closed)="otp.close()"
+  (mailToggled)="otp.toggleMail()"
+  (resendRequested)="requestOtp()"
+  (codeUsed)="otp.use($event)"
   (confirmRequested)="confirmTransfer()"
 />
 ```

@@ -6,7 +6,7 @@
 
 ## How does a receipt page know which transfer to load?
 
-A receipt link contains a transfer identifier. The route declares a segment named id. Angular passes that route value to the matching component input because component input binding is enabled in [app.config.ts](../../../frontend/src/app/app.config.ts#L31-L32).
+A receipt link contains a transfer identifier. The route declares a segment named id. Angular passes that route value to the matching component input because component input binding is enabled in [app.config.ts](../../../frontend/src/app/app.config.ts#L30-L31).
 
 ```mermaid
 flowchart TD

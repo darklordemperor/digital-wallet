@@ -16,7 +16,7 @@ flowchart TD
 
 ## ระบบกระเป๋าเงินทำงานส่วนนี้อย่างไร
 
-[transfer.component.ts · L321–328](../../../frontend/src/app/features/transfer/transfer.component.ts#L321-L328)
+[transfer.component.ts · L190–197](../../../frontend/src/app/features/transfer/transfer.component.ts#L190-L197)
 
 ```typescript
 constructor() {
@@ -31,7 +31,7 @@ constructor() {
 
 ตัวสร้างให้รูปแบบคีย์เริ่มต้นและฟังการเปลี่ยนแปลงค่า การเปลี่ยนแปลงจะต่ออายุคีย์และล้างข้อผิดพลาดก่อนหน้า การเขียนแบบโปรแกรมปกติจะเข้าร่วมในสตรีมเหตุการณ์เดียวกันกับการเปลี่ยนแปลงของผู้ใช้
 
-[transfer.component.ts · L584–596](../../../frontend/src/app/features/transfer/transfer.component.ts#L584-L596)
+[transfer.component.ts · L368–379](../../../frontend/src/app/features/transfer/transfer.component.ts#L368-L379)
 
 ```typescript
 private restorePending(): void {
@@ -42,8 +42,7 @@ private restorePending(): void {
   this.recipient.set(pending.recipient);
   this.form.patchValue({ amount: pending.amount, note: pending.note }, { emitEvent: false });
   this.preview.set(pending.preview);
-  this.otpInfo.set(pending.otpInfo);
-  this.otpRequired.set(pending.otpRequired);
+  this.otp.restore(pending.otpInfo, pending.otpRequired);
   this.idempotencyKey.set(pending.idempotencyKey);
   this.saveRecipient.set(pending.saveRecipient);
   this.nickname.set(pending.nickname);

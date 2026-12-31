@@ -34,10 +34,9 @@ on(HistoryActions.pageLoaded, (state, action) => {
 
 The reducer sets loading when a cursor exists. It keeps the existing entities during the request, then merges the next page by ID. The collection can therefore contain the first page while the screen shows only placeholders.
 
-[history.component.ts · L201–212](../../../frontend/src/app/features/history/history.component.ts#L201-L212)
+[transaction-table.component.ts · L15–25](../../../frontend/src/app/features/history/ui/transaction-table.component.ts#L15-L25)
 
 ```typescript
-<!-- Results -->
 <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
   @if (loading()) {
     <app-skeleton variant="list" [rows]="4" [padded]="true" />

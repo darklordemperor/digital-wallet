@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { onTestFinished, vi } from 'vitest';
 import { TransactionFeed } from '../../core/models/wallet.models';
 import { WalletApiService } from '../../core/api/wallet-api.service';
@@ -33,17 +33,22 @@ describe('HistoryComponent', () => {
 
   let getTransactionFeed: ReturnType<typeof vi.fn>;
   let exportTransactionsCsv: ReturnType<typeof vi.fn>;
+  let downloadStatementPdf: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     getTransactionFeed = vi.fn((query: { cursor?: string | null }) =>
       of(query.cursor ? page('e-2', null) : page('e-1', 'c-1')),
     );
     exportTransactionsCsv = vi.fn(() => of(new Blob(['csv'], { type: 'text/csv' })));
+    downloadStatementPdf = vi.fn(() => of(new Blob(['pdf'], { type: 'application/pdf' })));
     await TestBed.configureTestingModule({
       imports: [HistoryComponent],
       providers: [
         provideRouter([]),
-        { provide: WalletApiService, useValue: { getTransactionFeed, exportTransactionsCsv } },
+        {
+          provide: WalletApiService,
+          useValue: { getTransactionFeed, exportTransactionsCsv, downloadStatementPdf },
+        },
         { provide: AuthService, useValue: { user: signal({ id: 'u-1' }) } },
         provideStore(),
         provideState(historyFeature),
@@ -68,6 +73,19 @@ describe('HistoryComponent', () => {
       throw new Error(`button "${label}" not found`);
     }
     return found;
+  }
+
+  /** jsdom has no object URLs; swaps them in for one test. */
+  function stubObjectUrls() {
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    const revokeUrl = vi.fn();
+    URL.createObjectURL = vi.fn(() => 'blob:mock');
+    URL.revokeObjectURL = revokeUrl;
+    onTestFinished(() => {
+      URL.createObjectURL = original.create;
+      URL.revokeObjectURL = original.revoke;
+    });
+    return revokeUrl;
   }
 
   it('loads the first keyset page without filters', () => {
@@ -108,15 +126,7 @@ describe('HistoryComponent', () => {
   });
 
   it('exports the current filters as a downloaded CSV file', () => {
-    // jsdom has no object URLs; swap them in for this test only.
-    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
-    const revokeUrl = vi.fn();
-    URL.createObjectURL = vi.fn(() => 'blob:mock');
-    URL.revokeObjectURL = revokeUrl;
-    onTestFinished(() => {
-      URL.createObjectURL = original.create;
-      URL.revokeObjectURL = original.revoke;
-    });
+    const revokeUrl = stubObjectUrls();
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
@@ -133,6 +143,39 @@ describe('HistoryComponent', () => {
     });
     expect(click).toHaveBeenCalledTimes(1);
     expect(revokeUrl).toHaveBeenCalledWith('blob:mock');
+  });
+
+  it('downloads the PDF statement of the chosen month', () => {
+    stubObjectUrls();
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    const root = render().nativeElement as HTMLElement;
+    const month = root.querySelector<HTMLInputElement>('#statement-month')!;
+    month.value = '2026-11';
+    month.dispatchEvent(new Event('change'));
+
+    button(root, 'Download Statement PDF').click();
+
+    expect(downloadStatementPdf).toHaveBeenCalledWith('2026-11');
+    expect(saved).toEqual(['statement-2026-11.pdf']);
+  });
+
+  it('says when a file could not be made and lets the user try again', () => {
+    exportTransactionsCsv.mockReturnValue(throwError(() => new Error('offline')));
+    const fixture = render();
+    const root = fixture.nativeElement as HTMLElement;
+
+    button(root, 'Export CSV').click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not export transactions.',
+    );
+    expect(button(root, 'Export CSV').disabled).toBe(false);
   });
 
   it('shows the empty state when nothing matches', () => {

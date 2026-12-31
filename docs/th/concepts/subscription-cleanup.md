@@ -31,7 +31,7 @@ constructor() {
 
 แต่ละการแก้ไขรีเซ็ตรายการที่เน้นและธงการปิด การสร้างตัวดำเนินการทำงานในบริบทการฉีด ดังนั้น takeUntilDestroyed จึงสามารถรับอายุการใช้งานโดยตรง เมื่อ Angular ทำลายคอมโพเนนต์การสมัครนี้จะสิ้นสุดลง
 
-[transfer.component.ts · L531–541](../../../frontend/src/app/features/transfer/transfer.component.ts#L531-L541)
+[transfer-otp-state.ts · L117–127](../../../frontend/src/app/features/transfer/data-access/transfer-otp-state.ts#L117-L127)
 
 ```typescript
   if (!reference) {
@@ -40,7 +40,7 @@ constructor() {
   waitForEmail(this.data, reference)
     .pipe(takeUntilDestroyed(this.destroyRef))
     .subscribe((mail) => {
-      if (this.otpInfo()?.reference === reference) {
+      if (this.info()?.reference === reference) {
         use(mail);
       }
     });

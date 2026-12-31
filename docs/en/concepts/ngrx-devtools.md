@@ -16,11 +16,12 @@ flowchart TD
 
 ## How the wallet implements it
 
-[app.config.ts · L48–56](../../../frontend/src/app/app.config.ts#L48-L56)
+[app.config.ts · L47–56](../../../frontend/src/app/app.config.ts#L47-L56)
 
 ```typescript
-// DevTools only in development, with personal data masked.
-isDevMode()
+// DevTools only in development, with personal data masked. The production build replaces ngDevMode with
+// false, so it also leaves the DevTools code out of the bundle; isDevMode() would keep it.
+ngDevMode
   ? provideStoreDevtools({
       maxAge: 25,
       connectInZone: true,

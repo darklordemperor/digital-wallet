@@ -31,7 +31,7 @@ constructor() {
 
 Each edit resets the highlighted item and dismissal flag. The constructor runs in an injection context, so takeUntilDestroyed can obtain the lifetime directly. When Angular destroys the component, this subscription ends.
 
-[transfer.component.ts · L531–541](../../../frontend/src/app/features/transfer/transfer.component.ts#L531-L541)
+[transfer-otp-state.ts · L117–127](../../../frontend/src/app/features/transfer/data-access/transfer-otp-state.ts#L117-L127)
 
 ```typescript
   if (!reference) {
@@ -40,7 +40,7 @@ Each edit resets the highlighted item and dismissal flag. The constructor runs i
   waitForEmail(this.data, reference)
     .pipe(takeUntilDestroyed(this.destroyRef))
     .subscribe((mail) => {
-      if (this.otpInfo()?.reference === reference) {
+      if (this.info()?.reference === reference) {
         use(mail);
       }
     });
