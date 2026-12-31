@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
@@ -272,6 +273,65 @@ class CardTopupWebhookIntegrationTest {
                 .containsExactly("Wallet is frozen.");
     }
 
+    @Test
+    void fifthWrongCodeEndsTheIntentAndEveryAttemptIsKept() throws Exception {
+        String token = registerUser("card-otp-" + UUID.randomUUID() + "@example.com");
+        String intentId = createIntent(token, "card-otp-" + UUID.randomUUID());
+
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            verifyRequest(token, intentId, "wrong")
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("OTP_INVALID"));
+            assertThat(jdbcClient
+                            .sql("SELECT otp_attempts FROM payment.card_topup_intents WHERE id = :id")
+                            .param("id", UUID.fromString(intentId))
+                            .query(Integer.class)
+                            .single())
+                    .isEqualTo(attempt);
+        }
+
+        // Now even the right code does not help.
+        verifyRequest(token, intentId, readLatestOtp())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"));
+    }
+
+    @Test
+    void expiredCodeEndsTheIntent() throws Exception {
+        String token = registerUser("card-expired-" + UUID.randomUUID() + "@example.com");
+        String intentId = createIntent(token, "card-expired-" + UUID.randomUUID());
+        jdbcClient
+                .sql("UPDATE payment.card_topup_intents SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = :id")
+                .param("id", UUID.fromString(intentId))
+                .update();
+
+        verifyRequest(token, intentId, readLatestOtp())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("OTP_EXPIRED"));
+
+        mockMvc.perform(get("/api/v1/topups/card/intents/" + intentId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("EXPIRED"));
+    }
+
+    @Test
+    void sameKeyForAnotherAmountIsAConflict() throws Exception {
+        String token = registerUser("card-conflict-" + UUID.randomUUID() + "@example.com");
+        String key = "card-conflict-" + UUID.randomUUID();
+        createIntent(token, key);
+
+        mockMvc.perform(intentRequest(token, key, "200.00"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_CONFLICT"));
+    }
+
+    private ResultActions verifyRequest(String token, String intentId, String otp) throws Exception {
+        return mockMvc.perform(post("/api/v1/topups/card/intents/" + intentId + "/3ds/verify")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"otp\":\"" + otp + "\"}"));
+    }
+
     private String createIntent(String token, String idempotencyKey) throws Exception {
         String res = mockMvc.perform(intentRequest(token, idempotencyKey))
                 .andExpect(status().isCreated())
@@ -282,6 +342,10 @@ class CardTopupWebhookIntegrationTest {
     }
 
     private static MockHttpServletRequestBuilder intentRequest(String token, String idempotencyKey) {
+        return intentRequest(token, idempotencyKey, "100.00");
+    }
+
+    private static MockHttpServletRequestBuilder intentRequest(String token, String idempotencyKey, String amount) {
         return post("/api/v1/topups/card/intents")
                 .header("Authorization", "Bearer " + token)
                 .header("Idempotency-Key", idempotencyKey)
@@ -293,9 +357,9 @@ class CardTopupWebhookIntegrationTest {
                           "expYear": 2030,
                           "cvv": "123",
                           "holderName": "Card Tester",
-                          "amount": 100.00
+                          "amount": %s
                         }
-                        """);
+                        """.formatted(amount));
     }
 
     private void freezeWallet(String email) {
