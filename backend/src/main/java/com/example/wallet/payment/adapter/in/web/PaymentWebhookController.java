@@ -1,6 +1,8 @@
 package com.example.wallet.payment.adapter.in.web;
 
-import com.example.wallet.payment.application.usecase.CardTopupUseCase;
+import com.example.wallet.payment.application.usecase.IntentView;
+import com.example.wallet.payment.application.usecase.SettleCardTopupUseCase;
+import com.example.wallet.payment.application.usecase.WebhookEvent;
 import com.example.wallet.shared.config.RequestIdFilter;
 import com.example.wallet.shared.domain.exception.InvalidInputException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,26 +20,25 @@ import tools.jackson.databind.ObjectMapper;
 @Tag(name = "Webhooks", description = "HMAC-SHA256 signed payment gateway webhook receivers")
 public class PaymentWebhookController {
 
-    private final CardTopupUseCase cardTopupUseCase;
+    private final SettleCardTopupUseCase settleCardTopup;
     private final ObjectMapper objectMapper;
 
-    public PaymentWebhookController(CardTopupUseCase cardTopupUseCase, ObjectMapper objectMapper) {
-        this.cardTopupUseCase = cardTopupUseCase;
+    public PaymentWebhookController(SettleCardTopupUseCase settleCardTopup, ObjectMapper objectMapper) {
+        this.settleCardTopup = settleCardTopup;
         this.objectMapper = objectMapper;
     }
 
     @PostMapping("/payment-gateway")
     @Operation(summary = "Receive an HMAC-SHA256 signed payment gateway webhook (idempotent settlement)")
-    public CardTopupUseCase.IntentView receive(
+    public IntentView receive(
             @RequestHeader(value = "X-Webhook-Signature", required = false) String signature,
             @RequestBody String rawPayload) {
-        CardTopupUseCase.WebhookEvent event;
+        WebhookEvent event;
         try {
-            event = objectMapper.readValue(rawPayload, CardTopupUseCase.WebhookEvent.class);
+            event = objectMapper.readValue(rawPayload, WebhookEvent.class);
         } catch (Exception ex) {
             throw new InvalidInputException("Malformed webhook JSON payload.");
         }
-        return cardTopupUseCase.processSignedWebhook(
-                signature, rawPayload, event, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
+        return settleCardTopup.execute(signature, rawPayload, event, MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY));
     }
 }

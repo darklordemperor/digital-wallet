@@ -694,4 +694,11 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Replaying a webhook keeps the recorded reason. A replay still never moves money, because only handled deliveries are recorded.
 - Card top-ups check the idempotency key before the wallet status. A payment that arrives for a frozen wallet now writes `CARD_TOPUP_FAILED` and a delivery record.
 - Checks: 412 backend tests, 268 frontend tests, lint, format, API check and build. Browser tests were not run. On this PC the backend tests need `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/tmp/jdkuds`.
-- Still open from the review: split `CardTopupUseCase`, `AdminComponent` and `TransferUseCase.execute`; statuses as enums.
+- Still open from the review: split `AdminComponent` and `TransferUseCase.execute`; statuses as enums.
+
+### `CardTopupUseCase` split into five use cases (2026-12-31) — DONE
+
+- `StartCardTopupUseCase`, `GetCardTopupUseCase`, `VerifyCardTopupUseCase`, `SettleCardTopupUseCase` and `ManageSavedCardsUseCase`. `WebhookDeliveryService` serves the back office. `MockPaymentGateway` signs the events for verify and retry.
+- `SettleCardTopupUseCase` is the only place that credits a card top-up. Lock order (intent, then wallet), transactions and the API are unchanged; `docs/openapi.json` is the same.
+- New tests hold the old behaviour: five wrong codes, an expired code, one key for two amounts. `SettleCardTopupUseCase` has unit tests and is in the PIT list.
+- Checks: 428 backend tests (run in three parallel parts), Spotless, Checkstyle, packaging, mutation score 91%. The frontend did not change. Browser tests and Sonar were not run.

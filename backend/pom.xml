@@ -352,6 +352,7 @@
 							<targetClasses>
 								<param>com.example.wallet.shared.application.usecase.RequestHashUtil</param>
 								<param>com.example.wallet.payment.application.usecase.TopupUseCase</param>
+								<param>com.example.wallet.payment.application.usecase.SettleCardTopupUseCase</param>
 								<param>com.example.wallet.ledger.application.usecase.LedgerPostingService</param>
 								<param>com.example.wallet.transfer.application.usecase.DailyTransferLimitPolicy</param>
 								<param>com.example.wallet.identity.application.usecase.StepUpPolicy</param>
