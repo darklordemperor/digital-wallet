@@ -694,7 +694,7 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - Replaying a webhook keeps the recorded reason. A replay still never moves money, because only handled deliveries are recorded.
 - Card top-ups check the idempotency key before the wallet status. A payment that arrives for a frozen wallet now writes `CARD_TOPUP_FAILED` and a delivery record.
 - Checks: 412 backend tests, 268 frontend tests, lint, format, API check and build. Browser tests were not run. On this PC the backend tests need `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/tmp/jdkuds`.
-- Still open from the review: split `AdminComponent` and `TransferUseCase.execute`; statuses as enums.
+- Still open from the review: split `TransferUseCase.execute`; statuses as enums.
 
 ### `CardTopupUseCase` split into five use cases (2026-12-31) — DONE
 
@@ -702,3 +702,11 @@ The three failed logins of step 35 were blamed on an nginx race that was fixed a
 - `SettleCardTopupUseCase` is the only place that credits a card top-up. Lock order (intent, then wallet), transactions and the API are unchanged; `docs/openapi.json` is the same.
 - New tests hold the old behaviour: five wrong codes, an expired code, one key for two amounts. `SettleCardTopupUseCase` has unit tests and is in the PIT list.
 - Checks: 428 backend tests (run in three parallel parts), Spotless, Checkstyle, packaging, mutation score 91%. The frontend did not change. Browser tests and Sonar were not run.
+
+### `AdminComponent` split into sections (2026-12-31) — DONE
+
+- Six section components in `features/admin` keep their own state: wallets, transactions, audit log, risk alerts, webhooks, reconciliation. `AdminComponent` only lays out the page and says which sections an action refreshes. The `ui/` components did not change.
+- `PagedList` replaces five copies of the page loading code. `ReversalState` holds the one reversal form that the transactions and the audit log share, with its idempotency key.
+- One change for the admin: while an action is saving, only the buttons of its section are disabled, not those of the whole page. A reversal still disables both reversal lists.
+- Open: the audit log filter does not offer `CARD_TOPUP_COMPLETED` and `CARD_TOPUP_FAILED`.
+- Checks: 283 frontend tests, lint, format, API check and build. The backend did not change. Browser tests were not run.
